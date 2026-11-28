@@ -97,7 +97,7 @@ void main() {
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final c = AppController(MemoryAppRepository(), saveDelay: Duration.zero);
+    final c = AppController(MemoryAppRepository(), saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
     await c.load();
     await tester.pumpWidget(CatennaApp(controller: c));
     await tester.pumpAndSettle();

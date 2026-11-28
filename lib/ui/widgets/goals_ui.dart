@@ -8,6 +8,7 @@ import '../../models/life_event.dart';
 import '../../models/models.dart';
 import '../../state/app_controller.dart';
 import '../screens/events_screen.dart';
+import 'confirm_dialog.dart';
 import 'form_dialog.dart';
 import 'process_ui.dart';
 
@@ -82,12 +83,12 @@ Future<void> showAddCheckpointDialog(BuildContext context, AppController c, Glob
     fields: [
       const FieldSpec('k', 'Тип', initial: 'manual', options: {
         'manual': 'Вручную',
-        MetricLink.oneRM: 'Авто: рекорд 1RM ≥',
+        MetricLink.oneRM: 'Авто: расчётный 1RM ≥',
         MetricLink.netWorth: 'Авто: капитал ≥',
         MetricLink.income: 'Авто: доход в месяц ≥',
       }),
       const FieldSpec('t', 'Название', help: 'Для автоматического можно оставить пустым'),
-      FieldSpec('m', 'Мышца', help: 'Только для рекорда 1RM', initial: muscleOptions.keys.contains('chest') ? 'chest' : muscleOptions.keys.first, options: muscleOptions),
+      FieldSpec('m', 'Мышца', help: 'Только для 1RM', initial: muscleOptions.keys.contains('chest') ? 'chest' : muscleOptions.keys.first, options: muscleOptions),
       FieldSpec('v', 'Целевое значение', help: 'Кг для 1RM, $cur для денег', numeric: true),
     ],
     validate: (v) => v['k'] == 'manual' ? v['t']!.isNotEmpty : (parseNum(v['v']!) ?? 0) > 0,
@@ -101,6 +102,33 @@ Future<void> showAddCheckpointDialog(BuildContext context, AppController c, Glob
         ? null
         : MetricLink(kind: kind, muscleId: kind == MetricLink.oneRM ? r['m'] : null, target: parseNum(r['v']!)!),
   );
+}
+
+/// Закрыть цель: она остаётся в истории, причина — словами человека.
+Future<void> showCloseGoalDialog(BuildContext context, AppController c, GlobalGoal g) async {
+  final r = await showFormDialog(
+    context,
+    title: 'Закрыть цель',
+    actionLabel: 'Закрыть',
+    accent: AppColors.accent,
+    actionTextColor: Colors.black,
+    fields: const [FieldSpec('n', 'Почему', help: 'Необязательно: достигнута, не актуальна, оставлена…')],
+  );
+  if (r == null) return;
+  c.closeGoal(g.id, note: r['n']!);
+}
+
+/// Удалить цель навсегда — только после подтверждения; закрыть — обычный путь.
+Future<void> confirmRemoveGoal(BuildContext context, AppController c, GlobalGoal g) async {
+  final ok = await confirmDialog(
+    context,
+    title: 'Удалить цель навсегда?',
+    message: 'Цель «${g.title}» и журнал её изменений будут удалены. События останутся (с пометкой «цель удалена»). '
+        'Чтобы просто перестать её вести, выберите «Закрыть цель».',
+    confirmLabel: 'Удалить',
+    danger: true,
+  );
+  if (ok) c.removeGoal(g.id);
 }
 
 /// Карточка цели: срок, прогресс, чекпоинты (ручные и автоматические).
@@ -149,15 +177,18 @@ class GoalCard extends StatelessWidget {
                               showAddCheckpointDialog(context, c, goal);
                             case 'plan':
                               showGoalPlanDialog(context, c, goal);
+                            case 'close':
+                              showCloseGoalDialog(context, c, goal);
                             case 'delete':
-                              c.removeGoal(goal.id);
+                              confirmRemoveGoal(context, c, goal);
                           }
                         },
                         itemBuilder: (_) => const [
                           PopupMenuItem(value: 'edit', child: Text('Изменить цель / срок')),
                           PopupMenuItem(value: 'add', child: Text('Добавить чекпоинт')),
                           PopupMenuItem(value: 'plan', child: Text('План ресурсов')),
-                          PopupMenuItem(value: 'delete', child: Text('Удалить цель', style: TextStyle(color: AppColors.red))),
+                          PopupMenuItem(value: 'close', child: Text('Закрыть цель')),
+                          PopupMenuItem(value: 'delete', child: Text('Удалить навсегда', style: TextStyle(color: AppColors.red))),
                         ],
                       ),
                     ],
@@ -251,15 +282,18 @@ class GoalCard extends StatelessWidget {
                     color: cp.isCompleted ? AppColors.muted : Colors.white,
                   ),
                 ),
+                if (cp.isCompleted && cp.at != null) Text('выполнено ${fmtDate(cp.at!)}', style: const TextStyle(color: AppColors.muted, fontSize: 11)),
                 if (link != null) ...[
                   const SizedBox(height: 3),
                   Row(
                     children: [
                       const Icon(Icons.bolt, size: 12, color: AppColors.muted),
                       const SizedBox(width: 3),
-                      Text(
-                        current == null ? 'метрика недоступна' : 'сейчас ${_fmt(link, current)} / ${_fmt(link, link.target)} ${link.unit}',
-                        style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                      Flexible(
+                        child: Text(
+                          current == null ? 'метрика недоступна' : '${_best(link)} ${_fmt(link, current)} / ${_fmt(link, link.target)} ${link.unit}',
+                          style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                        ),
                       ),
                     ],
                   ),
@@ -288,6 +322,70 @@ class GoalCard extends StatelessWidget {
   }
 
   static String _fmt(MetricLink l, double v) => l.kind == MetricLink.oneRM ? trimNum(v) : fmtMoney(v.round());
+
+  /// Чекпоинт сверяется с лучшим значением в журналах, и подпись так и говорит.
+  static String _best(MetricLink l) => switch (l.kind) {
+        MetricLink.oneRM => 'рекорд',
+        MetricLink.netWorth => 'наибольший',
+        _ => 'лучший месяц',
+      };
+}
+
+/// Закрытые цели: свёрнутым списком, с журналом изменений; можно открыть снова или удалить навсегда.
+class ClosedGoals extends StatelessWidget {
+  final AppController controller;
+  const ClosedGoals({super.key, required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final closed = [for (final g in controller.goals) if (g.isClosed) g]..sort((a, b) => b.closedAt!.compareTo(a.closedAt!));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: ExpansionTile(
+        key: const ValueKey('closed_goals'),
+        tilePadding: EdgeInsets.zero,
+        title: Text('Закрытые цели (${closed.length})', style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+        children: [
+          for (final g in closed)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+              decoration: tileDecoration(radius: AppRadii.card),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(g.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                        Text(
+                          [
+                            'закрыта ${fmtDate(g.closedAt!)}',
+                            if (g.checkpoints.isNotEmpty) 'чекпоинтов ${g.checkpoints.where((x) => x.isCompleted).length} из ${g.checkpoints.length}',
+                            if (g.history.isNotEmpty && g.history.last.text.startsWith('Цель закрыта: ')) g.history.last.text.substring('Цель закрыта: '.length),
+                          ].join(' · '),
+                          style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Действия с целью',
+                    icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 20),
+                    color: AppColors.field,
+                    onSelected: (v) => v == 'open' ? controller.reopenGoal(g.id) : confirmRemoveGoal(context, controller, g),
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'open', child: Text('Открыть снова')),
+                      PopupMenuItem(value: 'delete', child: Text('Удалить навсегда', style: TextStyle(color: AppColors.red))),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// План ↔ факт по цели. Факт — из событий (напрямую и через процессы цели). Без прогнозов и оценок:

@@ -40,6 +40,16 @@ const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель'
 const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 String monthYear(DateTime d) => '${monthNames[d.month - 1]} ${d.year}';
 
+/// «Октябрь 2026» → 1 октября 2026; null — не распознано.
+DateTime? parseMonthYear(String s) {
+  final parts = s.trim().split(RegExp(r'\s+'));
+  if (parts.length != 2) return null;
+  final m = monthNames.indexWhere((n) => n.toLowerCase() == parts[0].toLowerCase());
+  final y = int.tryParse(parts[1]);
+  if (m < 0 || y == null || y < 1900 || y > 3000) return null;
+  return DateTime(y, m + 1);
+}
+
 /// «21 ноября» — день и месяц в родительном падеже.
 String dayMonth(DateTime d) =>
     '${d.day} ${const ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'][d.month - 1]}';

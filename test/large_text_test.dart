@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/app.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/models/experiment.dart';
+import 'package:catenna/data/app_data.dart';
 import 'package:catenna/models/life_event.dart';
 import 'package:catenna/security/app_lock.dart';
 import 'package:catenna/security/biometric_authenticator.dart';
@@ -98,7 +99,7 @@ void _suite(double scale) {
     };
 
     await loadInter(tester);
-    final c = AppController(MemoryAppRepository(), saveDelay: Duration.zero, clock: clock);
+    final c = AppController(MemoryAppRepository(), saveDelay: Duration.zero, clock: clock, initialData: (n) => AppData.defaults(now: n));
     await c.load();
     // данные, при которых экраны показывают свои блоки, а не пустые состояния
     final goal = c.goals.first.id;
@@ -117,6 +118,9 @@ void _suite(double scale) {
     c.addExperiment(title: 'Ранний отход ко сну', metric: ExperimentMetric.steps, startedAt: c.now.subtract(const Duration(days: 3)), days: 14);
     if (checkIn) c.setCheckIn(c.now, rating: 4, tags: ['спорт'], note: 'Хороший день');
     c.addTransaction(categoryId: 'food', amount: 1200, note: 'Продукты на неделю');
+    c.updateTransaction(c.transactions.last.id, categoryId: 'food', amount: 1300, at: c.transactions.last.at, note: 'Продукты на неделю', affectsNetWorth: true);
+    c.addGoal('Выучить испанский до уровня свободного разговора', 'Языки', ['Курс']);
+    c.closeGoal(c.goals.last.id, note: 'больше не актуальна после переезда');
     await tester.pumpWidget(CatennaApp(controller: c, security: SecurityService.disabled()));
     await tester.pumpAndSettle();
     return c;
@@ -157,6 +161,7 @@ void _suite(double scale) {
     'События': (c) => EventsScreen(controller: c),
     'События процесса': (c) => EventsScreen(controller: c, processId: c.processes.first.id),
     'События цели': (c) => EventsScreen(controller: c, goalId: c.goals.first.id),
+    'Вехи': (c) => EventsScreen(controller: c, kind: LifeEventKind.milestone),
     'Эксперименты': (c) => ExperimentsScreen(controller: c),
     'Новый эксперимент': (c) => NewExperimentScreen(controller: c),
     'Эксперимент': (c) => ExperimentScreen(controller: c, id: c.experiments.first.id),
@@ -209,6 +214,9 @@ void _suite(double scale) {
     'правка цели': (ctx, c) => showEditGoalDialog(ctx, c, c.goals.first),
     'план ресурсов цели': (ctx, c) => showGoalPlanDialog(ctx, c, c.goals.first),
     'чекпоинт': (ctx, c) => showAddCheckpointDialog(ctx, c, c.goals.first),
+    'закрытие цели': (ctx, c) => showCloseGoalDialog(ctx, c, c.goals.first),
+    'удаление цели': (ctx, c) => confirmRemoveGoal(ctx, c, c.goals.first),
+    'правка операции': (ctx, c) => showTransactionDialog(ctx, c, existing: c.transactions.last),
     'операция': (ctx, c) => showTransactionDialog(ctx, c),
     'лимиты': (ctx, c) => showBudgetDialog(ctx, c),
     'регулярный платёж': (ctx, c) => showRecurringDialog(ctx, c),

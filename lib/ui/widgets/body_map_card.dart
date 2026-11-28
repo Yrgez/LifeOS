@@ -107,6 +107,7 @@ class BodyMapCard extends StatelessWidget {
                         size: size,
                         painter: AnatomicalSilhouettePainter(
                           muscles: c.muscles,
+                          now: c.now,
                           isFront: selection.showFront,
                           selectedMuscleId: selection.muscleId,
                           semanticLabels: {
@@ -138,14 +139,14 @@ class BodyMapCard extends StatelessWidget {
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      const Expanded(child: Text('Рекорд 1RM', style: TextStyle(color: AppColors.muted, fontSize: 13))),
+                      const Expanded(child: Text('Расчётный 1RM', style: TextStyle(color: AppColors.muted, fontSize: 13))),
                       // настоящий максимум, а не последний подход
                       Text('${activeMuscle.maxWeight.toInt()} кг', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                     ],
                   ),
                   const SizedBox(height: 8),
                   ChartSemantics(
-                    label: 'Прогрессия 1RM, кг: ${describeSeries(c.progression(activeMuscle.id))}',
+                    label: 'Расчётный 1RM, кг: ${describeSeries(c.progression(activeMuscle.id))}',
                     child: SizedBox(
                       height: 42,
                       width: double.infinity,

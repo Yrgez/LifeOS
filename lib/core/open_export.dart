@@ -115,10 +115,6 @@ String chronicleMarkdown({
   for (final m in groupChronicle(entries, snapshots: snapshots, checkIns: checkIns)) {
     b.writeln('## ${monthYear(m.month)}');
     b.writeln();
-    for (final e in m.monthOnly) {
-      b.writeln('- ${e.title} _(в течение месяца${e.detail.isEmpty ? '' : ' · ${e.detail}'})_');
-    }
-    if (m.monthOnly.isNotEmpty) b.writeln();
     for (final d in m.days) {
       final day = dayFromKey(d.day);
       b.writeln('### ${fmtDate(day)}, ${dayNames[day.weekday - 1]}');

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:catenna/data/app_data.dart';
 import 'package:catenna/core/open_export.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/data/health_source.dart';
@@ -12,7 +13,7 @@ void main() {
   late FakeHealthSource src;
 
   AppController make() =>
-      AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero, health: src);
+      AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero, health: src, initialData: (n) => AppData.defaults(now: n));
 
   setUp(() {
     now = DateTime(2026, 10, 24, 12);

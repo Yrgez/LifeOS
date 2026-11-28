@@ -15,7 +15,7 @@ extension EventOps on AppController {
   List<LifeEvent> get events => _memo('events', () => List<LifeEvent>.unmodifiable(currentEvents(_d.events)));
 
   /// Поиск по всем записям: последние версии событий (отменённые — тоже, с пометкой), операции, отметки,
-  /// процессы, цели, достижения, счета.
+  /// процессы, цели, счета, задачи. Вехи — тоже события.
   List<SearchHit> search(String query) {
     final replaced = {for (final e in _d.events) if (e.supersedesId != null) e.supersedesId!};
     return searchRecords(
@@ -25,7 +25,6 @@ extension EventOps on AppController {
       checkIns: checkInsByDay.values,
       processes: _d.processes,
       goals: _d.goals,
-      achievements: _d.achievements,
       bills: _d.bills,
       tasks: _d.tasks,
     );

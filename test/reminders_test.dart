@@ -134,7 +134,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
-    final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero);
+    final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
     await c.load();
     final scheduler = MemoryReminderScheduler(grantOnRequest: false);
     final reminders = Reminders(controller: c, scheduler: scheduler, prefs: await SharedPreferences.getInstance());

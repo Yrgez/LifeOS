@@ -89,7 +89,7 @@ void main() {
 
     test('данные прочитаны не полностью — копия не делается и не вытесняет прежние', () async {
       final damaged = AppData.fromJson({...AppData.blank(now: now).toJson(), 'goals': 'не список'}, now: now);
-      c = AppController(MemoryAppRepository(data: damaged), clock: () => now, saveDelay: const Duration(days: 1));
+      c = AppController(MemoryAppRepository(data: damaged), clock: () => now, saveDelay: const Duration(days: 1), initialData: (n) => AppData.defaults(now: n));
       await c.load();
       final b = await make();
       await b.chooseFolder();
@@ -225,7 +225,7 @@ void main() {
       addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero);
+      final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c.load();
       final storage = MemoryBackupStorage();
       final backup = AutoBackup(controller: c, storage: storage, keys: MemoryKeyStore(), cipher: fastCipher, prefs: prefs, clock: () => now);
@@ -263,7 +263,7 @@ void main() {
       addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero);
+      final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c.load();
       final storage = MemoryBackupStorage();
       final backup = AutoBackup(controller: c, storage: storage, keys: MemoryKeyStore(), cipher: fastCipher, prefs: prefs, clock: () => now);

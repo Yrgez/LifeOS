@@ -3,15 +3,23 @@ part of '../app_controller.dart';
 /// Цели и достижения, план ресурсов цели и журнал её изменений.
 /// Расширение того же library: работает с состоянием контроллера напрямую, мутации — только через `_commit`.
 extension GoalOps on AppController {
-  // ---------------- цели и достижения ----------------
+  // ---------------- цели ----------------
 
-  /// Текущее значение метрики для привязанных чекпоинтов; null — метрика недоступна (мышцы нет).
+  /// Лучшее значение метрики в журналах — по нему выполняется привязанный чекпоинт. Цель, однажды достигнутая,
+  /// не «отменяется» от того, что капитал потом снизился: достижение — факт прошлого. Откатывается чекпоинт,
+  /// только если исправлены сами данные (удалён ошибочный подход). null — метрика недоступна (мышцы нет).
   double? metricValue(MetricLink link) {
     switch (link.kind) {
       case MetricLink.oneRM:
-        return _d.muscles[link.muscleId]?.maxWeight;
+        return _d.muscles[link.muscleId]?.maxWeight; // рекорд — уже лучшее значение из журнала подходов
       case MetricLink.netWorth:
-        return netWorth.toDouble();
+        return _memo('peakNetWorth', () {
+          var best = netWorth;
+          for (final x in _d.snapshots.values) {
+            if (x.netWorth != null && x.netWorth! > best) best = x.netWorth!;
+          }
+          return best;
+        }).toDouble();
       case MetricLink.income:
         return incomeEvidence.toDouble();
       default:
@@ -19,10 +27,24 @@ extension GoalOps on AppController {
     }
   }
 
+  /// Доход для автоматических чекпоинтов: лучший полный месяц по журналу операций, если доходы там есть;
+  /// иначе — плановый (указанный вручную и так подписанный).
+  int get incomeEvidence => _memo('incomeEvidence', () {
+        if (!_d.transactions.any((t) => t.isIncome)) return _d.monthlyIncome;
+        final now = _clock();
+        final current = now.year * 12 + now.month;
+        final byMonth = <int, int>{};
+        for (final t in _d.transactions) {
+          final m = t.at.year * 12 + t.at.month;
+          if (t.isIncome && m < current) byMonth[m] = (byMonth[m] ?? 0) + t.amount; // текущий месяц ещё не полный
+        }
+        return byMonth.values.fold(0, (a, b) => a > b ? a : b);
+      });
+
   String _linkTitle(MetricLink l) {
     switch (l.kind) {
       case MetricLink.oneRM:
-        return '1RM «${_d.muscles[l.muscleId]?.name ?? l.muscleId}» ≥ ${trimNum(l.target)} кг';
+        return 'Расчётный 1RM «${_d.muscles[l.muscleId]?.name ?? l.muscleId}» ≥ ${trimNum(l.target)} кг';
       case MetricLink.netWorth:
         return 'Капитал ≥ ${fmtCur(l.target.round())}';
       default:
@@ -32,6 +54,13 @@ extension GoalOps on AppController {
 
   GlobalGoal? _goal(String id) => _d.goals.where((g) => g.id == id).firstOrNull;
 
+  /// Цели для выбора в событиях, процессах, задачах и узлах графа: открытые и уже выбранные ([keep]) —
+  /// закрытая цель не предлагается заново, но и не теряется у записи, которая к ней вела.
+  List<GlobalGoal> goalChoices([Iterable<String?> keep = const []]) {
+    final k = keep.toSet();
+    return [for (final g in _d.goals) if (!g.isClosed || k.contains(g.id)) g];
+  }
+
   void addGoal(String title, String category, List<String> checkpoints, {DateTime? deadline}) {
     final t = title.trim();
     if (t.isEmpty) return;
@@ -39,7 +68,7 @@ extension GoalOps on AppController {
       _d.goals.add(GlobalGoal(
         id: 'goal_${_clock().microsecondsSinceEpoch}',
         createdAt: _clock(),
-        history: [GoalChange(_clock(), 'Цель поставлена')],
+        history: [ChangeNote(_clock(), 'Цель поставлена')],
         title: t,
         category: category.trim().isEmpty ? 'Стратегия' : category.trim(),
         deadline: deadline == null ? null : dateOnly(deadline),
@@ -71,12 +100,7 @@ extension GoalOps on AppController {
   }
 
   /// Запись в журнал изменений цели (время — по часам контроллера, порядок не нарушается).
-  void _logGoal(GlobalGoal g, String text) {
-    var at = _clock();
-    if (g.history.isNotEmpty && at.isBefore(g.history.last.at)) at = g.history.last.at;
-    final x = text.length > GoalChange.maxText ? '${text.substring(0, GoalChange.maxText - 1)}…' : text;
-    g.history.add(GoalChange(at, x));
-  }
+  void _logGoal(GlobalGoal g, String text) => ChangeNote.append(g.history, _clock(), text);
 
   static String _planText(GoalPlan? p) => p == null
       ? 'не задан'
@@ -94,7 +118,37 @@ extension GoalOps on AppController {
     return true;
   }
 
-  void removeGoal(String goalId) => _commit(() => _d.goals.removeWhere((g) => g.id == goalId));
+  /// Закрыть цель: она больше не ведётся (оставлена, не актуальна или завершена). Цель и её журнал остаются
+  /// в истории; [note] — почему, словами человека.
+  bool closeGoal(String goalId, {String note = ''}) {
+    final g = _goal(goalId);
+    if (g == null || g.isClosed) return false;
+    final why = note.trim();
+    _commit(() {
+      g.closedAt = _clock();
+      _logGoal(g, why.isEmpty ? 'Цель закрыта' : 'Цель закрыта: $why');
+    });
+    return true;
+  }
+
+  bool reopenGoal(String goalId) {
+    final g = _goal(goalId);
+    if (g == null || !g.isClosed) return false;
+    _commit(() {
+      g.closedAt = null;
+      _logGoal(g, 'Цель снова открыта');
+    });
+    return true;
+  }
+
+  /// Удалить цель НАВСЕГДА вместе с журналом изменений — только по явному решению (с подтверждением в интерфейсе).
+  /// События, которые к ней вели, остаются с пометкой «цель удалена».
+  bool removeGoal(String goalId) {
+    final i = _d.goals.indexWhere((g) => g.id == goalId);
+    if (i < 0) return false;
+    _commit(() => _d.goals.removeAt(i));
+    return true;
+  }
 
   /// Добавить чекпоинт. С [link] он будет выполняться автоматически; пустое название генерируется из метрики.
   bool addCheckpoint(String goalId, String title, {MetricLink? link}) {
@@ -106,14 +160,17 @@ extension GoalOps on AppController {
     }
     final t = title.trim().isNotEmpty ? title.trim() : (link != null ? _linkTitle(link) : '');
     if (t.isEmpty) return false;
-    _commit(() => g.checkpoints.add(GoalCheckpoint(title: t, link: link)));
+    _commit(() {
+      g.checkpoints.add(GoalCheckpoint(title: t, link: link));
+      _logGoal(g, 'Чекпоинт добавлен: «$t»');
+    });
     return true;
   }
 
   void removeCheckpoint(String goalId, int index) {
     final g = _goal(goalId);
     if (g == null || index < 0 || index >= g.checkpoints.length) return;
-    _commit(() => g.checkpoints.removeAt(index));
+    _commit(() => _logGoal(g, 'Чекпоинт удалён: «${g.checkpoints.removeAt(index).title}»'));
   }
 
   /// Ручное переключение. Привязанные к метрике чекпоинты вручную не переключаются.
@@ -121,26 +178,19 @@ extension GoalOps on AppController {
     final g = _goal(goalId);
     if (g == null || index < 0 || index >= g.checkpoints.length) return;
     final cp = g.checkpoints[index];
-    if (cp.link != null) return;
-    _commit(() => cp.isCompleted = value);
-  }
-
-  void addAchievement(String title, String category) {
-    final t = title.trim();
-    if (t.isEmpty) return;
+    if (cp.link != null || cp.isCompleted == value) return;
     _commit(() {
-      _d.achievements.insert(
-        0,
-        AchievementItem(
-          id: 'ach_${_clock().microsecondsSinceEpoch}',
-          title: t,
-          date: monthYear(_clock()),
-          at: _clock(),
-          category: category.trim().isEmpty ? 'Личный рекорд' : category.trim(),
-        ),
-      );
+      cp.isCompleted = value;
+      cp.at = value ? _clock() : null;
+      _logGoal(g, value ? 'Чекпоинт выполнен: «${cp.title}»' : 'Чекпоинт снова не выполнен: «${cp.title}»');
     });
   }
 
-  void removeAchievement(String id) => _commit(() => _d.achievements.removeWhere((a) => a.id == id));
+  // ---------------- вехи ----------------
+
+  /// Вехи — события вида «веха» (неотменённые), новые сверху. Отдельного журнала достижений нет.
+  List<LifeEvent> get milestones => _memo('milestones', () => List<LifeEvent>.unmodifiable([
+        for (final e in events.reversed)
+          if (e.kind == LifeEventKind.milestone && !e.isVoided) e,
+      ]));
 }

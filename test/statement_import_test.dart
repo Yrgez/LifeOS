@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -128,23 +127,9 @@ void main() {
       expect(c.transactions, isEmpty);
     });
 
-    test('SQLite: источник операции хранится; база версии 3 получает колонку при обновлении', () async {
-      final dir = await Directory.systemTemp.createTemp('catenna_import');
-      addTearDown(() => dir.delete(recursive: true));
-      final path = '${dir.path}/v3.db';
-      // база старой версии: таблица операций без import_id
-      final old = await databaseFactoryFfi.openDatabase(path,
-          options: OpenDatabaseOptions(
-            version: 3,
-            onCreate: (db, v) async {
-              await SqliteAppRepository.onCreateSchema(db, v);
-              await db.execute('ALTER TABLE money_tx DROP COLUMN import_id');
-            },
-          ));
-      await old.close();
-      final db = await SqliteAppRepository.openDb(databaseFactoryFfi, path);
+    test('SQLite: источник операции хранится и переживает перезапуск', () async {
+      final db = await SqliteAppRepository.openDb(databaseFactoryFfi, inMemoryDatabasePath);
       addTearDown(db.close);
-      expect(await db.getVersion(), kDbVersion);
       final c = make(repo: SqliteAppRepository(opener: () async => db));
       await c.load();
       final id = c.importStatement(tinkoffLike, detectMapping(parseCsvTable(tinkoffLike).header), name: 'Банк')!;

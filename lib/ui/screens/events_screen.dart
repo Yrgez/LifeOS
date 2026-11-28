@@ -14,12 +14,13 @@ import '../widgets/task_ui.dart';
 
 /// Журнал событий жизни: факты по измерениям BODY / MIND / MATERIAL, их ресурсы и версии.
 /// С [processId] — экран процесса: шапка процесса и только его события.
-/// С [goalId] — события цели (напрямую и через её процессы).
+/// С [goalId] — события цели (напрямую и через её процессы). С [kind] — только события этого вида (вехи).
 class EventsScreen extends StatefulWidget {
   final AppController controller;
   final String? processId;
   final String? goalId;
-  const EventsScreen({super.key, required this.controller, this.processId, this.goalId});
+  final String? kind;
+  const EventsScreen({super.key, required this.controller, this.processId, this.goalId, this.kind});
 
   @override
   State<EventsScreen> createState() => _EventsScreenState();
@@ -39,11 +40,12 @@ class _EventsScreenState extends State<EventsScreen> {
     final d = await showEventDialog(
       context,
       now: c.now,
-      goals: c.goals,
+      goals: c.goalChoices(),
       processes: c.processes,
       presetDimension: _dimension,
       presetProcessId: widget.processId,
       presetGoalId: widget.goalId,
+      presetKind: widget.kind,
     );
     if (d == null || !mounted) return;
     final id = c.addEvent(
@@ -60,7 +62,7 @@ class _EventsScreenState extends State<EventsScreen> {
   }
 
   Future<void> _revise(LifeEvent e) async {
-    final d = await showEventDialog(context, now: c.now, goals: c.goals, processes: c.processes, initial: e);
+    final d = await showEventDialog(context, now: c.now, goals: c.goalChoices(e.goalIds), processes: c.processes, initial: e);
     if (d == null || !mounted) return;
     final id = c.reviseEvent(
       e.id,
@@ -146,7 +148,9 @@ class _EventsScreenState extends State<EventsScreen> {
                 ? (c.processById(widget.processId!)?.title ?? 'Процесс')
                 : widget.goalId != null
                     ? (c.goals.where((g) => g.id == widget.goalId).firstOrNull?.title ?? 'Цель')
-                    : 'События',
+                    : widget.kind != null
+                        ? (LifeEventKind.labels[widget.kind] == null ? 'События' : 'Вид: ${LifeEventKind.labels[widget.kind]}')
+                        : 'События',
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1),
           ),
         ),
@@ -170,7 +174,7 @@ class _EventsScreenState extends State<EventsScreen> {
     final gid = widget.goalId;
     final source = gid == null ? c.events : c.eventsForGoal(gid);
     final all = source.reversed
-        .where((e) => (_dimension == null || e.touches(_dimension!)) && (pid == null || e.processIds.contains(pid)))
+        .where((e) => (_dimension == null || e.touches(_dimension!)) && (pid == null || e.processIds.contains(pid)) && (widget.kind == null || e.kind == widget.kind))
         .toList();
     final now = c.now;
     final week = summarizeResources(
@@ -199,8 +203,7 @@ class _EventsScreenState extends State<EventsScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        _WeekCard(summary: week),
-        const SizedBox(height: 12),
+        if (widget.kind == null) ...[_WeekCard(summary: week), const SizedBox(height: 12)],
         if (all.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 32),

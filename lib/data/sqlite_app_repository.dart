@@ -11,16 +11,17 @@ import 'app_data.dart';
 import 'app_repository.dart';
 import 'change_set.dart';
 
-/// Версия SQL-схемы (PRAGMA user_version). Менять при изменении таблиц и добавлять шаг в [_onUpgrade].
+/// Версия SQL-схемы (PRAGMA user_version). Менять при изменении таблиц и добавлять шаг в [onUpgradeSchema].
 /// Не путать с [kSchemaVersion] — это версия формата JSON (резервные копии, поля AppData).
-/// 2 — таблица `life_events`. 3 — таблица `day_snapshots` (недельные массивы из `kv` переносятся в неё при загрузке).
-const int kDbVersion = 4;
+/// Базы Catenna создаются с версии 4 (таблицы журналов, снимков и событий; колонка `money_tx.import_id`).
+/// 5 — журнал правок операции (`money_tx.hist`).
+const int kDbVersion = 5;
 
 /// Хранилище в SQLite.
 ///
 /// * Крупные журналы — отдельные таблицы с индексами: `workout_sets`, `money_tx`, `life_events`, `day_snapshots`.
 /// * Небольшие списки (мышцы, цели, узлы графа, процессы…) — таблица `docs` (коллекция, id, позиция, JSON).
-/// * Скаляры и недельные истории — таблица `kv`.
+/// * Скаляры — таблица `kv`.
 ///
 /// Запись **инкрементальная** на двух уровнях:
 /// * журналы пишутся строго по [ChangeSet] от контроллера — без обхода и сериализации всех записей;
@@ -28,15 +29,12 @@ const int kDbVersion = 4;
 ///   в одной транзакции пишутся только изменившиеся строки.
 ///
 /// Без [ChangeSet] (или с `full`) журналы переписываются целиком — это нужно после импорта, сброса,
-/// миграции и ошибки записи, когда точный перечень изменений неизвестен.
+/// перехода на новую схему и ошибки записи, когда точный перечень изменений неизвестен.
 class SqliteAppRepository implements AppRepository {
   /// [opener] — как открыть базу (в приложении — файл `catenna.db`, в тестах — база в памяти).
-  /// [legacy] — прежнее хранилище (SharedPreferences): при первом запуске данные из него переезжают в SQLite.
-  /// Старые данные не удаляются — можно откатиться на предыдущую версию приложения.
-  SqliteAppRepository({required this.opener, this.legacy});
+  SqliteAppRepository({required this.opener});
 
   final Future<Database> Function() opener;
-  final AppRepository? legacy;
 
   Database? _db;
   Future<void> _tail = Future<void>.value(); // очередь записей: сохранения выполняются строго по одному
@@ -52,7 +50,7 @@ class SqliteAppRepository implements AppRepository {
     'hiddenSections',
   ];
 
-  static const _listCollections = ['goals', 'achievements', 'salaryHistory', 'graphNodes', 'graphEdges', 'recurring', 'processes', 'weights', 'accounts', 'experiments', 'checkins', 'imports', 'bills', 'categories', 'importRules', 'tasks'];
+  static const _listCollections = ['goals', 'salaryHistory', 'graphNodes', 'graphEdges', 'recurring', 'processes', 'weights', 'accounts', 'experiments', 'checkins', 'imports', 'bills', 'categories', 'importRules', 'tasks'];
 
   // ---------------- открытие и схема ----------------
 
@@ -73,8 +71,9 @@ class SqliteAppRepository implements AppRepository {
   /// Таблицы схемы. Миграция шифрования копирует именно их: новая таблица обязана попасть сюда.
   static const tables = ['kv', 'docs', 'workout_sets', 'money_tx', 'life_events', 'day_snapshots'];
 
-  /// Ключи `kv` недельных массивов (до версии базы 3). Читаются один раз — для переноса в снимки.
-  static const _legacyWeeklyKeys = ['stepsWeekHistory', 'caloriesWeekHistory', 'graphEvolutionHistory'];
+  /// Коллекции `docs`, упразднённые новыми схемами: читаются один раз — для переноса (см. [AppData.fromJson]),
+  /// затем удаляются. Схема 23 — достижения стали событиями-вехами.
+  static const _retiredCollections = ['achievements'];
 
   // база новее приложения: ничего не трогаем, контроллер переходит в режим «только чтение»
   static Future<void> onDowngradeSchema(Database db, int oldVersion, int newVersion) =>
@@ -103,37 +102,29 @@ class SqliteAppRepository implements AppRepository {
         note TEXT NOT NULL,
         affects_net_worth INTEGER NOT NULL,
         recurring_id TEXT,
-        import_id TEXT
+        import_id TEXT,
+        hist TEXT
       )''');
     await db.execute('CREATE INDEX idx_tx_ts ON money_tx (ts)');
     await db.execute('CREATE INDEX idx_tx_category ON money_tx (category_id, ts)');
-    await _createEventsTable(db);
-    await _createSnapshotsTable(db);
-  }
-
-  static Future<void> _createSnapshotsTable(Database db) =>
-      db.execute('CREATE TABLE day_snapshots (day TEXT PRIMARY KEY, body TEXT NOT NULL)');
-
-  /// События: время — отдельной колонкой (индекс для будущих выборок по периоду), остальное — JSON.
-  /// Формат события богаче и будет расти — JSON избавляет от миграции таблицы на каждое новое поле.
-  static Future<void> _createEventsTable(Database db) async {
+    await db.execute('CREATE TABLE day_snapshots (day TEXT PRIMARY KEY, body TEXT NOT NULL)');
+    // События: время — отдельной колонкой (индекс для будущих выборок по периоду), остальное — JSON.
+    // Формат события богаче и будет расти — JSON избавляет от миграции таблицы на каждое новое поле.
     await db.execute('CREATE TABLE life_events (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, body TEXT NOT NULL)');
     await db.execute('CREATE INDEX idx_events_ts ON life_events (ts)');
   }
 
   static Future<void> onUpgradeSchema(Database db, int oldVersion, int newVersion) async {
     // Шаги миграции: каждый — для перехода со своей версии; выполняются по порядку.
-    if (oldVersion < 2) await _createEventsTable(db);
-    if (oldVersion < 3) await _createSnapshotsTable(db);
-    // 4 — источник операции: импорт выписки
-    if (oldVersion < 4) await _addTxImportColumn(db);
+    if (oldVersion < 4) throw StateError('база версии $oldVersion — не база Catenna'); // такие создавали только сборки LIFE OS
+    if (oldVersion < 5) await _addTxHistColumn(db);
   }
 
-  /// Колонка источника операции. Проверяется наличие: шаг безопасен при повторе.
-  static Future<void> _addTxImportColumn(Database db) async {
+  /// Колонка журнала правок операции. Проверяется наличие: шаг безопасен при повторе.
+  static Future<void> _addTxHistColumn(Database db) async {
     final cols = await db.rawQuery('PRAGMA table_info(money_tx)');
-    if (cols.any((c) => c['name'] == 'import_id')) return;
-    await db.execute('ALTER TABLE money_tx ADD COLUMN import_id TEXT');
+    if (cols.any((c) => c['name'] == 'hist')) return;
+    await db.execute('ALTER TABLE money_tx ADD COLUMN hist TEXT');
   }
 
   Future<Database> _open() async => _db ??= await opener();
@@ -165,22 +156,21 @@ class SqliteAppRepository implements AppRepository {
     final db = await _open();
     final init = await db.query('kv', where: 'k = ?', whereArgs: ['initialized']);
 
-    if (init.isEmpty) {
-      // База пуста: первый запуск или переезд из SharedPreferences.
-      final old = await legacy?.load(); // исключение здесь = режим «только чтение», база не трогается
-      if (old == null) return null;
-      AppLog.d('Миграция данных из SharedPreferences в SQLite');
-      _resetSnapshots();
-      await save(old); // без ChangeSet — журналы пишутся целиком
-      return old;
-    }
+    if (init.isEmpty) return null; // база пуста: первый запуск
 
     final j = await _readAll(db);
-    final v = (j['schemaVersion'] as num?)?.toInt() ?? 1;
+    final v = (j['schemaVersion'] as num?)?.toInt() ?? 0;
     if (v > kSchemaVersion) throw SchemaTooNewException(v);
+    if (v < kMinSchemaVersion) throw FormatException('SQLite: схема данных $v не поддерживается (с $kMinSchemaVersion)');
     final data = AppData.fromJson(j);
-    if (!j.containsKey('snapshots')) await _finishWeeklyMigration(db, data);
-    _snapshotFrom(data.toJson(includeLogs: false));
+    if (v < kSchemaVersion && data.damaged.isEmpty) {
+      // Переход на новую схему: AppData уже перенесла данные — записываем всё целиком, упразднённое удаляем.
+      _resetSnapshots();
+      await save(data); // полная запись удаляет и упразднённые коллекции — в той же транзакции
+      AppLog.d('SQLite: данные переведены со схемы $v на $kSchemaVersion');
+    } else {
+      _snapshotFrom(data.toJson(includeLogs: false));
+    }
     AppLog.d('SQLite: загрузка — ${data.workoutSets.length} подходов, ${data.transactions.length} операций, ${data.events.length} событий, ${sw.elapsedMilliseconds} мс');
     return data;
   }
@@ -207,6 +197,9 @@ class SqliteAppRepository implements AppRepository {
     final muscles = <String, dynamic>{};
     final budgets = <String, dynamic>{};
     final lists = {for (final c in _listCollections) c: <dynamic>[]};
+    for (final r in _retiredCollections) {
+      lists[r] = <dynamic>[];
+    }
     for (final r in await db.query('docs', orderBy: 'coll, pos')) {
       final coll = r['coll'] as String;
       final id = r['id'] as String;
@@ -240,17 +233,12 @@ class SqliteAppRepository implements AppRepository {
           'nw': r['affects_net_worth'] == 1,
           'rid': r['recurring_id'],
           if (r['import_id'] != null) 'imp': r['import_id'],
+          if (r['hist'] != null) 'hist': dec(r['hist'] as String, 'money_tx:${r['id']}:hist'),
         },
     ];
-    final snaps = await db.query('day_snapshots', orderBy: 'day');
-    final legacyWeekly = _legacyWeeklyKeys.any(j.containsKey);
-    // таблица снимков пуста, а в kv остались недельные массивы — отдаём их AppData для переноса
-    if (snaps.isNotEmpty || !legacyWeekly) {
-      j['snapshots'] = [for (final r in snaps) dec(r['body'] as String, 'day_snapshots:${r['day']}')];
-      for (final k in _legacyWeeklyKeys) {
-        j.remove(k);
-      }
-    }
+    j['snapshots'] = [
+      for (final r in await db.query('day_snapshots', orderBy: 'day')) dec(r['body'] as String, 'day_snapshots:${r['day']}'),
+    ];
     j['events'] = [
       for (final r in await db.query('life_events', orderBy: 'ts, id')) dec(r['body'] as String, 'life_events:${r['id']}'),
     ];
@@ -306,6 +294,9 @@ class SqliteAppRepository implements AppRepository {
         b.delete('money_tx');
         b.delete('life_events');
         b.delete('day_snapshots');
+        for (final c in _retiredCollections) {
+          b.delete('docs', where: 'coll = ?', whereArgs: [c]);
+        }
         for (final x in data.snapshots.values) {
           b.insert('day_snapshots', _snapRow(x), conflictAlgorithm: ConflictAlgorithm.replace);
         }
@@ -386,25 +377,10 @@ class SqliteAppRepository implements AppRepository {
         'affects_net_worth': t.affectsNetWorth ? 1 : 0,
         'recurring_id': t.recurringId,
         'import_id': t.importId,
+        'hist': t.history.isEmpty ? null : jsonEncode([for (final h in t.history) h.toJson()]),
       };
 
   static Map<String, Object?> _snapRow(DaySnapshot s) => {'day': s.day, 'body': jsonEncode(s.toJson())};
-
-  /// Перенос недельных массивов: снимки записываются, старые ключи kv удаляются — в одной транзакции.
-  /// После этого массивы больше не читаются, а повторный перенос невозможен.
-  Future<void> _finishWeeklyMigration(Database db, AppData data) async {
-    await db.transaction((txn) async {
-      final b = txn.batch();
-      for (final x in data.snapshots.values) {
-        b.insert('day_snapshots', _snapRow(x), conflictAlgorithm: ConflictAlgorithm.replace);
-      }
-      for (final k in _legacyWeeklyKeys) {
-        b.delete('kv', where: 'k = ?', whereArgs: [k]);
-      }
-      await b.commit(noResult: true);
-    });
-    AppLog.d('SQLite: недельные истории перенесены в дневные снимки (${data.snapshots.length})');
-  }
 
   static Map<String, Object?> _eventRow(LifeEvent e) => {
         'id': e.id,

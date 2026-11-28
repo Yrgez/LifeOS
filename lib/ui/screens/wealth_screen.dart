@@ -123,7 +123,8 @@ class _WealthScreenState extends State<WealthScreen> {
     final ok = await confirmDialog(
       context,
       title: 'Удалить счёт?',
-      message: 'Счёт «${a.name}» и история его остатков (${a.history.length}) будут удалены навсегда.',
+      message: 'Счёт «${a.name}» и история его остатков (${a.history.length}) будут удалены навсегда.'
+          '${c.accounts.length == 1 ? ' Это последний счёт: капитал снова будет указан вручную — ${fmtCur(c.manualNetWorth)}.' : ''}',
       confirmLabel: 'Удалить',
       danger: true,
     );

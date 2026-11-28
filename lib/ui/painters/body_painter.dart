@@ -10,6 +10,7 @@ import 'anatomy_geometry.dart';
 
 class AnatomicalSilhouettePainter extends CustomPainter {
   final Map<String, MuscleGroup> muscles;
+  final DateTime now; // часы контроллера: цвет мышцы — оценка восстановления на этот момент
   final bool isFront;
   final String? selectedMuscleId;
 
@@ -20,6 +21,7 @@ class AnatomicalSilhouettePainter extends CustomPainter {
 
   AnatomicalSilhouettePainter({
     required this.muscles,
+    required this.now,
     required this.isFront,
     this.selectedMuscleId,
     this.semanticLabels = const {},
@@ -42,7 +44,8 @@ class AnatomicalSilhouettePainter extends CustomPainter {
       final key = entry.key;
       final path = entry.value;
       final isSelected = key == selectedMuscleId;
-      final color = muscles[key]?.color ?? AppColors.muted;
+      final m = muscles[key];
+      final color = m == null ? AppColors.muted : AppColors.recovery(m.recoveryAt(now));
 
       canvas.drawPath(
         path,

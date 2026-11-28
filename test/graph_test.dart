@@ -83,7 +83,7 @@ void main() {
   group('контроллер: узлы и связи', () {
     late AppController c;
     setUp(() async {
-      c = AppController(MemoryAppRepository(), clock: () => DateTime(2026, 10, 24, 12), saveDelay: Duration.zero);
+      c = AppController(MemoryAppRepository(), clock: () => DateTime(2026, 10, 24, 12), saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c.load();
     });
 
@@ -128,16 +128,15 @@ void main() {
       expect(n.color, nodeColorFor('wealth'));
     });
 
-    test('updateNode: пустое название отклоняется, авто-узлы не переименовываются', () {
+    test('updateNode: пустое название отклоняется; узел примера — обычный узел', () {
       c.addNode('Идея', 'mind');
       final id = c.graphNodes.last.id;
       expect(c.updateNode(id, label: '   '), isFalse);
       expect(c.nodeById(id)!.label, 'Идея');
 
-      final before = c.nodeById('n_capital')!.label;
       expect(c.updateNode('n_capital', label: 'Свой текст', category: 'gym'), isTrue);
-      expect(c.nodeById('n_capital')!.label, before); // подпись осталась «живой»
-      expect(c.nodeById('n_capital')!.category, 'gym'); // сферу сменить можно
+      expect(c.nodeById('n_capital')!.label, 'Свой текст');
+      expect(c.nodeById('n_capital')!.category, 'gym');
       expect(c.updateNode('нет', label: 'x'), isFalse);
     });
 
@@ -148,11 +147,11 @@ void main() {
 
     test('связи с типами и силой переживают сохранение и загрузку', () async {
       final repo = MemoryAppRepository();
-      final c1 = AppController(repo, clock: () => DateTime(2026, 10, 24, 12), saveDelay: Duration.zero);
+      final c1 = AppController(repo, clock: () => DateTime(2026, 10, 24, 12), saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c1.load();
       c1.updateEdge('n_salary>n_capital', kind: EdgeKind.conflicts, weight: 2);
       await c1.flush();
-      final c2 = AppController(repo, clock: () => DateTime(2026, 10, 24, 12), saveDelay: Duration.zero);
+      final c2 = AppController(repo, clock: () => DateTime(2026, 10, 24, 12), saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c2.load();
       final e = c2.graphEdges.firstWhere((x) => x.key == 'n_salary>n_capital');
       expect(e.kind, EdgeKind.conflicts);
@@ -198,17 +197,17 @@ void main() {
     expect(c.edgeEvidence(c.graphEdges.last), isNull);
   });
 
-  test('старые цвета по умолчанию читаются как «цвет по сфере», выбранный цвет сохраняется', () {
-    final old = GraphNode.fromJson({'id': 'a', 'label': 'A', 'category': 'wealth', 'fx': 0.5, 'fy': 0.5, 'color': 0xFFFFD700});
-    expect(old.color, nodeColorFor('wealth'));
-    old.category = 'mind';
-    expect(old.color, nodeColorFor('mind')); // цвет следует за сферой
-    final custom = GraphNode.fromJson({'id': 'b', 'label': 'B', 'category': 'mind', 'fx': 0.5, 'fy': 0.5, 'color': 0xFF123456});
+  test('цвет по сфере не записывается и следует за палитрой; выбранный цвет сохраняется', () {
+    final plain = GraphNode.fromJson({'id': 'a', 'label': 'A', 'category': 'wealth', 'fx': 0.5, 'fy': 0.5});
+    expect(plain.color, nodeColorFor('wealth'));
+    expect(plain.toJson().containsKey('color'), isFalse);
+    plain.category = 'mind';
+    expect(plain.color, nodeColorFor('mind')); // цвет следует за сферой
+    final same = GraphNode.fromJson({'id': 'b', 'label': 'B', 'category': 'gym', 'fx': 0.5, 'fy': 0.5, 'color': nodeColorFor('gym').toARGB32()});
+    expect(same.toJson().containsKey('color'), isFalse);
+    final custom = GraphNode.fromJson({'id': 'c', 'label': 'C', 'category': 'mind', 'fx': 0.5, 'fy': 0.5, 'color': 0xFF123456});
     expect(custom.color.toARGB32(), 0xFF123456);
+    expect(custom.toJson()['color'], 0xFF123456);
     expect(nodeColorFor('gym'), nodeColorFor('health')); // обе сферы — измерение «Тело»
-    // приглушённые цвета до палитры Иттена — тоже прежний «цвет по сфере», а не выбор пользователя
-    for (final legacy in [0xFFB08A00, 0xFF00A653, 0xFF8B63FF]) {
-      expect(GraphNode.fromJson({'id': 'c', 'label': 'C', 'category': 'gym', 'fx': 0.5, 'fy': 0.5, 'color': legacy}).color, nodeColorFor('gym'));
-    }
   });
 }

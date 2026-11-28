@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:catenna/data/app_data.dart';
 import 'package:catenna/app.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/data/sqlite_app_repository.dart';
@@ -66,7 +67,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final c = AppController(repo ?? MemoryAppRepository(), saveDelay: const Duration(days: 1));
+    final c = AppController(repo ?? MemoryAppRepository(), saveDelay: const Duration(days: 1), initialData: (n) => AppData.defaults(now: n));
     await c.load();
 
     final auth = FakeAuthenticator(nextOutcome: firstAuth);

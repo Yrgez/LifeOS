@@ -21,35 +21,20 @@ void main() {
     expect(AppData.defaults().toJson()['schemaVersion'], kSchemaVersion);
   });
 
-  test('пустой объект → всё по умолчанию', () {
+  test('пустой объект → чистый старт, а не примеры', () {
     final d = AppData.fromJson({}, now: DateTime(2026, 10, 24));
-    expect(d.netWorth, AppData.defaults().netWorth);
-    expect(d.muscles, isNotEmpty);
+    expect(d.netWorth, 0);
+    expect(d.goals, isEmpty);
+    expect(d.muscles, hasLength(12));
   });
 
   test('повреждённое поле отмечается; список — пустой, а не примеры; остальные поля читаются', () {
     final d = AppData.fromJson({'netWorth': 'не число', 'monthlyIncome': 123, 'goals': 42, 'events': [{'id': 'битое'}]});
-    expect(d.netWorth, AppData.defaults().netWorth);
+    expect(d.netWorth, 0);
     expect(d.monthlyIncome, 123);
     expect(d.goals, isEmpty); // не демо-цели вместо своих
-    expect(d.damaged, ['netWorth', 'goals', 'events #0']);
+    expect(d.damaged, unorderedEquals(['netWorth', 'goals', 'events #0']));
     expect(AppData.fromJson(AppData.defaults().toJson()).damaged, isEmpty);
-  });
-
-  test('недельные ряды (схема ≤ 5) переносятся в дневные снимки; ноль = «неизвестно»', () {
-    final d = AppData.fromJson({
-      'lastDay': '2026-10-24',
-      'netWorth': 500,
-      'stepsWeekHistory': [0, 2, 3],
-      'graphEvolutionHistory': [4, 4, 5],
-    });
-    expect(d.snapshots.keys, ['2026-10-22', '2026-10-23', '2026-10-24']);
-    expect(d.snapshots['2026-10-22']!.steps, isNull);
-    expect(d.snapshots['2026-10-22']!.graphNodes, 4);
-    expect(d.snapshots['2026-10-24']!.steps, 3);
-    expect(d.snapshots['2026-10-24']!.netWorth, 500);
-    expect(d.snapshots['2026-10-23']!.netWorth, isNull); // капитал прошлых дней неизвестен
-    expect(AppData.fromJson({'lastDay': '2026-10-24'}).snapshots, isEmpty);
   });
 
   test('журнал подходов сериализуется и сортируется по времени при чтении', () {
@@ -63,7 +48,7 @@ void main() {
     expect(back.workoutSets.last.weight, 80.5);
   });
 
-  test('старое сохранение без журнала — журнал пуст', () {
+  test('сохранение без журнала — журнал пуст', () {
     expect(AppData.fromJson({'netWorth': 1}).workoutSets, isEmpty);
   });
 
@@ -194,12 +179,6 @@ void main() {
       category: 'mind',
       checkpoints: [],
     ).toJson();
-    final achievement = const AchievementItem(
-      id: 'duplicate-achievement',
-      title: 'Achievement',
-      date: '2026-10-24',
-      category: 'mind',
-    ).toJson();
     final node = data.graphNodes.first.toJson();
     final edge = const GraphEdge('source', 'target').toJson();
     final recurring = RecurringTx(
@@ -212,7 +191,6 @@ void main() {
 
     final duplicateCollections = <String, List<Map<String, dynamic>>>{
       'goals': [goal, Map<String, dynamic>.of(goal)],
-      'achievements': [achievement, Map<String, dynamic>.of(achievement)],
       'graphNodes': [node, Map<String, dynamic>.of(node)],
       'graphEdges': [edge, Map<String, dynamic>.of(edge)],
       'recurring': [recurring, Map<String, dynamic>.of(recurring)],

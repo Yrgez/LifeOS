@@ -28,6 +28,16 @@ class LifeDimension {
   static const all = [body, mind, material];
   static const labels = {body: 'Тело', mind: 'Разум', material: 'Материальное'};
   static bool isValid(String d) => labels.containsKey(d);
+
+  /// Измерение по свободной подписи категории («Финансы», «Спорт и Тело»): деньги и карьера — материальное,
+  /// тело и спорт — тело, остальное — разум. Для вех, у которых измерение не выбрано человеком.
+  static String fromCategory(String category) {
+    final c = category.toLowerCase();
+    bool any(List<String> words) => words.any(c.contains);
+    if (any(['финанс', 'деньг', 'капитал', 'доход', 'карьер', 'зарплат', 'работ'])) return material;
+    if (any(['спорт', 'тело', 'тела', 'сил', 'здоров', 'трениров', 'рекорд', 'бег'])) return body;
+    return mind;
+  }
 }
 
 /// Вид события.
@@ -118,13 +128,12 @@ class ResourceCost {
   int get hashCode => Object.hash(minutes, money, energy, attention);
 }
 
-/// Ссылка на запись другого журнала — доказательство события.
+/// Ссылка на запись другого журнала — доказательство события (подход, операция, задача).
 class EventRef {
   static const workoutSet = 'set';
   static const transaction = 'tx';
-  static const achievement = 'ach';
   static const task = 'task'; // событие — выполнение задачи
-  static const _types = {workoutSet, transaction, achievement, task};
+  static const _types = {workoutSet, transaction, task};
 
   final String type;
   final String id;

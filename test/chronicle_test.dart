@@ -3,13 +3,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/core/chronicle.dart';
+import 'package:catenna/core/utils.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/data/sqlite_app_repository.dart';
 import 'package:catenna/models/day_snapshot.dart';
 import 'package:catenna/models/life_event.dart';
 import 'package:catenna/models/life_process.dart';
-import 'package:catenna/models/models.dart';
 import 'package:catenna/state/app_controller.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -84,7 +84,7 @@ void main() {
   });
 
   group('хроника', () {
-    test('события, статусы процессов и достижения в одной ленте', () {
+    test('события (и вехи) и статусы процессов в одной ленте', () {
       final ev = LifeEvent(
         id: 'e',
         at: DateTime(2026, 11, 10, 18),
@@ -103,29 +103,18 @@ void main() {
           ProcessStatusChange(at: DateTime(2026, 11, 12), status: ProcessStatus.completed, note: 'сертификат'),
         ],
       );
-      const achievements = [
-        AchievementItem(id: 'a', title: 'Подушка', date: 'Октябрь 2026', category: 'Финансы', iconKey: 'savings'),
-        AchievementItem(id: 'b', title: 'Старое', date: 'давно', category: '', iconKey: 'star'),
-      ];
-      final entries = chronicleEntries(currentEvents: [ev], processes: [p], achievements: achievements);
-      expect(entries.map((e) => e.title), ['Процесс завершён: «Java»', 'Сдал экзамен', 'Подушка', 'Начат процесс «Java»']);
+      final entries = chronicleEntries(currentEvents: [ev], processes: [p]);
+      expect(entries.map((e) => e.title), ['Процесс завершён: «Java»', 'Сдал экзамен', 'Начат процесс «Java»']);
       expect(entries.first.detail, 'сертификат');
-      expect(undatedAchievements(achievements).single.title, 'Старое');
+      expect(entries[1].detail, 'Веха');
 
       final months = groupChronicle(entries, snapshots: {'2026-11-11': DaySnapshot(day: '2026-11-11', steps: 9000)});
-      expect(months.map((m) => m.month), [DateTime(2026, 11), DateTime(2026, 10), DateTime(2026, 9)]);
+      expect(months.map((m) => m.month), [DateTime(2026, 11), DateTime(2026, 9)]);
       expect(months.first.days.map((d) => d.day), ['2026-11-12', '2026-11-10']); // тихий день скрыт
-      expect(months[1].monthOnly.single.title, 'Подушка');
 
       final withQuiet = groupChronicle(entries, snapshots: {'2026-11-11': DaySnapshot(day: '2026-11-11', steps: 9000)}, includeQuietDays: true);
       expect(withQuiet.first.days.map((d) => d.day), ['2026-11-12', '2026-11-11', '2026-11-10']);
       expect(withQuiet.first.days[1].snapshot!.steps, 9000);
-    });
-
-    test('перенос: последний день берётся из счётчиков, а не из массива', () {
-      final d = AppData.fromJson({'lastDay': '2026-11-15', 'dailySteps': 0, 'stepsWeekHistory': [5, 9]});
-      expect(d.snapshots['2026-11-15'], isNull); // счётчик дня — 0: шагов за день не было введено
-      expect(d.snapshots['2026-11-14']!.steps, 5);
     });
 
     test('месяц из строки', () {
@@ -154,17 +143,12 @@ void main() {
       expect(() => AppData.fromJson({...j, 'snapshots': [{'day': 'вчера'}]}, strict: true), throwsFormatException);
     });
 
-    test('копия схемы 5 с недельными массивами импортируется в снимки', () async {
-      final j = AppData.blank(now: now).toJson()
-        ..remove('snapshots')
-        ..['schemaVersion'] = 5
-        ..['lastDay'] = '2026-11-15'
-        ..['stepsWeekHistory'] = [1, 2, 3, 4, 5, 6, 7]
-        ..['dailySteps'] = 7;
+    test('копия схемы старше 22 (тестовые сборки LIFE OS) не принимается', () async {
       final c = make(MemoryAppRepository());
       await c.load();
-      expect(c.importBackup(jsonEncode(j)), isTrue);
-      expect(c.stepsWeekHistory, [1, 2, 3, 4, 5, 6, 7]);
+      final j = AppData.blank(now: now).toJson()..['schemaVersion'] = 21;
+      expect(c.importBackup(jsonEncode(j)), isFalse);
+      expect(c.importBackup(jsonEncode(j..['schemaVersion'] = kMinSchemaVersion)), isTrue);
     });
 
     test('SQLite: снимки пишутся точечно и переживают перезапуск', () async {
@@ -184,35 +168,50 @@ void main() {
       expect(c2.exportBackup(), c.exportBackup());
     });
 
-    test('миграция базы v2 → v3: недельные массивы из kv переезжают в снимки, ключи удаляются', () async {
-      final dir = await Directory.systemTemp.createTemp('catenna_snap');
+    test('база v4 со схемой 22: достижения становятся вехами, у операций появляется журнал правок', () async {
+      final dir = await Directory.systemTemp.createTemp('catenna_v4');
       addTearDown(() => dir.delete(recursive: true));
-      final path = '${dir.path}/v2.db';
-      final v2 = await SqliteAppRepository.openDb(databaseFactoryFfi, path);
-      final c1 = make(SqliteAppRepository(opener: () async => v2));
+      final path = '${dir.path}/v4.db';
+      final old = await SqliteAppRepository.openDb(databaseFactoryFfi, path);
+      final c1 = make(SqliteAppRepository(opener: () async => old));
       await c1.load();
+      c1.addGoal('Миллион', 'Финансы', []);
+      c1.addTransaction(categoryId: 'food', amount: 500);
       await c1.flush();
-      // «откат» к формату v2: без таблицы снимков, недельные массивы в kv
-      await v2.execute('DROP TABLE day_snapshots');
-      await v2.insert('kv', {'k': 'stepsWeekHistory', 'v': jsonEncode([0, 0, 0, 0, 0, 6000, 7000])});
-      await v2.insert('kv', {'k': 'graphEvolutionHistory', 'v': jsonEncode([4, 4, 4, 4, 4, 4, 5])});
-      await v2.update('kv', {'v': jsonEncode('2026-11-15')}, where: "k = 'lastDay'");
-      await v2.update('kv', {'v': jsonEncode(7000)}, where: "k = 'dailySteps'"); // как было: последняя точка = счётчик дня
-      await v2.setVersion(2);
-      await v2.close();
+      final goalId = c1.goals.single.id;
+      // «откат» к формату v4 / схеме 22: достижения в docs, без колонки правок операции
+      await old.execute('ALTER TABLE money_tx DROP COLUMN hist');
+      await old.insert('docs', {
+        'coll': 'achievements',
+        'id': 'goal_done_$goalId',
+        'pos': 0,
+        'body': jsonEncode({'id': 'goal_done_$goalId', 'title': 'Достигнута цель: Миллион', 'date': 'Ноябрь 2026', 'atMs': DateTime(2026, 11, 2, 10).millisecondsSinceEpoch, 'category': 'Финансы'}),
+      });
+      await old.insert('docs', {'coll': 'achievements', 'id': 'a2', 'pos': 1, 'body': jsonEncode({'id': 'a2', 'title': 'Жим 95', 'date': 'Сентябрь 2026', 'category': 'Сила'})});
+      await old.update('kv', {'v': jsonEncode(22)}, where: "k = 'schemaVersion'");
+      await old.setVersion(4);
+      await old.close();
 
-      final v3 = await SqliteAppRepository.openDb(databaseFactoryFfi, path);
-      addTearDown(v3.close);
-      final c = make(SqliteAppRepository(opener: () async => v3));
+      final db = await SqliteAppRepository.openDb(databaseFactoryFfi, path);
+      addTearDown(db.close);
+      final c = make(SqliteAppRepository(opener: () async => db));
       await c.load();
-      expect(c.snapshotFor(DateTime(2026, 11, 14))!.steps, 6000);
-      expect(c.snapshotFor(DateTime(2026, 11, 15))!.steps, 7000);
-      expect(c.snapshotFor(DateTime(2026, 11, 13))!.steps, isNull);
-      expect((await v3.query('kv', where: "k = 'stepsWeekHistory'")), isEmpty);
-      expect((await v3.rawQuery('SELECT COUNT(*) AS n FROM day_snapshots')).first['n'], 7);
+      final byGoal = c.milestones.firstWhere((e) => e.goalIds.contains(goalId));
+      expect(byGoal.source, EventSource.auto);
+      expect(byGoal.dimensions, [LifeDimension.material]);
+      final bench = c.milestones.firstWhere((e) => e.title == 'Жим 95');
+      expect(bench.at, DateTime(2026, 9)); // известен только месяц — первое число, и это сказано
+      expect(bench.dimensions, [LifeDimension.body]);
+      expect(bench.note, contains('известен только месяц'));
+      expect(await db.query('docs', where: "coll = 'achievements'"), isEmpty);
+      expect((await db.query('kv', where: "k = 'schemaVersion'")).single['v'], '$kSchemaVersion');
+      expect((await db.rawQuery('PRAGMA table_info(money_tx)')).map((r) => r['name']), contains('hist'));
 
-      final again = make(SqliteAppRepository(opener: () async => v3));
+      c.updateTransaction(c.transactions.single.id, categoryId: 'food', amount: 450, at: c.transactions.single.at, affectsNetWorth: true);
+      await c.flush();
+      final again = make(SqliteAppRepository(opener: () async => db));
       await again.load();
+      expect(again.transactions.single.history.single.text, contains('сумма'));
       expect(again.exportBackup(), c.exportBackup());
     });
   });

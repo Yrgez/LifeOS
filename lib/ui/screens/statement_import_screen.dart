@@ -336,13 +336,14 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
               ],
             ),
         ],
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _affectsNetWorth,
-          onChanged: (v) => setState(() => _affectsNetWorth = v),
-          title: const Text('Менять капитал', style: TextStyle(fontSize: 13)),
-          subtitle: const Text('Обычно выключено: в указанном капитале прошлые траты уже учтены', style: TextStyle(color: AppColors.muted, fontSize: 13)),
-        ),
+        if (!c.netWorthFromAccounts)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _affectsNetWorth,
+            onChanged: (v) => setState(() => _affectsNetWorth = v),
+            title: const Text('Менять капитал', style: TextStyle(fontSize: 13)),
+            subtitle: const Text('Обычно выключено: в указанном капитале прошлые траты уже учтены', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+          ),
         TextField(
           key: const ValueKey('import_name'),
           controller: _name,

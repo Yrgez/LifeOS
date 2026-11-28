@@ -37,10 +37,15 @@ import 'default_data.dart';
 /// 20 — счета со сроком оплаты и историей оплат (`bills`).
 /// 21 — свои категории операций (`categories`) и правила разбора выписки (`importRules`).
 /// 22 — задачи (`tasks`) с журналом постановки, переносов и выполнения; ссылка события на задачу (`refs[].type: task`).
-const int kSchemaVersion = 22;
+/// 23 — достижения стали событиями-вехами (`achievements` → `events`), закрытие цели (`goals[].closed`),
+///      дата выполнения чекпоинта (`goals[].checkpoints[].at`), журнал правок операции (`transactions[].hist`).
+const int kSchemaVersion = 23;
 
-/// Предел журналов в памяти (при превышении удаляются самые старые). Хранилище (SQLite) пишет только
-/// изменения, но весь журнал пока загружается в память целиком — поэтому предел сохранён.
+/// Самая старая читаемая схема. Схемы до 22 писали только тестовые сборки LIFE OS — их данные не переносятся.
+const int kMinSchemaVersion = 22;
+
+/// Предел журналов в памяти: по достижении новые записи не принимаются, старые не вытесняются. Хранилище (SQLite)
+/// пишет только изменения, но весь журнал пока загружается в память целиком — поэтому предел сохранён.
 const int kMaxWorkoutSets = 50000;
 const int kMaxTransactions = 50000;
 
@@ -69,7 +74,6 @@ class AppData {
   String lastDay; // yyyy-MM-dd последнего открытия — для сдвига недельных историй
   Map<String, MuscleGroup> muscles;
   List<GlobalGoal> goals;
-  List<AchievementItem> achievements;
   List<SalaryStep> salaryHistory;
   List<GraphNode> graphNodes;
   List<GraphEdge> graphEdges;
@@ -115,7 +119,6 @@ class AppData {
     required this.lastDay,
     required this.muscles,
     required this.goals,
-    required this.achievements,
     required this.salaryHistory,
     required this.graphNodes,
     required this.graphEdges,
@@ -173,20 +176,12 @@ class AppData {
         lastDay: dayKey(now ?? DateTime.now()),
         muscles: defaultMuscles(now: now),
         goals: defaultGoals(),
-        achievements: defaultAchievements(),
         salaryHistory: defaultSalary(),
         graphNodes: defaultGraphNodes(),
         graphEdges: defaultGraphEdges(),
-        snapshots: snapshotsFromWeekly(
-          lastDay: dayKey(now ?? DateTime.now()),
-          steps: const [6800, 7400, 9200, 6100, 8900, 11400, 8420],
-          calories: const [450, 490, 610, 380, 560, 710, 540],
-          nodes: const [3, 4, 6, 7, 8, 8, 9],
-          netWorth: 2450000,
-          protein: 145,
-        ),
+        snapshots: defaultSnapshots(now: now),
         workoutSets: <WorkoutSet>[],
-        userName: 'Александр', // имя из исходной версии приложения; для существующих данных остаётся прежним
+        userName: 'Александр',
         onboardingDone: true,
       );
 
@@ -204,7 +199,6 @@ class AppData {
       lastDay: dayKey(now ?? DateTime.now()),
       muscles: blankMuscles(),
       goals: <GlobalGoal>[],
-      achievements: <AchievementItem>[],
       salaryHistory: <SalaryStep>[],
       graphNodes: <GraphNode>[],
       graphEdges: <GraphEdge>[],
@@ -225,7 +219,6 @@ class AppData {
         'lastDay': lastDay,
         'muscles': muscles.map((k, v) => MapEntry(k, v.toJson())),
         'goals': goals.map((g) => g.toJson()).toList(),
-        'achievements': achievements.map((a) => a.toJson()).toList(),
         'salaryHistory': salaryHistory.map((s) => s.toJson()).toList(),
         'graphNodes': graphNodes.map((n) => n.toJson()).toList(),
         'graphEdges': graphEdges.map((e) => e.toJson()).toList(),
@@ -257,16 +250,18 @@ class AppData {
         'lastHealthSyncMs': lastHealthSyncMs,
       };
 
-  /// Толерантный разбор: отсутствующее или повреждённое поле заменяется значением по умолчанию
-  /// (и логируется), остальные поля не страдают.
+  /// Толерантный разбор: отсутствующее поле — пустое значение чистого старта (никогда не примеры: демо-данные
+  /// нельзя выдавать за данные человека), повреждённое — тоже, с записью в [damaged] (запись запрещается).
+  /// Остальные поля не страдают. Строгий режим (импорт копии) отвергает любое повреждение.
   factory AppData.fromJson(Map<String, dynamic> j, {DateTime? now, bool strict = false}) {
-    final d = AppData.defaults(now: now);
+    final d = AppData.blank(now: now);
     final damaged = <String>[];
+    final schema = j['schemaVersion'] is num ? (j['schemaVersion'] as num).toInt() : kSchemaVersion;
 
     T pick<T>(String key, T Function(dynamic) parse, T fallback) {
       final v = j[key];
       if (v == null) {
-        // отсутствие поля допустимо (старые схемы), а явный null — нет; рост, цель по весу и время синхронизации
+        // отсутствие поля допустимо (поле новее копии), а явный null — нет; рост, цель по весу и время синхронизации
         // бывают пустыми по смыслу
         if (strict && j.containsKey(key) && !const {'lastHealthSyncMs', 'heightCm', 'bodyGoal'}.contains(key)) {
           throw FormatException('AppData: поле "$key" не может быть null');
@@ -279,8 +274,7 @@ class AppData {
         if (strict) rethrow;
         AppLog.e('AppData: поле "$key" повреждено — запись будет запрещена', e, st);
         damaged.add(key);
-        // повреждённый список — пустой, а не примеры: демо-данные нельзя выдавать за данные человека
-        return fallback is List ? fallback.sublist(0, 0) as T : fallback;
+        return fallback;
       }
     }
 
@@ -341,6 +335,16 @@ class AppData {
       return parsed;
     }
 
+    final goals = pick<List<GlobalGoal>>('goals', (v) => uniqueCollection(v, 'goals', GlobalGoal.fromJson, (entry) => entry.id), d.goals);
+    var events = pick<List<LifeEvent>>('events', (v) => _parseEvents(v, strict: strict, damaged: damaged), <LifeEvent>[]);
+    // схема 22: достижения — отдельный список; с 23 это события-вехи
+    if (schema < 23 && j['achievements'] != null) {
+      final ach = pick<List<LifeEvent>>('achievements', (v) => _achievementsToEvents(v, goals), <LifeEvent>[]);
+      final ids = {for (final e in events) e.id};
+      if (strict && ach.any((e) => ids.contains(e.id))) throw const FormatException('AppData: достижение повторяет id события');
+      events = [...events, ...ach.where((e) => !ids.contains(e.id))]..sort(compareEvents);
+    }
+
     return AppData(
       netWorth: pick<int>('netWorth', (v) => (v as num).toInt(), d.netWorth),
       monthlyIncome: pick<int>('monthlyIncome', (v) => (v as num).toInt(), d.monthlyIncome),
@@ -354,14 +358,11 @@ class AppData {
         (v) => (v as Map<String, dynamic>).map((k, x) => MapEntry(k, MuscleGroup.fromJson(x as Map<String, dynamic>))),
         d.muscles,
       ),
-      goals: pick<List<GlobalGoal>>('goals', (v) => uniqueCollection(v, 'goals', GlobalGoal.fromJson, (entry) => entry.id), d.goals),
-      achievements: pick<List<AchievementItem>>('achievements', (v) => uniqueCollection(v, 'achievements', AchievementItem.fromJson, (entry) => entry.id), d.achievements),
+      goals: goals,
       salaryHistory: pick<List<SalaryStep>>('salaryHistory', (v) => list(v, SalaryStep.fromJson), d.salaryHistory),
       graphNodes: pick<List<GraphNode>>('graphNodes', (v) => uniqueCollection(v, 'graphNodes', GraphNode.fromJson, (entry) => entry.id), d.graphNodes),
       graphEdges: pick<List<GraphEdge>>('graphEdges', (v) => uniqueCollection(v, 'graphEdges', GraphEdge.fromJson, (entry) => entry.key), d.graphEdges),
-      snapshots: j.containsKey('snapshots')
-          ? pick<Map<String, DaySnapshot>>('snapshots', (v) => _parseSnapshots(v, strict: strict, damaged: damaged), {})
-          : _migrateWeekly(j, pick, fallbackDay: j['lastDay'] is String ? j['lastDay'] as String : d.lastDay),
+      snapshots: pick<Map<String, DaySnapshot>>('snapshots', (v) => _parseSnapshots(v, strict: strict, damaged: damaged), {}),
       workoutSets: pick<List<WorkoutSet>>(
         'workoutSets',
         (v) => (boundedJournal(v, kMaxWorkoutSets, 'workoutSets', WorkoutSet.fromJson, idOf: (entry) => entry.id)..sort((a, b) => a.at.compareTo(b.at))),
@@ -379,7 +380,7 @@ class AppData {
         }
         return list;
       }, <LifeProcess>[]),
-      events: pick<List<LifeEvent>>('events', (v) => _parseEvents(v, strict: strict, damaged: damaged), <LifeEvent>[]),
+      events: events,
       budgets: pick<Map<String, int>>(
         'budgets',
         (v) => (v as Map).map((k, x) => MapEntry(k as String, (x as num).toInt())),
@@ -403,10 +404,8 @@ class AppData {
       userName: pick<String>('userName', (v) => v as String, d.userName),
       stepsGoal: pick<int>('stepsGoal', (v) => (v as num).toInt(), d.stepsGoal),
       proteinGoal: pick<int>('proteinGoal', (v) => (v as num).toInt(), d.proteinGoal),
-      // старые данные без поля: пользователь уже работал с приложением — знакомство не показываем
-      onboardingDone: pick<bool>('onboardingDone', (v) => v as bool, true),
+      onboardingDone: pick<bool>('onboardingDone', (v) => v as bool, d.onboardingDone),
       healthEnabled: pick<bool>('healthEnabled', (v) => v as bool, false),
-      // старые данные без поля — рубли (единственная валюта прежних версий)
       weights: pick<List<WeightEntry>>('weights', (v) {
         final list = uniqueCollection(v, 'weights', WeightEntry.fromJson, (entry) => entry.id);
         if (strict && list.length > kMaxSnapshots) {
@@ -499,28 +498,46 @@ class AppData {
     return out;
   }
 
-  /// Данные до схемы 6: недельные массивы → снимки. Массивов нет — снимков нет (а не демо-значения).
-  static Map<String, DaySnapshot> _migrateWeekly(
-    Map<String, dynamic> j,
-    T Function<T>(String, T Function(dynamic), T) pick, {
-    required String fallbackDay,
-  }) {
-    const keys = ['stepsWeekHistory', 'caloriesWeekHistory', 'graphEvolutionHistory'];
-    if (!keys.any(j.containsKey)) return {};
-    final lastDay = fallbackDay;
-    // без дополнения до 7 значений: недостающие дни остаются «неизвестно», а не копией соседнего
-    List<double> arr(String k) => pick<List<double>>(k, (v) => (v as List).map((e) => (e as num).toDouble()).toList(), const []);
-    final nw = j['netWorth'], pr = j['proteinGrams'], ds = j['dailySteps'], dc = j['activeCalories'];
-    return snapshotsFromWeekly(
-      lastDay: lastDay,
-      steps: arr(keys[0]),
-      calories: arr(keys[1]),
-      nodes: arr(keys[2]),
-      netWorth: nw is num ? nw.toInt() : null,
-      protein: pr is num ? pr.toInt() : null,
-      todaySteps: ds is num ? ds.toInt() : null,
-      todayCalories: dc is num ? dc.toInt() : null,
-    );
+  /// Схема 22 → 23: достижения становятся событиями-вехами. Измерение — по категории достижения (сама категория —
+  /// в заметке, ничего не теряется), у достижения за цель — ссылка на цель. Если известен только месяц — событие
+  /// ставится на первое число, и это сказано в заметке.
+  static List<LifeEvent> _achievementsToEvents(dynamic v, List<GlobalGoal> goals) {
+    final byId = {for (final g in goals) g.id: g};
+    final out = <LifeEvent>[];
+    final seen = <String>{};
+    for (final raw in v as List) {
+      final a = raw as Map<String, dynamic>;
+      final id = a['id'], title = a['title'];
+      if (id is! String || id.trim().isEmpty || title is! String || title.trim().isEmpty) {
+        throw const FormatException('AppData: достижение без id или названия');
+      }
+      if (!seen.add(id)) throw FormatException('AppData: повторяющийся id достижения "$id"');
+      final ms = a['atMs'];
+      final month = '${a['date'] ?? ''}';
+      final at = ms is int ? DateTime.fromMillisecondsSinceEpoch(ms) : parseMonthYear(month);
+      if (at == null) throw FormatException('AppData: у достижения «$title» нет даты');
+      final category = '${a['category'] ?? ''}'.trim();
+      final goalId = id.startsWith('goal_done_') ? id.substring('goal_done_'.length) : null;
+      final goal = goalId == null ? null : byId[goalId];
+      final note = [
+        if (category.isNotEmpty) 'Категория: $category',
+        if (ms is! int) 'Дата: известен только месяц ($month)',
+      ].join('\n');
+      final e = LifeEvent(
+        id: 'ev_ach_$id',
+        at: at,
+        recordedAt: at,
+        dimensions: [LifeDimension.fromCategory(goal?.category ?? category)],
+        kind: LifeEventKind.milestone,
+        title: title.length > LifeEvent.maxTitle ? '${title.substring(0, LifeEvent.maxTitle - 1)}…' : title,
+        note: note,
+        goalIds: [if (goal != null) goal.id],
+        source: goalId != null ? EventSource.auto : EventSource.manual,
+      );
+      if (!e.isValid) throw FormatException('AppData: достижение «$title» не переносится в журнал событий');
+      out.add(e);
+    }
+    return out;
   }
 
   /// Журнал событий. Строгий режим (импорт копии) отвергает копию при любой битой записи, повторе id,
@@ -551,43 +568,6 @@ class AppData {
     out.sort(compareEvents);
     return out;
   }
-}
-
-/// Снимки из прежних недельных массивов (7 значений, последнее — [lastDay]). Ноль в старых массивах
-/// означал и «ноль», и «нет данных» (дни без открытия приложения заполнялись нулями), поэтому нулевые
-/// шаги и калории переносятся как «неизвестно». Капитал и белок известны только за [lastDay].
-/// За сам [lastDay] источник правды — текущие счётчики ([todaySteps], [todayCalories]): последняя точка
-/// массивов всегда повторяла их.
-Map<String, DaySnapshot> snapshotsFromWeekly({
-  required String lastDay,
-  required List<num> steps,
-  required List<num> calories,
-  required List<num> nodes,
-  int? netWorth,
-  int? protein,
-  int? todaySteps,
-  int? todayCalories,
-}) {
-  if (!isValidDayKey(lastDay)) return {};
-  final last = dayFromKey(lastDay);
-  final out = <String, DaySnapshot>{};
-  num? at(List<num> l, int i) => i < l.length ? l[l.length - 1 - i] : null; // i — дней назад
-  for (var i = 0; i < 7; i++) {
-    final key = dayKey(DateTime(last.year, last.month, last.day - i));
-    final st = i == 0 && todaySteps != null ? todaySteps : at(steps, i);
-    final kc = i == 0 && todayCalories != null ? todayCalories : at(calories, i);
-    final nd = at(nodes, i);
-    final s = DaySnapshot(
-      day: key,
-      steps: st != null && st > 0 ? st.round() : null,
-      activeCalories: kc != null && kc > 0 ? kc.round() : null,
-      graphNodes: nd != null && nd >= 0 ? nd.round() : null,
-      netWorth: i == 0 ? netWorth : null,
-      protein: i == 0 && protein != null && protein > 0 ? protein : null,
-    );
-    if (!s.isEmpty) out[key] = s;
-  }
-  return out;
 }
 
 /// Порядок журнала событий: по времени события, затем по времени записи и id (стабильно для версий).

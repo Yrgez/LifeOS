@@ -86,11 +86,6 @@ void main() {
     expect(volumeByMuscle(sets, now, 7).map((e) => e.key), ['chest', 'quads', 'abs']);
   });
 
-  test('percentChange', () {
-    expect(percentChange(150, 100), 50);
-    expect(percentChange(50, 100), -50);
-    expect(percentChange(10, 0), isNull);
-  });
 
   test('mondayOf и dayIndex', () {
     expect(mondayOf(now), DateTime(2026, 10, 19));

@@ -47,7 +47,7 @@ class HubScreen extends StatelessWidget {
       showToast(context, 'Журнал событий заполнен — новые события не принимаются');
       return;
     }
-    final d = await showEventDialog(context, now: c.now, goals: c.goals, processes: c.processes);
+    final d = await showEventDialog(context, now: c.now, goals: c.goalChoices(), processes: c.processes);
     if (d == null || !context.mounted) return;
     final id = c.addEvent(
       title: d.title,

@@ -64,7 +64,7 @@ void main() {
     tester.view.physicalSize = const Size(360, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero);
+    final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
     await c.load();
     c.addEvent(title: 'Стоматолог', dimensions: [LifeDimension.body], note: 'пломба');
     c.addTransaction(categoryId: 'health', amount: 4500, note: 'стоматолог');

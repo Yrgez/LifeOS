@@ -12,30 +12,13 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 // Для запуска нужна системная библиотека sqlite3 (Linux: libsqlite3, macOS: есть из коробки, Windows: sqlite3.dll).
 
-class _CountingLegacy implements AppRepository {
-  final AppData? data;
-  final Object? error;
-  int loads = 0;
-  _CountingLegacy({this.data, this.error});
-
-  @override
-  Future<AppData?> load() async {
-    loads++;
-    if (error != null) throw error!;
-    return data;
-  }
-
-  @override
-  Future<void> save(AppData d, {ChangeSet? changes}) async {}
-}
-
 void main() {
   setUpAll(sqfliteFfiInit);
 
   late Database db;
 
   Future<Database> openMem() => SqliteAppRepository.openDb(databaseFactoryFfi, inMemoryDatabasePath);
-  SqliteAppRepository repoOn(Database d, {AppRepository? legacy}) => SqliteAppRepository(opener: () async => d, legacy: legacy);
+  SqliteAppRepository repoOn(Database d) => SqliteAppRepository(opener: () async => d);
   Future<int> changes() async => (await db.rawQuery('SELECT total_changes() AS n')).first['n'] as int;
   Future<int> count(String table) async => (await db.rawQuery('SELECT COUNT(*) AS n FROM $table')).first['n'] as int;
   String sig(AppData d) => jsonEncode(d.toJson());
@@ -65,7 +48,7 @@ void main() {
   tearDown(() => db.close());
 
   group('основа', () {
-    test('пустая база без прежнего хранилища → null (первый запуск)', () async {
+    test('пустая база → null (первый запуск)', () async {
       expect(await repoOn(db).load(), isNull);
     });
 
@@ -79,12 +62,10 @@ void main() {
     test('порядок списков сохраняется', () async {
       final d = rich();
       d.goals = d.goals.reversed.toList();
-      d.achievements = d.achievements.reversed.toList();
       d.salaryHistory = d.salaryHistory.reversed.toList();
       await repoOn(db).save(d);
       final back = (await repoOn(db).load())!;
       expect(back.goals.map((g) => g.id), d.goals.map((g) => g.id));
-      expect(back.achievements.map((a) => a.id), d.achievements.map((a) => a.id));
       expect(back.salaryHistory.map((s) => s.year), d.salaryHistory.map((s) => s.year));
       expect(back.muscles.keys, d.muscles.keys);
     });
@@ -94,7 +75,6 @@ void main() {
       d.goals.clear();
       d.graphEdges.clear();
       d.budgets.clear();
-      d.achievements.clear();
       d.workoutSets.clear();
       d.transactions.clear();
       await repoOn(db).save(d);
@@ -102,7 +82,6 @@ void main() {
       expect(back.goals, isEmpty);
       expect(back.graphEdges, isEmpty);
       expect(back.budgets, isEmpty);
-      expect(back.achievements, isEmpty);
       expect(back.workoutSets, isEmpty);
       expect(back.transactions, isEmpty);
       expect(back.graphNodes, isNotEmpty); // непустое осталось
@@ -258,30 +237,19 @@ void main() {
   });
 
   group('миграция и безопасность', () {
-    test('первый запуск: данные переезжают из прежнего хранилища, повторно оно не читается', () async {
-      final legacy = _CountingLegacy(data: rich());
-      final first = (await repoOn(db, legacy: legacy).load())!;
-      expect(legacy.loads, 1);
-      expect(sig(first), sig(rich()));
+    test('схема данных старше 22 (тестовые сборки LIFE OS) → отказ, данные не тронуты', () async {
+      await repoOn(db).save(rich());
+      await db.update('kv', {'v': '21'}, where: "k = 'schemaVersion'");
+      await expectLater(repoOn(db).load(), throwsA(isA<FormatException>()));
       expect(await count('workout_sets'), 3);
-
-      final legacy2 = _CountingLegacy(error: StateError('не должно читаться'));
-      final again = (await repoOn(db, legacy: legacy2).load())!;
-      expect(legacy2.loads, 0);
-      expect(sig(again), sig(rich()));
     });
 
-    test('прежнее хранилище недоступно → исключение, база остаётся неинициализированной', () async {
-      final bad = _CountingLegacy(error: StateError('диск'));
-      await expectLater(repoOn(db, legacy: bad).load(), throwsA(isA<StateError>()));
-      expect(await count('kv'), 0);
-      // позже хранилище починилось — миграция проходит
-      final good = _CountingLegacy(data: rich());
-      expect(await repoOn(db, legacy: good).load(), isNotNull);
-    });
-
-    test('прежнее хранилище пусто (чистая установка) → null', () async {
-      expect(await repoOn(db, legacy: _CountingLegacy()).load(), isNull);
+    test('база версии ниже 4 (не Catenna) не открывается', () async {
+      final dir = await Directory.systemTemp.createTemp('catenna_v3');
+      addTearDown(() => dir.delete(recursive: true));
+      final old = await databaseFactoryFfi.openDatabase('${dir.path}/v3.db', options: OpenDatabaseOptions(version: 3, onCreate: (d, v) async {}));
+      await old.close();
+      await expectLater(SqliteAppRepository.openDb(databaseFactoryFfi, '${dir.path}/v3.db'), throwsA(anything));
     });
 
     test('схема данных новее приложения → SchemaTooNewException, данные не тронуты', () async {
@@ -326,13 +294,13 @@ void main() {
   group('с контроллером', () {
     test('журнал и операции переживают «перезапуск»', () async {
       final clock = DateTime(2026, 10, 24, 12);
-      final c1 = AppController(repoOn(db), clock: () => clock, saveDelay: Duration.zero);
+      final c1 = AppController(repoOn(db), clock: () => clock, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c1.load();
       c1.logWorkout('chest', 100, 5);
       c1.addTransaction(categoryId: 'food', amount: 700);
       await c1.flush();
 
-      final c2 = AppController(repoOn(db), clock: () => clock, saveDelay: Duration.zero);
+      final c2 = AppController(repoOn(db), clock: () => clock, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c2.load();
       expect(c2.sets.single.weight, 100);
       expect(c2.transactions.single.amount, 700);
@@ -341,7 +309,7 @@ void main() {
 
     test('удаление подхода и операции доходит до базы', () async {
       final clock = DateTime(2026, 10, 24, 12);
-      final c1 = AppController(repoOn(db), clock: () => clock, saveDelay: Duration.zero);
+      final c1 = AppController(repoOn(db), clock: () => clock, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c1.load();
       c1.logWorkout('chest', 100, 5);
       c1.addTransaction(categoryId: 'food', amount: 700);
@@ -353,8 +321,8 @@ void main() {
       expect(await count('money_tx'), 0);
     });
 
-    test('ошибка чтения прежнего хранилища → контроллер в режиме «только чтение», база пуста', () async {
-      final c = AppController(repoOn(db, legacy: _CountingLegacy(error: StateError('диск'))), saveDelay: Duration.zero);
+    test('хранилище не открылось → контроллер в режиме «только чтение», база пуста', () async {
+      final c = AppController(SqliteAppRepository(opener: () async => throw StateError('диск')), saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c.load();
       expect(c.loadFailed, isTrue);
       c.updateWealth(netWorth: 1);
@@ -368,7 +336,7 @@ void main() {
       final docsBefore = await count('docs');
       final setsBefore = await count('workout_sets');
 
-      final c = AppController(repoOn(db), saveDelay: Duration.zero);
+      final c = AppController(repoOn(db), saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c.load();
       expect(c.loadFailed, isTrue);
       expect(c.loaded, isFalse);
