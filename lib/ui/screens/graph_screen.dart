@@ -166,7 +166,7 @@ class _GraphScreenState extends State<GraphScreen> {
       '': 'Не связан',
       for (final p in c.processes)
         if (free(NodeRef(NodeRef.process, p.id))) 'process:${p.id}': 'Процесс: ${p.title}',
-      for (final g in c.goals)
+      for (final g in c.goalChoices([node?.ref?.id]))
         if (free(NodeRef(NodeRef.goal, g.id))) 'goal:${g.id}': 'Цель: ${g.title}',
       // связь с удалённой сущностью остаётся выбранной, пока её не сменят явно
       if (node?.ref != null && c.refTitle(node!.ref!) == null) _refKey(node.ref): '${node.label} (удалён)',
@@ -215,24 +215,23 @@ class _GraphScreenState extends State<GraphScreen> {
   }
 
   Future<void> _editNodeDialog(GraphNode n) async {
-    final auto = AppController.autoNodeIds.contains(n.id);
     final r = await showFormDialog(
       context,
-      title: auto ? 'Узел: ${n.label}' : 'Изменить узел',
+      title: 'Изменить узел',
       actionLabel: 'Сохранить',
       accent: AppColors.accent,
       actionTextColor: Colors.black,
       fields: [
         // подписи «живых» и связанных узлов подставляются из данных — переименовать их нельзя
-        if (!auto && n.ref == null) FieldSpec('title', 'Название узла', initial: n.label),
-        if (!auto) FieldSpec('ref', 'Связь с процессом или целью', initial: _refKey(n.ref), options: _refOptions(node: n)),
+        if (n.ref == null) FieldSpec('title', 'Название узла', initial: n.label),
+        FieldSpec('ref', 'Связь с процессом или целью', initial: _refKey(n.ref), options: _refOptions(node: n)),
         FieldSpec('cat', 'Сфера жизни', initial: n.category, options: _categoryNames),
       ],
-      validate: (v) => auto || n.ref != null || v['title']!.isNotEmpty,
+      validate: (v) => n.ref != null || v['title']!.isNotEmpty,
     );
     if (r == null || !mounted) return;
-    c.updateNode(n.id, label: auto || n.ref != null ? null : r['title'], category: r['cat']);
-    if (!auto && r['ref'] != _refKey(n.ref)) c.linkNode(n.id, _parseRef(r['ref'] ?? ''));
+    c.updateNode(n.id, label: n.ref != null ? null : r['title'], category: r['cat']);
+    if (r['ref'] != _refKey(n.ref)) c.linkNode(n.id, _parseRef(r['ref'] ?? ''));
   }
 
   Future<void> _addEdgeDialog([String? fromId]) async {
@@ -539,13 +538,11 @@ class _GraphScreenState extends State<GraphScreen> {
     final links = linksOf(node.id, c.graphNodes, c.graphEdges);
     final reach = downstream(node.id, c.graphEdges);
     final reachNames = [for (final id in reach) if (c.nodeById(id) != null) c.nodeById(id)!.label];
-    final auto = AppController.autoNodeIds.contains(node.id);
-
     return _panel(
       children: [
         _panelTitle(node.label, dot: node.color),
         Text(
-          '${_categoryNames[node.category] ?? node.category}${auto ? ' · значение подставляется из данных' : ''}',
+          _categoryNames[node.category] ?? node.category,
           style: const TextStyle(color: AppColors.muted, fontSize: 13),
         ),
         if (node.ref != null) _refLine(node.ref!),

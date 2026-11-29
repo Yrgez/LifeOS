@@ -108,5 +108,3 @@ List<MapEntry<String, double>> volumeByMuscle(Iterable<WorkoutSet> sets, DateTim
   return m.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
 }
 
-/// Изменение в процентах; null, если сравнивать не с чем.
-double? percentChange(double current, double previous) => previous <= 0 ? null : (current - previous) / previous * 100;

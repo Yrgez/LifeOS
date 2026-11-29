@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/security/backup_cipher.dart';
 import 'package:catenna/state/app_controller.dart';
@@ -102,7 +103,7 @@ void main() {
   });
 
   test('сквозной сценарий: экспорт → шифрование → расшифровка → импорт восстанавливает данные', () async {
-    final a = AppController(MemoryAppRepository(), saveDelay: const Duration(days: 1));
+    final a = AppController(MemoryAppRepository(), saveDelay: const Duration(days: 1), initialData: (n) => AppData.defaults(now: n));
     await a.load();
     a.logWorkout('chest', 100, 5);
     a.addTransaction(categoryId: 'salary', amount: 90000, note: 'аванс');
@@ -111,7 +112,7 @@ void main() {
     final enc = await cipher.encrypt(original, pass);
     expect(BackupCipher.looksEncrypted(enc), isTrue);
 
-    final b = AppController(MemoryAppRepository(), saveDelay: const Duration(days: 1));
+    final b = AppController(MemoryAppRepository(), saveDelay: const Duration(days: 1), initialData: (n) => AppData.defaults(now: n));
     await b.load();
     expect(b.importBackup(await cipher.decrypt(enc, pass)), isTrue);
     expect(b.sets.single.weight, 100);

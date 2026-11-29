@@ -20,7 +20,7 @@ void main() {
 
   AppController make({AppData? data, HealthDataSource? health, bool noHealth = false}) {
     repo = MemoryAppRepository(data: data);
-    return AppController(repo, clock: () => now, saveDelay: Duration.zero, health: noHealth ? null : (health ?? src));
+    return AppController(repo, clock: () => now, saveDelay: Duration.zero, health: noHealth ? null : (health ?? src), initialData: (n) => AppData.defaults(now: n));
   }
 
   Map<DateTime, HealthDay> week() => {
@@ -69,7 +69,7 @@ void main() {
       await pumpEventQueue(); // сохранение после загрузки уже прошло — как в приложении спустя время
       expect(await c.connectHealth(), HealthSyncStatus.failed);
       await pumpEventQueue(); // только отложенное сохранение, без ручного flush (как если приложение закрыли)
-      final reopened = AppController(repo, clock: () => now, saveDelay: Duration.zero, health: src);
+      final reopened = AppController(repo, clock: () => now, saveDelay: Duration.zero, health: src, initialData: (n) => AppData.defaults(now: n));
       await reopened.load();
       expect(reopened.healthEnabled, isTrue);
     });
@@ -220,7 +220,7 @@ void main() {
     await c.load();
     await c.connectHealth();
     await c.flush();
-    final c2 = AppController(repo, clock: () => now, saveDelay: Duration.zero, health: src);
+    final c2 = AppController(repo, clock: () => now, saveDelay: Duration.zero, health: src, initialData: (n) => AppData.defaults(now: n));
     await c2.load();
     expect(c2.healthEnabled, isTrue);
     expect(c2.lastHealthSync, isNotNull);

@@ -11,7 +11,7 @@ void main() {
 
   AppController build({AppData? data}) {
     repo = MemoryAppRepository(data: data);
-    return AppController(repo, clock: () => now, saveDelay: Duration.zero);
+    return AppController(repo, clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
   }
 
   Future<AppController> make() async {

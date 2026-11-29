@@ -95,7 +95,7 @@ void main() {
     tester.view.physicalSize = const Size(360, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero);
+    final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
     await c.load();
     final id = c.addBill(title: 'Интернет', amount: 650, firstDue: DateTime(2026, 11, 19))!;
     c.addBill(title: 'Страховка', amount: 9000, firstDue: DateTime(2026, 11, 28), repeat: BillRepeat.year);

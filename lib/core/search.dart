@@ -17,7 +17,6 @@ class SearchKind {
   static const checkIn = 'checkin';
   static const process = 'process';
   static const goal = 'goal';
-  static const achievement = 'achievement';
   static const bill = 'bill';
   static const task = 'task';
 
@@ -27,7 +26,6 @@ class SearchKind {
     checkIn: 'Отметка дня',
     process: 'Процесс',
     goal: 'Цель',
-    achievement: 'Достижение',
     bill: 'Счёт',
     task: 'Задача',
   };
@@ -83,7 +81,6 @@ List<SearchHit> searchRecords(
   Iterable<DayCheckIn> checkIns = const [],
   List<LifeProcess> processes = const [],
   List<GlobalGoal> goals = const [],
-  List<AchievementItem> achievements = const [],
   List<Bill> bills = const [],
   List<LifeTask> tasks = const [],
 }) {
@@ -121,10 +118,6 @@ List<SearchHit> searchRecords(
   for (final g in goals) {
     if (!_matches(tokens, [g.title, g.category])) continue;
     out.add(SearchHit(kind: SearchKind.goal, refId: g.id, at: g.createdAt, title: g.title, snippet: g.category));
-  }
-  for (final a in achievements) {
-    if (!_matches(tokens, [a.title, a.category])) continue;
-    out.add(SearchHit(kind: SearchKind.achievement, refId: a.title, at: a.at, title: a.title, snippet: a.date));
   }
   for (final t in tasks) {
     if (!_matches(tokens, [t.title, t.note])) continue;

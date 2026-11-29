@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../core/sections.dart';
 import '../../core/theme.dart';
+import '../../core/utils.dart';
+import '../../models/life_event.dart';
 import '../../state/app_controller.dart';
 import '../widgets/adaptive_pair.dart';
-import '../widgets/confirm_dialog.dart';
-import '../widgets/form_dialog.dart';
+import '../widgets/event_dialog.dart';
 import '../widgets/goals_ui.dart';
+import '../widgets/toast.dart';
+import 'events_screen.dart';
 import 'experiments_screen.dart';
 import 'graph_screen.dart';
 import 'processes_screen.dart';
 
-/// Вкладка «Разум» (MIND): цели, достижения, вход в граф связей и процессы.
+/// Вкладка «Разум» (MIND): цели, вехи, вход в граф связей и процессы.
 class MindScreen extends StatefulWidget {
   final AppController controller;
   const MindScreen({super.key, required this.controller});
@@ -23,20 +26,29 @@ class MindScreen extends StatefulWidget {
 class _MindScreenState extends State<MindScreen> {
   AppController get c => widget.controller;
 
-  Future<void> _addNewAchievementDialog() async {
-    final r = await showFormDialog(
-      context,
-      title: 'Зафиксировать достижение',
-      actionLabel: 'Сохранить',
-      fields: const [
-        FieldSpec('t', 'Что было достигнуто?'),
-        FieldSpec('c', 'Категория', initial: 'Личный рекорд'),
-      ],
-      validate: (v) => v['t']!.isNotEmpty,
+  /// Веха — событие вида «веха»: тот же журнал, версии и отмена, что у любого события.
+  Future<void> _addMilestone() async {
+    if (c.eventsFull) {
+      showToast(context, 'Журнал событий заполнен — новые события не принимаются');
+      return;
+    }
+    final d = await showEventDialog(context, now: c.now, goals: c.goalChoices(), processes: c.processes, presetKind: LifeEventKind.milestone);
+    if (d == null || !mounted) return;
+    final id = c.addEvent(
+      title: d.title,
+      dimensions: d.dimensions,
+      kind: d.kind,
+      at: d.at,
+      note: d.note,
+      cost: d.cost,
+      goalIds: d.goalIds,
+      processIds: d.processIds,
     );
-    if (r == null || !mounted) return;
-    c.addAchievement(r['t']!, r['c']!);
+    showToast(context, id == null ? 'Веха не сохранена: проверьте данные' : 'Веха зафиксирована');
   }
+
+  void _openMilestones() =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventsScreen(controller: c, kind: LifeEventKind.milestone)));
 
   Future<void> _addNewGoalDialog() => showNewGoalDialog(context, c);
 
@@ -49,7 +61,7 @@ class _MindScreenState extends State<MindScreen> {
         children: [
           const FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Разум', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
           const SizedBox(height: 2),
-          const Text('Цели, достижения, связи', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+          const Text('Цели, вехи, связи', style: TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 20),
           AdaptivePair(
             spacing: 8,
@@ -89,17 +101,22 @@ class _MindScreenState extends State<MindScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          for (final goal in c.goals) GoalCard(key: ValueKey(goal.id), controller: c, goal: goal),
+          for (final goal in c.goals)
+            if (!goal.isClosed) GoalCard(key: ValueKey(goal.id), controller: c, goal: goal),
+          if (c.goals.any((g) => g.isClosed)) ClosedGoals(controller: c),
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Flexible(child: Text('Достижения', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-              IconButton(tooltip: 'Новое достижение', onPressed: _addNewAchievementDialog, icon: const Icon(Icons.add_circle_outline, color: AppColors.text, size: 26)),
+              const Flexible(child: Text('Вехи', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+              IconButton(tooltip: 'Новая веха', onPressed: _addMilestone, icon: const Icon(Icons.add_circle_outline, color: AppColors.text, size: 26)),
             ],
           ),
           const SizedBox(height: 10),
-          for (final item in c.achievements)
+          if (c.milestones.isEmpty)
+            const Text('Вех пока нет. Веха — событие-результат: «пробежал 10 км», «закрыл кредит». Достигнутые цели записываются сами.',
+                style: TextStyle(color: AppColors.muted, fontSize: 13)),
+          for (final e in c.milestones.take(5))
             Container(
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(12),
@@ -109,28 +126,29 @@ class _MindScreenState extends State<MindScreen> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(color: AppColors.raised, borderRadius: BorderRadius.circular(AppRadii.small)),
-                    child: Icon(item.icon, color: AppColors.text, size: 20),
+                    child: Icon(e.goalIds.isEmpty ? Icons.stars : Icons.verified, color: dimensionColor(e.dimensions.first), size: 20),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        Text('${item.category} • ${item.date}', style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                        Text(e.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        Text('${e.dimensions.map((d) => LifeDimension.labels[d]).join(' + ')} • ${fmtDate(e.at)}',
+                            style: const TextStyle(color: AppColors.muted, fontSize: 11)),
                       ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Удалить достижение',
-                    icon: const Icon(Icons.close, color: AppColors.muted, size: 16),
-                    onPressed: () async {
-                      final ok = await confirmDialog(context,
-                          title: 'Удалить достижение?', message: '«${item.title}» будет удалено без возможности вернуть.', confirmLabel: 'Удалить', danger: true);
-                      if (ok) c.removeAchievement(item.id);
-                    },
-                  ),
                 ],
+              ),
+            ),
+          if (c.milestones.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const ValueKey('all_milestones'),
+                onPressed: _openMilestones,
+                child: Text(c.milestones.length > 5 ? 'Все вехи (${c.milestones.length})' : 'Править и отменять — в журнале вех'),
               ),
             ),
         ],

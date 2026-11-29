@@ -7,7 +7,6 @@ import '../../core/utils.dart';
 import '../../models/day_checkin.dart';
 import '../../models/day_snapshot.dart';
 import '../../models/life_event.dart';
-import '../../models/models.dart';
 import '../../state/app_controller.dart';
 import '../widgets/event_dialog.dart';
 import '../widgets/process_ui.dart';
@@ -45,7 +44,6 @@ class _ChronicleScreenState extends State<ChronicleScreen> {
 
   Widget _content() {
     final months = c.chronicleMonths(dimension: _dimension, quietDays: _quietDays);
-    final undated = _dimension == null ? undatedAchievements(c.achievements) : <AchievementItem>[];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
@@ -90,7 +88,7 @@ class _ChronicleScreenState extends State<ChronicleScreen> {
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 32),
             child: Text(
-              'Хроника пока пуста. Она складывается сама: из событий, процессов, достижений и состояния каждого дня.',
+              'Хроника пока пуста. Она складывается сама: из событий, процессов, целей и состояния каждого дня.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.muted, fontSize: 13),
             ),
@@ -99,10 +97,6 @@ class _ChronicleScreenState extends State<ChronicleScreen> {
         for (final m in months.take(_months)) ..._MonthSection.children(m, c),
         if (months.length > _months)
           TextButton(onPressed: () => setState(() => _months += 6), child: Text('Ранее (ещё месяцев: ${months.length - _months})')),
-        if (undated.isNotEmpty) ...[
-          const _Header('БЕЗ ДАТЫ'),
-          for (final a in undated) _Line(icon: Icons.emoji_events_outlined, color: AppColors.text, title: a.title, detail: a.category),
-        ],
       ],
     );
   }
@@ -119,11 +113,10 @@ class _Header extends StatelessWidget {
       );
 }
 
-/// Месяц хроники — заголовок, записи «в течение месяца» и дни отдельными элементами списка.
+/// Месяц хроники — заголовок и дни отдельными элементами списка.
 class _MonthSection {
   static List<Widget> children(ChronicleMonth month, AppController controller) => [
         _Header(monthYear(month.month).toUpperCase()),
-        for (final e in month.monthOnly) Builder(builder: (context) => _entry(context, controller, e)),
         for (final d in month.days) _DayTile(day: d, controller: controller),
       ];
 
@@ -131,8 +124,7 @@ class _MonthSection {
     final (icon, color) = switch (e.kind) {
       ChronicleKind.event => (Icons.circle, e.dimensions.isEmpty ? AppColors.muted : dimensionColor(e.dimensions.first)),
       ChronicleKind.process => (Icons.autorenew, AppColors.text),
-      ChronicleKind.goal => (Icons.flag_outlined, AppColors.text),
-      _ => (Icons.emoji_events_outlined, AppColors.text),
+      _ => (Icons.flag_outlined, AppColors.text), // цель
     };
     final hasTarget = e.kind == ChronicleKind.process && controller.processById(e.refId ?? '') != null;
     return InkWell(
@@ -144,7 +136,6 @@ class _MonthSection {
         color: color,
         title: e.title,
         detail: [
-          if (e.monthOnly) 'в течение месяца',
           if (e.detail.isNotEmpty) e.detail,
           if (e.dimensions.isNotEmpty) e.dimensions.map((d) => LifeDimension.labels[d]).join(' + '),
         ].join(' · '),

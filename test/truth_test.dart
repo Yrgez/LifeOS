@@ -62,7 +62,7 @@ void main() {
     });
   });
 
-  test('доход для чекпоинтов: последний полный месяц по журналу, иначе план', () async {
+  test('доход для чекпоинтов: лучший полный месяц по журналу, иначе план', () async {
     final c = make();
     await c.load();
     c.updateWealth(income: 300000);
@@ -70,6 +70,8 @@ void main() {
     c.addTransaction(categoryId: 'salary', amount: 250000, at: DateTime(2026, 10, 5));
     c.addTransaction(categoryId: 'salary', amount: 999999, at: DateTime(2026, 11, 5)); // текущий месяц не полный
     expect(c.incomeEvidence, 250000);
+    c.addTransaction(categoryId: 'salary', amount: 400000, at: DateTime(2026, 8, 5)); // достигнутое не забывается
+    expect(c.incomeEvidence, 400000);
   });
 
   group('история целей', () {
@@ -88,25 +90,21 @@ void main() {
         'Формулировка: «Доход 300 тыс.» → «Доход 500 тыс.»',
         'Срок: без срока → 01.06.2027',
         'План ресурсов: не задан → 100 ч',
+        'Чекпоинт выполнен: «Шаг»',
         'Цель достигнута',
       ]);
       expect(c.goals.single.createdAt, DateTime(2026, 11, 18, 12));
-      final ach = c.achievements.first;
-      expect(ach.at, now); // точная дата, а не только месяц
+      expect(c.goals.single.checkpoints.single.at, now); // дата выполнения чекпоинта
+      final milestone = c.milestones.single;
+      expect(milestone.at, now); // веха — событие с точной датой
+      expect(milestone.goalIds, [g]);
       final entries = c.chronicle;
-      expect(entries.where((e) => e.kind == ChronicleKind.goal), hasLength(5));
-      expect(entries.firstWhere((e) => e.kind == ChronicleKind.achievement).monthOnly, isFalse);
+      expect(entries.where((e) => e.kind == ChronicleKind.goal), hasLength(6));
+      expect(entries.where((e) => e.refId == milestone.id), hasLength(1));
       // круг через JSON
       final back = GlobalGoal.tryFromJson(jsonDecode(jsonEncode(c.goals.single.toJson())) as Map<String, dynamic>)!;
-      expect(back.history.length, 5);
-    });
-
-    test('старые данные: без журнала и даты — читаются; достижение без точной даты — по месяцу', () {
-      final g = GlobalGoal.tryFromJson({'id': 'g', 'title': 't', 'checkpoints': []})!;
-      expect(g.createdAt, isNull);
-      expect(g.history, isEmpty);
-      final a = AchievementItem.tryFromJson({'id': 'a', 'title': 't', 'date': 'Октябрь 2026'})!;
-      expect(a.at, isNull);
+      expect(back.history.length, 6);
+      expect(back.checkpoints.single.at, now);
     });
   });
 
@@ -114,7 +112,7 @@ void main() {
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final c = AppController(MemoryAppRepository(), saveDelay: Duration.zero);
+    final c = AppController(MemoryAppRepository(), saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
     await c.load();
     await tester.pumpWidget(CatennaApp(controller: c));
     await tester.pumpAndSettle();

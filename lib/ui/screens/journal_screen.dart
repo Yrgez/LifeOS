@@ -58,7 +58,6 @@ class _JournalScreenState extends State<JournalScreen> {
 
     final vol7 = volumeInWindow(sets, now, 7);
     final volPrev7 = volumeInWindow(sets, now, 7, offsetDays: 7);
-    final change = percentChange(vol7, volPrev7);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
@@ -71,8 +70,8 @@ class _JournalScreenState extends State<JournalScreen> {
             StatTile(
               'ОБЪЁМ / 7',
               '${fmtVolume(vol7)} кг',
-              sub: change == null ? 'нет данных за прошлую' : '${change >= 0 ? '+' : '−'}${change.abs().toStringAsFixed(0)}% к прошлой',
-              subColor: change == null ? AppColors.muted : (change >= 0 ? AppColors.green : AppColors.red),
+              // абсолютные числа обеих недель, без процента: «−80 %» после разгрузочной недели — не вывод
+              sub: volPrev7 <= 0 ? 'прошлая неделя: нет подходов' : 'прошлая: ${fmtVolume(volPrev7)} кг',
             ),
             StatTile('ПОДХОДЫ / 7', '${setsInWindow(sets, now, 7)}', sub: 'всего: ${sets.length}'),
             StatTile('ДНЕЙ / 28', '${trainingDaysInWindow(sets, now, 28)}', sub: 'с подходами'),
@@ -232,19 +231,20 @@ class _JournalScreenState extends State<JournalScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('ПРОГРЕССИЯ 1RM • ${(m?.name ?? '').toUpperCase()}', style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold)),
+              Flexible(child: Text('РАСЧЁТНЫЙ 1RM • ${(m?.name ?? '').toUpperCase()}', style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold))),
               Text('${delta >= 0 ? '+' : '−'}${trimNum(round1(delta.abs()))} кг', style: TextStyle(color: delta >= 0 ? AppColors.green : AppColors.red, fontSize: 11, fontWeight: FontWeight.bold)),
             ],
           ),
           const SizedBox(height: 8),
           ChartSemantics(
-            label: 'Прогрессия 1RM, кг: ${describeSeries(series)}',
+            label: 'Расчётный 1RM, кг: ${describeSeries(series)}',
             child: SizedBox(height: 70, width: double.infinity, child: CustomPaint(painter: MiniSparklinePainter(data: series, color: AppColors.bodyChart))),
           ),
           const SizedBox(height: 8),
           Text(
-            'Рекорд 1RM: ${trimNum(m?.maxWeight ?? 0)} кг'
-            '${bestDay == null ? '' : '  •  лучший день по объёму: ${fmtVolume(bestDay.volume)} кг (${shortDate(bestDay.day)})'}',
+            'Рекорд: ${trimNum(m?.maxWeight ?? 0)} кг'
+            '${bestDay == null ? '' : '  •  лучший день по объёму: ${fmtVolume(bestDay.volume)} кг (${shortDate(bestDay.day)})'}\n'
+            'Оценка по формуле из веса и повторов; подходы всех упражнений на эту мышцу считаются вместе.',
             style: const TextStyle(color: AppColors.muted, fontSize: 11),
           ),
         ],
@@ -298,7 +298,7 @@ class _JournalScreenState extends State<JournalScreen> {
       decoration: tileDecoration(radius: AppRadii.card),
       child: Row(
         children: [
-          CircleAvatar(radius: 4, backgroundColor: m?.color ?? Colors.white24),
+          CircleAvatar(radius: 4, backgroundColor: m == null ? Colors.white24 : AppColors.recovery(m.recoveryAt(c.now))),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

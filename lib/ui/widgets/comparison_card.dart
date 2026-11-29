@@ -22,8 +22,8 @@ class _ComparisonCardState extends State<ComparisonCard> {
   static const Map<String, String> _metricNames = {
     'steps': 'Шаги (7 дн)',
     'calories': 'Калории (7 дн)',
-    'chest': 'Жим груди 1RM',
-    'quads': 'Присед 1RM',
+    'chest': 'Грудь · расч. 1RM',
+    'quads': 'Квадрицепсы · расч. 1RM',
     'graph': 'Узлы Графа',
   };
   static const Map<String, String> _metricUnits = {

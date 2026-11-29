@@ -22,11 +22,13 @@ Future<Map<String, String>?> showFormDialog(
   Color accent = AppColors.accent,
   Color actionTextColor = Colors.black,
   bool Function(Map<String, String>)? validate,
+  String? footer,
 }) {
   return showDialog<Map<String, String>>(
     context: context,
     builder: (_) => _FormDialog(
       title: title,
+      footer: footer,
       fields: fields,
       actionLabel: actionLabel,
       accent: accent,
@@ -43,9 +45,11 @@ class _FormDialog extends StatefulWidget {
   final Color accent;
   final Color actionTextColor;
   final bool Function(Map<String, String>)? validate;
+  final String? footer; // пояснение под полями (например, журнал правок записи)
 
   const _FormDialog({
     required this.title,
+    this.footer,
     required this.fields,
     required this.actionLabel,
     required this.accent,
@@ -117,6 +121,8 @@ class _FormDialogState extends State<_FormDialog> {
                         decoration: InputDecoration(labelText: f.label, helperText: f.help, helperMaxLines: 3),
                       ),
               ),
+            if (widget.footer != null)
+              Align(alignment: Alignment.centerLeft, child: Text(widget.footer!, style: const TextStyle(color: AppColors.muted, fontSize: 11))),
           ],
         ),
       ),

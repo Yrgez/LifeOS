@@ -1,4 +1,3 @@
-import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/data/app_data.dart';
@@ -15,7 +14,7 @@ void main() {
       repo,
       clock: () => now,
       saveDelay: Duration.zero,
-      initialData: blank ? (n) => AppData.blank(now: n) : null,
+      initialData: blank ? (n) => AppData.blank(now: n) : (n) => AppData.defaults(now: n),
     );
     await c.load();
     return c;
@@ -30,7 +29,7 @@ void main() {
       expect(c.isBlank, isTrue);
       expect(c.netWorth, 0);
       expect(c.goals, isEmpty);
-      expect(c.achievements, isEmpty);
+      expect(c.milestones, isEmpty);
       expect(c.salaryHistory, isEmpty);
       expect(c.transactions, isEmpty);
       expect(c.sets, isEmpty);
@@ -60,17 +59,18 @@ void main() {
       expect(c.stepsWeekHistory.length, 7);
     });
 
-    test('подписи «живых» узлов (старые установки) подстраиваются под данные', () async {
+    test('узлы примеров — обычные узлы: подписи без чисел, данные их не подменяют, переименовать можно', () async {
       final c = await make();
       c.updateWealth(netWorth: 1500000, income: 200000);
-      expect(c.nodeById('n_capital')!.label, 'Капитал 1,5М');
-      expect(c.nodeById('n_salary')!.label, 'ЗП: 200к');
+      expect(c.nodeById('n_capital')!.label, 'Капитал');
+      expect(c.updateNode('n_capital', label: 'Сбережения'), isTrue);
+      expect(c.nodeById('n_capital')!.label, 'Сбережения');
     });
 
     test('чистое состояние сохраняется и читается', () async {
       final c = await make(blank: true);
       await c.flush();
-      final c2 = AppController(repo, clock: () => now, saveDelay: Duration.zero);
+      final c2 = AppController(repo, clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c2.load();
       expect(c2.onboardingDone, isFalse);
       expect(c2.muscles.length, 12);
@@ -79,10 +79,10 @@ void main() {
   });
 
   group('существующие данные', () {
-    test('старое сохранение без новых полей: знакомство не показывается, имя прежнее', () {
+    test('сохранение без полей настроек — значения чистого старта, а не примеров', () {
       final d = AppData.fromJson({'netWorth': 5});
-      expect(d.onboardingDone, isTrue);
-      expect(d.userName, 'Александр');
+      expect(d.onboardingDone, isFalse);
+      expect(d.userName, '');
       expect(d.stepsGoal, 10000);
       expect(d.proteinGoal, 140);
     });
@@ -92,15 +92,6 @@ void main() {
       expect(c.onboardingDone, isTrue);
       expect(c.userName, 'Александр');
       expect(c.isBlank, isFalse);
-    });
-
-    test('импорт старой резервной копии не запускает знакомство', () async {
-      final c = await make(blank: true);
-      final old = AppData.defaults(now: now).toJson()
-        ..remove('onboardingDone')
-        ..remove('userName');
-      c.importBackup(_encode(old));
-      expect(c.onboardingDone, isTrue);
     });
   });
 
@@ -134,7 +125,7 @@ void main() {
       final c = await make();
       c.updateSettings(userName: 'Мария', stepsGoal: 8000, proteinGoal: 120);
       await c.flush();
-      final c2 = AppController(repo, clock: () => now, saveDelay: Duration.zero);
+      final c2 = AppController(repo, clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c2.load();
       expect(c2.userName, 'Мария');
       expect(c2.stepsGoal, 8000);
@@ -260,5 +251,3 @@ void main() {
     expect(back.lastDay, '2026-10-24');
   });
 }
-
-String _encode(Map<String, dynamic> m) => jsonEncode(m);

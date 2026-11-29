@@ -58,6 +58,7 @@ Future<EventDraft?> showEventDialog(
   String? presetDimension,
   String? presetProcessId,
   String? presetGoalId,
+  String? presetKind,
 }) {
   // нижняя панель во всю высоту содержимого (как в макете), клавиатура её поднимает
   return showModalBottomSheet<EventDraft>(
@@ -72,6 +73,7 @@ Future<EventDraft?> showEventDialog(
       presetDimension: presetDimension,
       presetProcessId: presetProcessId,
       presetGoalId: presetGoalId,
+      presetKind: presetKind,
     ),
   );
 }
@@ -84,6 +86,7 @@ class _EventDialog extends StatefulWidget {
   final String? presetDimension;
   final String? presetProcessId;
   final String? presetGoalId;
+  final String? presetKind;
   const _EventDialog({
     required this.now,
     required this.goals,
@@ -92,6 +95,7 @@ class _EventDialog extends StatefulWidget {
     this.presetDimension,
     this.presetProcessId,
     this.presetGoalId,
+    this.presetKind,
   });
 
   @override
@@ -124,7 +128,7 @@ class _EventDialogState extends State<_EventDialog> {
     _minutes = TextEditingController(text: (e?.cost.minutes ?? (e == null ? presetMinutes : null))?.toString() ?? '');
     _money = TextEditingController(text: e?.cost.money?.toString() ?? '');
     _dims = e != null ? e.dimensions.toSet() : {if (widget.presetDimension != null) widget.presetDimension!};
-    _kind = e?.kind ?? LifeEventKind.action;
+    _kind = e?.kind ?? widget.presetKind ?? LifeEventKind.action;
     _at = e?.at ?? widget.now;
     _energy = e?.cost.energy;
     _attention = e?.cost.attention;

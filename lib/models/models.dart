@@ -108,10 +108,7 @@ class MuscleGroup {
   })  : baseMax = baseMax ?? maxWeight,
         baseSets = List<String>.of(baseSets ?? lastSets);
 
-  /// Восстановление считается от времени последней тренировки.
-  double get recovery => recoveryAt(DateTime.now());
-
-  /// Восстановление на заданный момент (удобно для тестов и детерминированных расчётов).
+  /// Восстановление на момент [now] (часы контроллера) — оценка по типовому времени восстановления.
   double recoveryAt(DateTime now) {
     if (recoveryHours <= 0) return 1.0;
     final t = lastTrainedAt;
@@ -120,9 +117,7 @@ class MuscleGroup {
     return clampD(0.15 + 0.85 * hours / recoveryHours, 0.15, 1.0);
   }
 
-  String get lastTrained => lastTrainedOn(DateTime.now());
-
-  /// Детерминированный текст для тестов и снапшотов.
+  /// «2 дн. назад» на момент [now].
   String lastTrainedOn(DateTime now) {
     final t = lastTrainedAt;
     if (t == null) return 'Не тренировалась';
@@ -130,17 +125,6 @@ class MuscleGroup {
     if (h < 1) return 'Только что';
     if (h < 24) return '$hч назад';
     return '${h ~/ 24} дн. назад';
-  }
-
-  Color get color => colorAt(DateTime.now());
-
-  /// Детерминированный цвет для тестов.
-  Color colorAt(DateTime now) {
-    final r = recoveryAt(now);
-    // ступени одного тона, а не светофор (оценка, а не приговор): ярче всего — мышца, которой нужен отдых
-    if (r >= 0.8) return AppColors.recoveryFull;
-    if (r >= 0.45) return AppColors.recoveryMid;
-    return AppColors.body;
   }
 
   Map<String, dynamic> toJson() => {
@@ -167,24 +151,9 @@ class MuscleGroup {
     final rhRaw = _d(json['recoveryHours']);
     final rh = (rhRaw != null && rhRaw > 0) ? rhRaw : (defaultRecoveryHours[id] ?? 48.0);
 
-    DateTime? at = _dt(json['lastTrainedAtMs']);
-    final oldRecovery = _d(json['recovery']);
-    if (at == null && oldRecovery != null) {
-      // миграция со старого формата: восстанавливаем время тренировки из процента
-      final frac = clampD((oldRecovery - 0.15) / 0.85, 0, 1);
-      at = DateTime.now().subtract(Duration(minutes: (frac * rh * 60).round()));
-    }
-
+    final at = _dt(json['lastTrainedAtMs']);
     final maxW = _d(json['maxWeight']) ?? 0.0;
-    // Поля нет (очень старое сохранение) — база истории = текущий рекорд. Пустой список — норма
-    // (мышца без истории после чистого старта) и остаётся пустым, иначе состояние «плывёт» при каждой загрузке.
-    final rawHist = json['history1RM'];
-    final hist = rawHist is List
-        ? rawHist.map(_d).whereType<double>().toList()
-        : <double>[maxW];
-
-    final hasBase = json.containsKey('baseTrainedAtMs') || json.containsKey('baseMax');
-    final baseAt = _dt(json['baseTrainedAtMs']) ?? (hasBase ? null : at);
+    final hist = ((json['history1RM'] as List?) ?? const []).map(_d).whereType<double>().toList();
 
     return MuscleGroup(
       id: id,
@@ -194,9 +163,8 @@ class MuscleGroup {
       maxWeight: maxW,
       lastSets: ((json['lastSets'] as List?) ?? const []).map((e) => e.toString()).toList(),
       history1RM: hist,
-      // null → конструктор возьмёт текущий maxWeight (старые сохранения без базового состояния)
       baseMax: _d(json['baseMax']),
-      baseTrainedAt: baseAt,
+      baseTrainedAt: _dt(json['baseTrainedAtMs']),
       baseSets: (json['baseSets'] as List?)?.map((e) => e.toString()).toList(),
     );
   }
@@ -281,11 +249,12 @@ class MetricLink {
 
 class GoalCheckpoint {
   String title;
-  bool isCompleted; // для чекпоинтов с [link] пересчитывается контроллером из метрики
+  bool isCompleted; // для чекпоинтов с [link] — по лучшему значению метрики в журналах (см. AppController._syncGoals)
+  DateTime? at; // когда отмечен выполненным; null — не выполнен
   final MetricLink? link;
-  GoalCheckpoint({required this.title, this.isCompleted = false, this.link});
+  GoalCheckpoint({required this.title, this.isCompleted = false, this.at, this.link});
 
-  Map<String, dynamic> toJson() => {'title': title, 'isCompleted': isCompleted, 'link': link?.toJson()};
+  Map<String, dynamic> toJson() => {'title': title, 'isCompleted': isCompleted, if (at != null) 'at': at!.millisecondsSinceEpoch, 'link': link?.toJson()};
 
   factory GoalCheckpoint.fromJson(Map<String, dynamic> json) =>
       tryFromJson(json) ?? (throw const FormatException('GoalCheckpoint'));
@@ -302,7 +271,8 @@ class GoalCheckpoint {
       link = MetricLink.tryFromJson(Map<String, dynamic>.from(rawLink));
       if (link == null) return null;
     }
-    return GoalCheckpoint(title: title, isCompleted: json['isCompleted'] as bool? ?? false, link: link);
+    final done = json['isCompleted'] as bool? ?? false;
+    return GoalCheckpoint(title: title, isCompleted: done, at: done ? _dt(json['at']) : null, link: link);
   }
 }
 
@@ -327,20 +297,27 @@ class GoalPlan {
   }
 }
 
-/// Запись в журнале изменений цели: когда и что изменилось (формулировка, срок, план, достижение).
-class GoalChange {
+/// Запись журнала изменений: когда и что изменилось. У цели — формулировка, срок, план, достижение, закрытие;
+/// у операции — прежние сумма, дата, категория. Правка не затирает прежнее бесследно.
+class ChangeNote {
   static const maxText = 400;
   final DateTime at;
   final String text;
-  const GoalChange(this.at, this.text);
+  const ChangeNote(this.at, this.text);
 
   Map<String, dynamic> toJson() => {'t': at.millisecondsSinceEpoch, 'x': text};
 
-  static GoalChange? tryFromJson(Map<String, dynamic> j) {
+  static ChangeNote? tryFromJson(Map<String, dynamic> j) {
     final at = _dt(j['t']);
     final x = j['x'];
     if (at == null || x is! String || x.trim().isEmpty || x.length > maxText) return null;
-    return GoalChange(at, x);
+    return ChangeNote(at, x);
+  }
+
+  /// Новая запись в конец [log]: время не раньше последней записи, текст не длиннее [maxText].
+  static void append(List<ChangeNote> log, DateTime now, String text) {
+    final at = log.isNotEmpty && now.isBefore(log.last.at) ? log.last.at : now;
+    log.add(ChangeNote(at, text.length > maxText ? '${text.substring(0, maxText - 1)}…' : text));
   }
 }
 
@@ -349,11 +326,12 @@ class GlobalGoal {
   String title;
   String category;
   DateTime? deadline; // только дата, без времени
-  bool celebrated; // достижение за цель уже выдано (чтобы не создавать повторно / после ручного удаления)
+  bool celebrated; // веха «Достигнута цель» уже записана (чтобы не создавать повторно / после ручной отмены)
   List<GoalCheckpoint> checkpoints;
   GoalPlan? plan; // план ресурсов; null — не задан
-  final DateTime? createdAt; // когда цель поставлена; null — старые данные
-  final List<GoalChange> history; // журнал изменений, по возрастанию времени: формулировку и срок не затираем бесследно
+  final DateTime? createdAt; // когда цель поставлена
+  DateTime? closedAt; // цель закрыта человеком (оставлена или больше не актуальна); null — открыта
+  final List<ChangeNote> history; // журнал изменений, по возрастанию времени: формулировку и срок не затираем бесследно
 
   GlobalGoal({
     required this.id,
@@ -364,8 +342,11 @@ class GlobalGoal {
     this.celebrated = false,
     this.plan,
     this.createdAt,
-    List<GoalChange>? history,
+    this.closedAt,
+    List<ChangeNote>? history,
   }) : history = history ?? [];
+
+  bool get isClosed => closedAt != null;
 
   double get progress {
     if (checkpoints.isEmpty) return 0;
@@ -383,6 +364,7 @@ class GlobalGoal {
         'checkpoints': checkpoints.map((c) => c.toJson()).toList(),
         if (plan != null) 'plan': plan!.toJson(),
         if (createdAt != null) 'ct': createdAt!.millisecondsSinceEpoch,
+        if (closedAt != null) 'closed': closedAt!.millisecondsSinceEpoch,
         if (history.isNotEmpty) 'hist': history.map((h) => h.toJson()).toList(),
       };
 
@@ -407,65 +389,11 @@ class GlobalGoal {
       deadline: _dt(json['deadlineMs']),
       checkpoints: parseList(json['checkpoints'], GoalCheckpoint.tryFromJson, 'checkpoint', onSkip: onSkip),
       createdAt: _dt(json['ct']),
-      history: parseList(json['hist'], GoalChange.tryFromJson, 'goalChange', onSkip: onSkip),
+      closedAt: _dt(json['closed']),
+      celebrated: json['celebrated'] as bool? ?? false,
+      history: parseList(json['hist'], ChangeNote.tryFromJson, 'goalChange', onSkip: onSkip),
     );
-    // старые сохранения: уже выполненная цель считается отпразднованной (достижение уже есть или удалено вручную)
-    g.celebrated = json['celebrated'] as bool? ?? g.isComplete;
     return g;
-  }
-}
-
-class AchievementItem {
-  final String id;
-  final String title;
-  final String date; // подпись месяца («Октябрь 2026») — у старых записей единственная дата
-  final DateTime? at; // точный момент (новые записи); null — известен только месяц
-  final String category;
-  final String iconKey;
-
-  const AchievementItem({
-    required this.id,
-    required this.title,
-    required this.date,
-    this.at,
-    required this.category,
-    this.iconKey = 'star',
-  });
-
-  IconData get icon {
-    switch (iconKey) {
-      case 'savings':
-        return Icons.savings;
-      case 'fitness':
-        return Icons.fitness_center;
-      case 'career':
-        return Icons.trending_up;
-      case 'verified':
-        return Icons.verified;
-      default:
-        return Icons.stars;
-    }
-  }
-
-  Map<String, dynamic> toJson() =>
-      {'id': id, 'title': title, 'date': date, if (at != null) 'atMs': at!.millisecondsSinceEpoch, 'category': category, 'iconKey': iconKey};
-
-  factory AchievementItem.fromJson(Map<String, dynamic> json) =>
-      tryFromJson(json) ?? (throw const FormatException('AchievementItem'));
-
-  /// null — нет id или названия.
-  static AchievementItem? tryFromJson(Map<String, dynamic> json) {
-    final id = _id(json['id']);
-    final title = json['title'];
-    if (id == null || title is! String) return null;
-    return AchievementItem(
-      id: id,
-      title: title,
-      date: json['date']?.toString() ?? '',
-      at: _dt(json['atMs']),
-      category: json['category'] as String? ?? '',
-      iconKey: json['iconKey'] as String? ?? 'star',
-    );
   }
 }
 
@@ -497,10 +425,6 @@ Color nodeColorFor(String category) => switch (category) {
       'gym' || 'health' => AppColors.bodyChart,
       _ => AppColors.mindChart,
     };
-
-/// Прежние цвета узлов по умолчанию (неоновая палитра, затем приглушённая до палитры Иттена): в старых данных
-/// они записаны в `color`, но выбором пользователя не были — читаются как «цвет по сфере».
-const _legacyNodeColors = {0xFFFFD700, 0xFF00E676, 0xFF18FFFF, 0xFF7C4DFF, 0xFFB08A00, 0xFF00A653, 0xFF8B63FF};
 
 /// Ссылка узла графа на сущность жизни: процесс или цель. Подпись такого узла берётся из сущности,
 /// а с экрана графа можно перейти к ней — граф перестаёт быть набором отдельных подписей.
@@ -547,7 +471,7 @@ class GraphNode {
     Color? color,
     this.ref,
   }) {
-    _override = (color == null || color == nodeColorFor(category) || _legacyNodeColors.contains(color.toARGB32())) ? null : color;
+    _override = color == nodeColorFor(category) ? null : color;
   }
 
   Color get color => _override ?? nodeColorFor(category);
@@ -560,7 +484,7 @@ class GraphNode {
         'category': category,
         'fx': position.dx,
         'fy': position.dy,
-        'color': color.toARGB32(),
+        if (_override != null) 'color': _override!.toARGB32(), // цвет по сфере не записывается: он следует за палитрой
         if (ref != null) 'ref': ref!.toJson(),
       };
 
@@ -571,17 +495,8 @@ class GraphNode {
   static GraphNode? tryFromJson(Map<String, dynamic> j) {
     final id = _id(j['id']);
     if (id == null) return null;
-    double fx, fy;
-    final jx = _d(j['fx']);
-    final jy = _d(j['fy']);
-    if (jx != null && jy != null) {
-      fx = jx;
-      fy = jy;
-    } else {
-      // миграция со старого формата (пиксели)
-      fx = (_d(j['dx']) ?? 180) / 360;
-      fy = (_d(j['dy']) ?? 240) / 480;
-    }
+    final fx = _d(j['fx']) ?? 0.5;
+    final fy = _d(j['fy']) ?? 0.5;
     final cat = j['category'] as String? ?? 'mind';
     final rawColor = _i(j['color']);
     NodeRef? ref;
@@ -663,6 +578,9 @@ class MoneyTx {
   /// Пришла из импорта выписки (id импорта); null — введена в приложении. Видна как источник операции.
   final String? importId;
 
+  /// Журнал правок: что было до каждой правки (сумма, дата, категория, заметка). Правка не затирает прежнее бесследно.
+  final List<ChangeNote> history;
+
   const MoneyTx({
     required this.id,
     required this.at,
@@ -673,6 +591,7 @@ class MoneyTx {
     this.affectsNetWorth = true,
     this.recurringId,
     this.importId,
+    this.history = const [],
   });
 
   int get signed => isIncome ? amount : -amount;
@@ -687,6 +606,7 @@ class MoneyTx {
         'nw': affectsNetWorth,
         'rid': recurringId,
         if (importId != null) 'imp': importId,
+        if (history.isNotEmpty) 'hist': [for (final h in history) h.toJson()],
       };
 
   factory MoneyTx.fromJson(Map<String, dynamic> j) =>
@@ -709,6 +629,7 @@ class MoneyTx {
       affectsNetWorth: j['nw'] as bool? ?? true,
       recurringId: j['rid'] as String?,
       importId: j['imp'] as String?,
+      history: List.unmodifiable(parseList(j['hist'], ChangeNote.tryFromJson, 'txChange')),
     );
   }
 }

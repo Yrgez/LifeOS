@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../core/utils.dart';
+import '../models/day_snapshot.dart';
 import '../models/models.dart';
+
+// Примеры данных («Примеры данных» на экране знакомства). Никогда не подставляются вместо данных человека:
+// загрузка и импорт берут недостающее из чистого старта (AppData.blank).
 
 /// Создаёт демо-мышцу. Время последней тренировки задаётся и как текущее ([lastTrainedAt]),
 /// и как БАЗОВОЕ ([baseTrainedAt]): от базы отталкивается пересчёт после добавления/удаления подхода
@@ -72,12 +77,24 @@ List<GlobalGoal> defaultGoals() => [
       ),
     ];
 
-// ВАЖНО: список НЕ const — иначе insert()/remove() падали с UnsupportedError.
-List<AchievementItem> defaultAchievements() => [
-      const AchievementItem(id: 'a1', title: 'Подушка безопасности 1 000 000 ₽', date: 'Октябрь 2026', category: 'Финансы', iconKey: 'savings'),
-      const AchievementItem(id: 'a2', title: 'Жим штанги лежа 95 кг', date: 'Сентябрь 2026', category: 'Сила', iconKey: 'fitness'),
-      const AchievementItem(id: 'a3', title: 'Повышение до Lead Engineer', date: 'Август 2026', category: 'Карьера', iconKey: 'career'),
-    ];
+/// Снимки-примеры за последние 7 дней (последний — сегодня).
+Map<String, DaySnapshot> defaultSnapshots({DateTime? now}) {
+  final b = now ?? DateTime.now();
+  const steps = [6800, 7400, 9200, 6100, 8900, 11400, 8420];
+  const calories = [450, 490, 610, 380, 560, 710, 540];
+  const nodes = [3, 4, 6, 7, 8, 8, 9];
+  return {
+    for (var i = 0; i < 7; i++)
+      dayKey(DateTime(b.year, b.month, b.day - 6 + i)): DaySnapshot(
+        day: dayKey(DateTime(b.year, b.month, b.day - 6 + i)),
+        steps: steps[i],
+        activeCalories: calories[i],
+        graphNodes: nodes[i],
+        netWorth: i == 6 ? 2450000 : null,
+        protein: i == 6 ? 145 : null,
+      ),
+  };
+}
 
 List<SalaryStep> defaultSalary() => [
       const SalaryStep(year: '2023', role: 'Junior', salary: 90000),
@@ -88,14 +105,14 @@ List<SalaryStep> defaultSalary() => [
 
 List<GraphNode> defaultGraphNodes() => [
       GraphNode(id: 'n_goal_salary', label: 'Цель: 500к', category: 'mind', position: const Offset(0.22, 0.20)),
-      GraphNode(id: 'n_salary', label: 'ЗП: 380к', category: 'wealth', position: const Offset(0.53, 0.33)),
-      GraphNode(id: 'n_capital', label: 'Капитал 2.45М', category: 'wealth', position: const Offset(0.78, 0.20)),
+      GraphNode(id: 'n_salary', label: 'Зарплата', category: 'wealth', position: const Offset(0.53, 0.33)),
+      GraphNode(id: 'n_capital', label: 'Капитал', category: 'wealth', position: const Offset(0.78, 0.20)),
       GraphNode(id: 'n_cushion', label: 'Подушка 1М', category: 'wealth', position: const Offset(0.84, 0.46)),
       GraphNode(id: 'n_sleep', label: 'Сон / Отдых', category: 'health', position: const Offset(0.53, 0.56)),
       GraphNode(id: 'n_goal_bench', label: 'Цель: Жим 100', category: 'mind', position: const Offset(0.19, 0.75)),
-      GraphNode(id: 'n_chest', label: 'Грудь (1RM 120)', category: 'gym', position: const Offset(0.44, 0.86)),
-      GraphNode(id: 'n_protein', label: 'Белок: 145г', category: 'health', position: const Offset(0.72, 0.74)),
-      GraphNode(id: 'n_activity', label: 'Шаги: 8.4k', category: 'health', position: const Offset(0.84, 0.90)),
+      GraphNode(id: 'n_chest', label: 'Грудь', category: 'gym', position: const Offset(0.44, 0.86)),
+      GraphNode(id: 'n_protein', label: 'Белок', category: 'health', position: const Offset(0.72, 0.74)),
+      GraphNode(id: 'n_activity', label: 'Шаги', category: 'health', position: const Offset(0.84, 0.90)),
     ];
 
 List<GraphEdge> defaultGraphEdges() => [

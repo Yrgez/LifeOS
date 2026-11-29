@@ -23,7 +23,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
   String? _dimension;
 
   Future<void> _add() async {
-    final d = await showProcessDialog(context, now: c.now, goals: c.goals);
+    final d = await showProcessDialog(context, now: c.now, goals: c.goalChoices());
     if (d == null || !mounted) return;
     final id = c.addProcess(
       title: d.title,

@@ -57,7 +57,7 @@ part 'ops/finance_ops.dart';
 
 /// Вся бизнес-логика и состояние. UI только читает геттеры и вызывает методы.
 /// Не зависит от виджетов → полностью тестируется без устройства.
-/// Фабрика данных для первого запуска (когда в хранилище ничего нет).
+/// Фабрика данных для первого запуска (когда в хранилище ничего нет). По умолчанию — чистый старт.
 typedef InitialData = AppData Function(DateTime now);
 
 class AppController extends ChangeNotifier {
@@ -74,7 +74,7 @@ class AppController extends ChangeNotifier {
   })  : _clock = clock ?? DateTime.now,
         _random = random ?? Random(),
         _health = health,
-        _initialData = initialData ?? ((now) => AppData.defaults(now: now)),
+        _initialData = initialData ?? ((now) => AppData.blank(now: now)),
         _maxSets = maxWorkoutSets,
         _maxTx = maxTransactions,
         _maxEvents = maxEvents;
@@ -139,7 +139,7 @@ class AppController extends ChangeNotifier {
     const names = {
       'goals': 'цели', 'events': 'события', 'transactions': 'операции', 'workoutSets': 'подходы', 'snapshots': 'дни',
       'processes': 'процессы', 'checkins': 'отметки дня', 'tasks': 'задачи', 'weights': 'вес', 'accounts': 'счета',
-      'achievements': 'достижения', 'graphNodes': 'граф', 'graphEdges': 'граф', 'recurring': 'повторяющиеся операции',
+      'graphNodes': 'граф', 'graphEdges': 'граф', 'recurring': 'повторяющиеся операции',
       'bills': 'счета к оплате', 'categories': 'категории', 'importRules': 'правила выписки', 'experiments': 'эксперименты',
     };
     return {for (final d in damaged) names[d.split(' ').first] ?? 'настройки'}.join(', ');
@@ -148,6 +148,10 @@ class AppController extends ChangeNotifier {
   /// Капитал: сумма последних остатков счетов; пока счетов нет — значение, указанное вручную.
   int get netWorth => _d.accounts.isEmpty ? _d.netWorth : _d.accounts.fold(0, (a, x) => a + x.latest.amount);
 
+  /// Капитал, указанный вручную. При счетах он скрыт и не меняется операциями — после удаления последнего счёта
+  /// капитал снова равен ему (интерфейс предупреждает об этом заранее).
+  int get manualNetWorth => _d.netWorth;
+
   /// true — капитал считается по счетам (у каждой цифры есть дата снимка).
   bool get netWorthFromAccounts => _d.accounts.isNotEmpty;
 
@@ -155,19 +159,11 @@ class AppController extends ChangeNotifier {
   int get monthlyIncome => _d.monthlyIncome;
   int get monthlyExpense => _d.monthlyExpense;
 
-  /// Доход для автоматических чекпоинтов: последний полный месяц по журналу операций, если доходы в журнале есть;
-  /// иначе — плановый (указанный вручную).
-  int get incomeEvidence {
-    if (!_d.transactions.any((t) => t.isIncome)) return _d.monthlyIncome;
-    final prev = addMonths(_clock(), -1);
-    return monthTotals(_d.transactions, prev.year, prev.month).income;
-  }
   int get dailySteps => _d.dailySteps;
   int get activeCalories => _d.activeCalories;
   int get proteinGrams => _d.proteinGrams;
   Map<String, MuscleGroup> get muscles => _d.muscles;
   List<GlobalGoal> get goals => _d.goals;
-  List<AchievementItem> get achievements => _d.achievements;
   List<SalaryStep> get salaryHistory => _d.salaryHistory;
   List<GraphNode> get graphNodes => _d.graphNodes;
   List<GraphEdge> get graphEdges => _d.graphEdges;
@@ -177,9 +173,9 @@ class AppController extends ChangeNotifier {
 
   Map<String, DaySnapshot> get snapshotsByDay => UnmodifiableMapView(_d.snapshots); // без копии: экраны читают её на каждой перерисовке
 
-  /// Хроника: события, смены статусов процессов и достижения — новые сверху.
-  List<ChronicleEntry> get chronicle => _memo(
-      'chronicle', () => List<ChronicleEntry>.unmodifiable(chronicleEntries(currentEvents: events, processes: _d.processes, achievements: _d.achievements, goals: _d.goals)));
+  /// Хроника: события (и вехи), смены статусов процессов, журналы целей — новые сверху.
+  List<ChronicleEntry> get chronicle =>
+      _memo('chronicle', () => List<ChronicleEntry>.unmodifiable(chronicleEntries(currentEvents: events, processes: _d.processes, goals: _d.goals)));
 
   /// Хроника по месяцам и дням для экрана: [dimension] — фильтр измерения, [quietDays] — показывать дни без записей.
   List<ChronicleMonth> chronicleMonths({String? dimension, bool quietDays = false}) => _memo(('months', dimension, quietDays), () {
@@ -410,18 +406,6 @@ class AppController extends ChangeNotifier {
     currentCurrency = currencyByCode(_d.currency) ?? currencies.first;
     setCustomFinCategories([for (final x in _d.categories) customFinCategory(x.id, x.name, x.isIncome, x.icon)],
         archived: {for (final x in _d.categories) if (x.archivedAt != null) x.id});
-    void set(String id, String label) {
-      for (final n in _d.graphNodes) {
-        if (n.id == id) n.label = label;
-      }
-    }
-
-    set('n_salary', 'ЗП: ${fmtCompact(_d.monthlyIncome)}');
-    set('n_capital', 'Капитал ${fmtCompact(netWorth)}');
-    set('n_protein', 'Белок: ${_d.proteinGrams} г');
-    set('n_activity', 'Шаги: ${fmtCompact(_d.dailySteps)}');
-    final chest = _d.muscles['chest'];
-    if (chest != null) set('n_chest', 'Грудь (1RM ${chest.maxWeight.toInt()})');
     for (final n in _d.graphNodes) {
       final r = n.ref;
       final title = r == null ? null : refTitle(r);
@@ -478,45 +462,70 @@ class AppController extends ChangeNotifier {
     _putSnapshot(x, before);
   }
 
-  /// Чекпоинты, привязанные к метрикам, выполняются автоматически; достижение за цель выдаётся один раз
-  /// и снимается, если цель перестала быть выполненной (например, удалён ошибочный рекорд).
+  /// Чекпоинты, привязанные к метрикам, выполняются по лучшему значению в журналах (см. [GoalOps.metricValue]):
+  /// колебания капитала или дохода не «отменяют» достигнутое. Когда цель выполнена, в журнал событий пишется веха;
+  /// если цель снова не выполнена (изменились чекпоинты или исправлены данные), веха отменяется — пометкой, не удалением.
+  /// Закрытые цели не пересчитываются.
   void _syncGoals() {
     for (final g in _d.goals) {
+      if (g.isClosed) continue;
       for (final cp in g.checkpoints) {
         final link = cp.link;
         if (link == null) continue;
         final v = metricValue(link);
-        if (v != null) cp.isCompleted = v >= link.target;
+        final done = v != null && v >= link.target;
+        if (done == cp.isCompleted) continue;
+        cp.isCompleted = done;
+        cp.at = done ? _clock() : null;
       }
-      final achId = 'goal_done_${g.id}';
       if (g.isComplete && !g.celebrated) {
         g.celebrated = true;
-        if (!_d.achievements.any((a) => a.id == achId)) {
-          _d.achievements.insert(
-            0,
-            AchievementItem(
-              id: achId,
-              title: 'Достигнута цель: ${g.title}',
-              date: monthYear(_clock()),
-              at: _clock(),
-              category: g.category,
-              iconKey: 'verified',
-            ),
-          );
-        }
+        _addAutoMilestone(g);
         _logGoal(g, 'Цель достигнута');
       } else if (!g.isComplete && g.celebrated) {
         g.celebrated = false;
-        _d.achievements.removeWhere((a) => a.id == achId);
-        _logGoal(g, 'Цель снова не выполнена (изменились чекпоинты или метрика)');
+        _voidAutoMilestone(g);
+        _logGoal(g, 'Цель снова не выполнена (изменились чекпоинты или исправлены данные)');
       }
+    }
+  }
+
+  /// Веха «Достигнута цель» — событие журнала (источник — приложение), связанное с целью. Без _commit:
+  /// вызывается из [_syncDerived], которое уже внутри изменения.
+  void _addAutoMilestone(GlobalGoal g) {
+    if (_d.events.length >= _maxEvents) return;
+    final now = _clock();
+    final dims = goalFact(g.id, currentEvents(_d.events), _d.processes).dimensions;
+    final title = 'Достигнута цель: ${g.title}';
+    final e = LifeEvent(
+      id: 'ev_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
+      at: now,
+      recordedAt: now,
+      dimensions: dims.isNotEmpty ? dims : [LifeDimension.fromCategory(g.category)],
+      kind: LifeEventKind.milestone,
+      title: title.length > LifeEvent.maxTitle ? '${title.substring(0, LifeEvent.maxTitle - 1)}…' : title,
+      goalIds: [g.id],
+      source: EventSource.auto,
+    );
+    if (!e.isValid) return;
+    _d.events
+      ..add(e)
+      ..sort(compareEvents);
+    _pending.upsertEvent(e);
+  }
+
+  void _voidAutoMilestone(GlobalGoal g) {
+    for (final e in currentEvents(_d.events)) {
+      if (e.kind != LifeEventKind.milestone || e.source != EventSource.auto || e.isVoided || !e.goalIds.contains(g.id)) continue;
+      final i = _d.events.indexWhere((x) => x.id == e.id);
+      final voided = e.copyWith(voidedAt: _clock());
+      _d.events[i] = voided;
+      _pending.upsertEvent(voided);
     }
   }
 
   // ---------------- граф ----------------
 
-  /// Узлы, чьи подписи подставляются из данных (см. _syncDerived) — переименовать их нельзя.
-  static const autoNodeIds = {'n_salary', 'n_capital', 'n_protein', 'n_activity', 'n_chest'};
 
   bool addNode(String title, String category) {
     final t = title.trim();
@@ -556,7 +565,7 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
-  /// Переименовать узел / сменить сферу (цвет следует за сферой). Подписи авто-узлов не меняются.
+  /// Переименовать узел / сменить сферу (цвет следует за сферой). Подпись связанного узла берётся из сущности.
   bool updateNode(String id, {String? label, String? category}) {
     final n = nodeById(id);
     if (n == null) return false;
@@ -564,7 +573,7 @@ class AppController extends ChangeNotifier {
     if (newLabel != null && newLabel.isEmpty) return false;
     _commit(() {
       // подпись связанного узла берётся из процесса или цели
-      if (newLabel != null && !autoNodeIds.contains(id) && !_refExists(n.ref)) n.label = newLabel;
+      if (newLabel != null && !_refExists(n.ref)) n.label = newLabel;
       if (category != null && category != n.category) {
         n.category = category;
         n.color = nodeColorFor(category);
@@ -598,10 +607,10 @@ class AppController extends ChangeNotifier {
     return switch (dims.first) { LifeDimension.body => 'gym', LifeDimension.material => 'wealth', _ => 'mind' };
   }
 
-  /// Связывает узел с процессом или целью ([ref] = null снимает связь). Системные узлы не связываются.
+  /// Связывает узел с процессом или целью ([ref] = null снимает связь).
   bool linkNode(String nodeId, NodeRef? ref) {
     final n = nodeById(nodeId);
-    if (n == null || autoNodeIds.contains(nodeId)) return false;
+    if (n == null) return false;
     if (ref != null) {
       final title = refTitle(ref);
       final taken = nodeForRef(ref);
@@ -881,7 +890,7 @@ class AppController extends ChangeNotifier {
       final j = jsonDecode(raw);
       if (j is! Map<String, dynamic>) return false;
       final v = j['schemaVersion'];
-      if (v is! int || v < 1 || v > kSchemaVersion) return false;
+      if (v is! int || v < kMinSchemaVersion || v > kSchemaVersion) return false; // старее — копии тестовых сборок LIFE OS
       _d = AppData.fromJson(j, now: _clock(), strict: true);
       _pending.markFull();
       _loaded = true; // пользователь явно задал данные — можно писать

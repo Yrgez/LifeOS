@@ -32,12 +32,17 @@ Future<void> showTransactionDialog(BuildContext context, AppController c, {Money
     title: existing == null ? 'Новая операция' : 'Изменить операцию',
     actionLabel: 'Сохранить',
     accent: AppColors.material,
+    footer: existing == null || existing.history.isEmpty
+        ? null
+        : 'Правки:\n${existing.history.reversed.map((h) => '${fmtDate(h.at)} — ${h.text}').join('\n')}',
     fields: [
       FieldSpec('c', 'Категория', initial: existing?.categoryId ?? 'food', options: _allCategoryOptions(keep: existing?.categoryId)),
       FieldSpec('a', 'Сумма ($cur)', numeric: true, initial: existing == null ? '' : '${existing.amount}'),
       FieldSpec('d', 'Дата (дд.мм.гггг)', initial: fmtDate(existing?.at ?? c.now)),
       FieldSpec('n', 'Заметка', help: 'Необязательно', initial: existing?.note ?? ''),
-      FieldSpec('w', 'Учитывать в капитале', initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
+      // при счетах капитал — их остатки: операции его не меняют, и спрашивать не о чем
+      if (!c.netWorthFromAccounts)
+        FieldSpec('w', 'Учитывать в капитале', initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
     ],
     validate: (v) => (parseNum(v['a']!) ?? 0) > 0 && parseDate(v['d']!) != null,
   );
@@ -56,8 +61,8 @@ Future<void> showTransactionDialog(BuildContext context, AppController c, {Money
 
   final amount = parseNum(r['a']!)!.round();
   final ok = existing == null
-      ? c.addTransaction(categoryId: r['c']!, amount: amount, at: at, note: r['n']!, affectsNetWorth: r['w'] == '1')
-      : c.updateTransaction(existing.id, categoryId: r['c']!, amount: amount, at: at, note: r['n']!, affectsNetWorth: r['w'] == '1');
+      ? c.addTransaction(categoryId: r['c']!, amount: amount, at: at, note: r['n']!, affectsNetWorth: r['w'] != '0')
+      : c.updateTransaction(existing.id, categoryId: r['c']!, amount: amount, at: at, note: r['n']!, affectsNetWorth: r['w'] == null ? existing.affectsNetWorth : r['w'] == '1');
   if (ok) {
     showToast(context, existing == null ? 'Операция добавлена' : 'Операция изменена');
   } else if (existing == null && c.transactionsFull) {
@@ -97,7 +102,8 @@ Future<void> showRecurringDialog(BuildContext context, AppController c, {Recurri
       FieldSpec('a', 'Сумма ($cur)', numeric: true, initial: existing == null ? '' : '${existing.amount}'),
       FieldSpec('d', 'Число месяца (1–31)', numeric: true, initial: '${existing?.dayOfMonth ?? c.now.day}'),
       FieldSpec('n', 'Заметка', help: 'Необязательно', initial: existing?.note ?? ''),
-      FieldSpec('w', 'Учитывать в капитале', initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
+      if (!c.netWorthFromAccounts)
+        FieldSpec('w', 'Учитывать в капитале', initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
     ],
     validate: (v) => (parseNum(v['a']!) ?? 0) > 0 && (parseInt(v['d']!) ?? 0) >= 1 && (parseInt(v['d']!) ?? 0) <= 31,
   );
@@ -105,9 +111,9 @@ Future<void> showRecurringDialog(BuildContext context, AppController c, {Recurri
   final amount = parseNum(r['a']!)!.round();
   final day = parseInt(r['d']!)!;
   if (existing == null) {
-    c.addRecurring(categoryId: r['c']!, amount: amount, dayOfMonth: day, note: r['n']!, affectsNetWorth: r['w'] == '1');
+    c.addRecurring(categoryId: r['c']!, amount: amount, dayOfMonth: day, note: r['n']!, affectsNetWorth: r['w'] != '0');
   } else {
-    c.updateRecurring(existing.id, categoryId: r['c']!, amount: amount, dayOfMonth: day, note: r['n']!, affectsNetWorth: r['w'] == '1');
+    c.updateRecurring(existing.id, categoryId: r['c']!, amount: amount, dayOfMonth: day, note: r['n']!, affectsNetWorth: r['w'] == null ? existing.affectsNetWorth : r['w'] == '1');
   }
 }
 
@@ -159,7 +165,7 @@ Future<void> showRecurringSheet(BuildContext context, AppController c) {
                             ),
                             title: Text('${finCategory(r.categoryId)?.name ?? r.categoryId}${r.note.isEmpty ? '' : ' • ${r.note}'}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                             subtitle: Text(
-                              'каждое ${r.dayOfMonth}-е • ${finCategory(r.categoryId)?.isIncome == true ? '+' : '−'}${fmtCur(r.amount)}${r.affectsNetWorth ? '' : ' • вне капитала'}',
+                              'каждое ${r.dayOfMonth}-е • ${finCategory(r.categoryId)?.isIncome == true ? '+' : '−'}${fmtCur(r.amount)}${r.affectsNetWorth || c.netWorthFromAccounts ? '' : ' • вне капитала'}',
                               style: const TextStyle(color: AppColors.muted, fontSize: 11),
                             ),
                             trailing: IconButton(
@@ -473,13 +479,14 @@ class _FinanceScreenState extends State<FinanceScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(cat?.name ?? t.categoryId, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                if (t.note.isNotEmpty || !t.affectsNetWorth || t.recurringId != null || t.importId != null)
+                if (t.note.isNotEmpty || (!t.affectsNetWorth && !c.netWorthFromAccounts) || t.recurringId != null || t.importId != null || t.history.isNotEmpty)
                   Text(
                     [
                       if (t.recurringId != null) '↻ повтор',
                       if (t.importId != null) 'из выписки',
+                      if (t.history.isNotEmpty) 'изменена ${fmtDate(t.history.last.at)}',
                       if (t.note.isNotEmpty) t.note,
-                      if (!t.affectsNetWorth) 'вне капитала',
+                      if (!t.affectsNetWorth && !c.netWorthFromAccounts) 'вне капитала',
                     ].join(' • '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

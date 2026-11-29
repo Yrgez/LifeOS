@@ -177,16 +177,6 @@ void main() {
       expect(c2.exportBackup(), raw);
     });
 
-    test('копия схемы 4 (без процессов) импортируется', () async {
-      final j = AppData.blank(now: now).toJson()
-        ..remove('processes')
-        ..['schemaVersion'] = 4;
-      final c = make(MemoryAppRepository());
-      await c.load();
-      expect(c.importBackup(jsonEncode(j)), isTrue);
-      expect(c.processes, isEmpty);
-    });
-
     test('строгий импорт отвергает битый процесс и повтор id', () {
       final ok = LifeProcess(
         id: 'p',

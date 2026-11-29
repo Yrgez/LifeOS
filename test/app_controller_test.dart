@@ -13,7 +13,7 @@ void main() {
 
   AppController make({AppData? data, Object? loadError}) {
     repo = MemoryAppRepository(data: data, loadError: loadError);
-    return AppController(repo, clock: () => now, saveDelay: Duration.zero);
+    return AppController(repo, clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
   }
 
   setUp(() => now = DateTime(2026, 10, 24, 12));
@@ -186,7 +186,7 @@ void main() {
       c.logWorkout('chest', 100, 5);
       c.logWorkout('abs', 20, 15, daysAgo: 2);
       await c.flush();
-      final c2 = AppController(repo, clock: () => now, saveDelay: Duration.zero);
+      final c2 = AppController(repo, clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c2.load();
       expect(c2.sets.length, 2);
       expect(c2.sets.last.muscleId, 'chest');
@@ -208,7 +208,7 @@ void main() {
   });
 
   group('цели', () {
-    test('достижение за закрытую цель создаётся ровно один раз', () async {
+    test('веха за выполненную цель — одна, сколько ни переключай', () async {
       final c = make();
       await c.load();
       final goal = c.goals.first;
@@ -218,7 +218,9 @@ void main() {
       // переключаем туда-сюда
       c.toggleCheckpoint(goal.id, 0, false);
       c.toggleCheckpoint(goal.id, 0, true);
-      expect(c.achievements.where((a) => a.id == 'goal_done_${goal.id}').length, 1);
+      expect(c.milestones.where((e) => e.goalIds.contains(goal.id)).length, 1);
+      // снятая галочка отменила прежнюю веху пометкой — запись осталась в журнале
+      expect(c.allEvents.where((e) => e.goalIds.contains(goal.id) && e.kind == LifeEventKind.milestone && e.isVoided).length, 1);
     });
 
     test('addGoal разбирает чекпоинты и пропускает пустые строки', () async {
@@ -233,7 +235,6 @@ void main() {
     test('списки изменяемы (раньше const-списки падали на insert/add)', () async {
       final c = make();
       await c.load();
-      expect(() => c.addAchievement('Рекорд', ''), returnsNormally);
       expect(() => c.addSalaryStep('2027', 'CTO', 500000), returnsNormally);
     });
   });
@@ -264,12 +265,12 @@ void main() {
       expect(c.nodeById('n_salary')!.position, const Offset(0.95, 0.05));
     });
 
-    test('подписи системных узлов следуют за данными', () async {
+    test('подписи узлов не подменяются данными (граф — о связях, числа — на своих экранах)', () async {
       final c = make();
       await c.load();
       c.updateWealth(netWorth: 3000000, income: 450000);
-      expect(c.nodeById('n_capital')!.label, 'Капитал 3М');
-      expect(c.nodeById('n_salary')!.label, 'ЗП: 450к');
+      expect(c.nodeById('n_capital')!.label, 'Капитал');
+      expect(c.nodeById('n_salary')!.label, 'Зарплата');
     });
 
     test('addNode: пустое имя отклоняется, история роста узлов обновляется', () async {

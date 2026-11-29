@@ -92,7 +92,7 @@ void main() {
     tester.view.physicalSize = const Size(360, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero);
+    final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
     await c.load();
     final id = c.addProcess(title: 'Бег', dimensions: [LifeDimension.body], startedAt: DateTime(2026, 9, 1), rhythm: ProcessRhythm(at: now, times: 3))!;
     c.addEvent(title: 'Пробежка', dimensions: [LifeDimension.body], processIds: [id], at: DateTime(2026, 11, 17, 8));

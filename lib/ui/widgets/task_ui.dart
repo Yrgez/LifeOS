@@ -255,14 +255,14 @@ class _TaskSheetState extends State<_TaskSheet> {
                 onChanged: (v) => setState(() => _processId = v),
               ),
             ],
-            if (c.goals.isNotEmpty)
+            if (c.goalChoices([_goalId]).isNotEmpty)
               DropdownButton<String?>(
                 isExpanded: true,
-                value: c.goals.any((g) => g.id == _goalId) ? _goalId : null,
+                value: c.goalChoices([_goalId]).any((g) => g.id == _goalId) ? _goalId : null,
                 hint: const Text('Цель (необязательно)'),
                 items: [
                   const DropdownMenuItem<String?>(value: null, child: Text('Без цели')),
-                  for (final g in c.goals) DropdownMenuItem<String?>(value: g.id, child: Text(g.title, overflow: TextOverflow.ellipsis)),
+                  for (final g in c.goalChoices([_goalId])) DropdownMenuItem<String?>(value: g.id, child: Text(g.title, overflow: TextOverflow.ellipsis)),
                 ],
                 onChanged: (v) => setState(() => _goalId = v),
               ),

@@ -19,7 +19,7 @@ void main() {
     final c = AppController(
       repo ?? MemoryAppRepository(),
       saveDelay: Duration.zero,
-      initialData: blank ? (n) => AppData.blank(now: n) : null,
+      initialData: blank ? (n) => AppData.blank(now: n) : (n) => AppData.defaults(now: n),
     );
     await c.load();
     await tester.pumpWidget(CatennaApp(controller: c));
@@ -161,7 +161,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Первая тренировка'), findsOneWidget);
     expect(find.text('Начат процесс «Бег»'), findsOneWidget);
-    expect(find.text('Подушка безопасности 1 000 000 ₽'), findsOneWidget); // достижение из примеров, по месяцу
+    expect(find.text('Цель «Стать Java-разработчиком»'), findsNothing); // цели в примерах без журнала — в ленте нет
 
     await tester.tap(find.byKey(const ValueKey('quiet_days')));
     await tester.pumpAndSettle();

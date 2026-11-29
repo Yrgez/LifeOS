@@ -21,6 +21,10 @@ class AppColors {
   static const recoveryMid = Color(0xFFBD5F45);
   static const recoveryFull = Color(0xFF984F3A);
 
+  /// Цвет мышцы по оценке восстановления (0.15–1): ступени одного тона, а не светофор (оценка, а не приговор);
+  /// ярче всего — мышца, которой нужен отдых.
+  static Color recovery(double r) => r >= 0.8 ? recoveryFull : (r >= 0.45 ? recoveryMid : body);
+
   // поверхности
   static const background = Color(0xFF000000);
   static const card = Color(0xFF141416); // плитки

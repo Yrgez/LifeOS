@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/core/life_events.dart';
@@ -222,10 +221,8 @@ void main() {
       expect(c2.exportBackup(), raw);
     });
 
-    test('старая копия (схема 3, без событий) импортируется с пустым журналом', () async {
-      final j = AppData.blank(now: DateTime(2026, 11, 15)).toJson()
-        ..remove('events')
-        ..['schemaVersion'] = 3;
+    test('копия без журнала событий (поле новее копии) импортируется с пустым журналом', () async {
+      final j = AppData.blank(now: DateTime(2026, 11, 15)).toJson()..remove('events');
       final c = make(MemoryAppRepository());
       await c.load();
       expect(c.importBackup(jsonEncode(j)), isTrue);
@@ -292,32 +289,6 @@ void main() {
       await c.flush();
       expect(await count(), 0);
       expect(await reloaded(), c.exportBackup());
-    });
-
-    test('миграция базы v1 → v2: таблица событий создаётся, данные целы', () async {
-      final dir = await Directory.systemTemp.createTemp('catenna_ev');
-      addTearDown(() => dir.delete(recursive: true));
-      final path = '${dir.path}/v1.db';
-      // данные пишет текущая версия, затем база «откатывается» к формату v1: без таблицы событий
-      final v1 = await SqliteAppRepository.openDb(databaseFactoryFfi, path);
-      final c1 = make(SqliteAppRepository(opener: () async => v1));
-      await c1.load();
-      c1.logWorkout('chest', 80, 5);
-      await c1.flush();
-      await v1.execute('DROP TABLE life_events');
-      await v1.execute('DROP TABLE day_snapshots'); // в v1 не было и её
-      await v1.setVersion(1);
-      await v1.close();
-
-      final v2 = await SqliteAppRepository.openDb(databaseFactoryFfi, path);
-      addTearDown(v2.close);
-      expect(await v2.getVersion(), kDbVersion);
-      final c2 = make(SqliteAppRepository(opener: () async => v2));
-      await c2.load();
-      expect(c2.sets, hasLength(1));
-      c2.addEvent(title: 'после миграции', dimensions: [LifeDimension.mind]);
-      await c2.flush();
-      expect((await v2.rawQuery('SELECT COUNT(*) AS n FROM life_events')).first['n'], 1);
     });
   });
 }

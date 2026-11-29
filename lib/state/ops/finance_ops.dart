@@ -82,8 +82,13 @@ extension FinanceOps on AppController {
 
   // ---------------- финансы: операции ----------------
 
-  /// Добавляет операцию. Тип (доход/расход) определяет категория. При [affectsNetWorth] чистый капитал
-  /// меняется на сумму операции; удаление операции откатит ровно это изменение.
+  /// Капитал указан вручную (счетов нет): только тогда операции его меняют. При счетах капитал — сумма их
+  /// остатков, а ручное число скрыто: новая операция его не трогает и так и помечается (`affectsNetWorth` = false),
+  /// иначе после удаления счетов оно оказалось бы сдвинуто на все траты «счётного» времени.
+  bool get _manualNetWorth => _d.accounts.isEmpty;
+
+  /// Добавляет операцию. Тип (доход/расход) определяет категория. При [affectsNetWorth] ручной капитал
+  /// меняется на сумму операции (только пока счетов нет); удаление операции откатит ровно это изменение.
   bool addTransaction({
     required String categoryId,
     required int amount,
@@ -100,7 +105,7 @@ extension FinanceOps on AppController {
       amount: amount,
       categoryId: categoryId,
       note: note.trim(),
-      affectsNetWorth: affectsNetWorth,
+      affectsNetWorth: affectsNetWorth && _manualNetWorth,
     );
     _commit(() => _insertTx(tx, applyNetWorth: true));
     return true;
@@ -125,6 +130,8 @@ extension FinanceOps on AppController {
   }
 
   /// Изменяет операцию. Влияние на капитал пересчитывается: старое откатывается, новое применяется.
+  /// Прежние значения дописываются в журнал правок операции; событие, записанное из этой операции, получает
+  /// новую версию с её суммой и датой — у трат одна правда (журнал операций), а не две расходящиеся копии.
   bool updateTransaction(
     String id, {
     required String categoryId,
@@ -137,16 +144,30 @@ extension FinanceOps on AppController {
     final cat = finCategory(categoryId);
     if (i < 0 || cat == null || amount <= 0) return false;
     final old = _d.transactions[i];
+    final n = note.trim();
+    // при счетах ручной капитал скрыт: отметка «учитывать в капитале» у операции не меняется
+    final nw = _manualNetWorth ? affectsNetWorth : old.affectsNetWorth;
+    final was = [
+      if (old.amount != amount || old.isIncome != cat.isIncome) 'сумма ${old.isIncome ? '+' : '−'}${fmtCur(old.amount)}',
+      if (old.at != at) 'дата ${fmtDate(old.at)}',
+      if (old.categoryId != categoryId) 'категория «${finCategory(old.categoryId)?.name ?? old.categoryId}»',
+      if (old.note != n) old.note.isEmpty ? 'без заметки' : 'заметка «${old.note}»',
+      if (old.affectsNetWorth != nw) old.affectsNetWorth ? 'в капитале' : 'вне капитала',
+    ];
+    if (was.isEmpty) return true;
+    final history = [...old.history];
+    ChangeNote.append(history, _clock(), 'Было: ${was.join(', ')}');
     final updated = MoneyTx(
       id: old.id,
       at: at,
       isIncome: cat.isIncome,
       amount: amount,
       categoryId: categoryId,
-      note: note.trim(),
-      affectsNetWorth: affectsNetWorth,
+      note: n,
+      affectsNetWorth: nw,
       recurringId: old.recurringId,
       importId: old.importId,
+      history: List.unmodifiable(history),
     );
     _commit(() {
       if (old.affectsNetWorth) _d.netWorth -= old.signed;
@@ -155,6 +176,24 @@ extension FinanceOps on AppController {
       _sortTransactions();
       _pending.upsertTx(updated);
     });
+    final ref = EventRef(EventRef.transaction, id);
+    final oldMoney = old.isIncome ? null : old.amount;
+    final newMoney = updated.isIncome ? null : updated.amount;
+    for (final e in [for (final e in events) if (!e.isVoided && e.source == EventSource.auto && e.refs.contains(ref)) e]) {
+      final money = e.cost.money == oldMoney ? newMoney : e.cost.money; // сумму, поправленную в событии вручную, не трогаем
+      final when = e.at == old.at ? updated.at : e.at;
+      if (money == e.cost.money && when == e.at) continue;
+      final c = e.cost;
+      reviseEvent(e.id,
+          title: e.title,
+          dimensions: e.dimensions,
+          kind: e.kind,
+          at: when,
+          note: e.note,
+          cost: ResourceCost(minutes: c.minutes, money: money, energy: c.energy, attention: c.attention),
+          goalIds: e.goalIds,
+          processIds: e.processIds);
+    }
     return true;
   }
 
@@ -219,7 +258,7 @@ extension FinanceOps on AppController {
             // правила человека — первыми; не подошло ни одно — категория по умолчанию
             categoryId: categoryByRules(r.note, r.signed > 0, _d.importRules) ?? (r.signed > 0 ? incomeCategory : expenseCategory),
             note: r.note,
-            affectsNetWorth: affectsNetWorth,
+            affectsNetWorth: affectsNetWorth && _manualNetWorth,
             importId: id,
           ),
           applyNetWorth: true,
@@ -356,7 +395,7 @@ extension FinanceOps on AppController {
               amount: r.amount,
               categoryId: r.categoryId,
               note: r.note,
-              affectsNetWorth: r.affectsNetWorth,
+              affectsNetWorth: r.affectsNetWorth && _manualNetWorth,
               recurringId: r.id,
             ),
             applyNetWorth: true,

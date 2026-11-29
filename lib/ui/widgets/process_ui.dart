@@ -302,7 +302,7 @@ class ProcessHeader extends StatelessWidget {
   const ProcessHeader({super.key, required this.controller, required this.process});
 
   Future<void> _edit(BuildContext context) async {
-    final d = await showProcessDialog(context, now: controller.now, goals: controller.goals, initial: process);
+    final d = await showProcessDialog(context, now: controller.now, goals: controller.goalChoices(process.goalIds), initial: process);
     if (d == null) return;
     controller.updateProcess(process.id,
         title: d.title, dimensions: d.dimensions, description: d.description, goalIds: d.goalIds, defaultMinutes: d.defaultMinutes);

@@ -3,6 +3,7 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:catenna/data/app_data.dart';
 import 'package:catenna/app.dart';
 import 'package:catenna/core/chart_text.dart';
 import 'package:catenna/core/theme.dart';
@@ -18,7 +19,7 @@ void main() {
     tester.view.physicalSize = const Size(360, 3000); // ширина телефона; высокая — все блоки без прокрутки
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final c = AppController(MemoryAppRepository(), saveDelay: Duration.zero, clock: clock);
+    final c = AppController(MemoryAppRepository(), saveDelay: Duration.zero, clock: clock, initialData: (n) => AppData.defaults(now: n));
     await c.load();
     await tester.pumpWidget(CatennaApp(controller: c));
     await tester.pumpAndSettle();

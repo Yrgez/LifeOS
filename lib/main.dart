@@ -8,7 +8,6 @@ import 'package:sqflite_sqlcipher/sqflite.dart' show getDatabasesPath;
 import 'app.dart';
 import 'core/app_log.dart';
 import 'data/app_data.dart';
-import 'data/app_repository.dart';
 import 'data/folder_backup_storage.dart';
 import 'data/local_reminder_scheduler.dart';
 import 'data/health_connect_source.dart';
@@ -54,7 +53,6 @@ Future<void> main() async {
   final repository = SqliteAppRepository(
     // ключ читается при каждом открытии: после смены шифрования база откроется уже с актуальным ключом
     opener: () async => openSqlCipher(dbPath, password: await keys.read(DbEncryptionManager.keyName)),
-    legacy: PrefsAppRepository(), // данные прежних версий (SharedPreferences) переезжают автоматически
   );
 
   final controller = AppController(

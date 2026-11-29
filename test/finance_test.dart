@@ -98,7 +98,7 @@ void main() {
 
     Future<AppController> make() async {
       repo = MemoryAppRepository();
-      final c = AppController(repo, clock: () => now, saveDelay: Duration.zero);
+      final c = AppController(repo, clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c.load();
       return c;
     }
@@ -159,7 +159,7 @@ void main() {
         data.transactions.add(tx(DateTime(2020, 1, 1).add(Duration(minutes: i)), 1, id: 'old$i'));
       }
       repo = MemoryAppRepository(data: data);
-      final c = AppController(repo, clock: () => now, saveDelay: Duration.zero);
+      final c = AppController(repo, clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c.load();
       final w0 = c.netWorth;
       expect(c.addTransaction(categoryId: 'food', amount: 10), isFalse);
@@ -172,7 +172,7 @@ void main() {
       final c = await make();
       c.addTransaction(categoryId: 'salary', amount: 123456, note: 'аванс');
       await c.flush();
-      final c2 = AppController(repo, clock: () => now, saveDelay: Duration.zero);
+      final c2 = AppController(repo, clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c2.load();
       expect(c2.transactions.single.note, 'аванс');
       expect(c2.transactions.single.amount, 123456);

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/sqlite_app_repository.dart';
 import 'package:catenna/security/db_encryption.dart';
 import 'package:catenna/security/key_store.dart';
@@ -593,7 +594,7 @@ void main() {
       final repo = SqliteAppRepository(
         opener: () async => fakeOpen(path, password: await keys.read(DbEncryptionManager.keyName)),
       );
-      final c = AppController(repo, clock: clock, saveDelay: const Duration(days: 1));
+      final c = AppController(repo, clock: clock, saveDelay: const Duration(days: 1), initialData: (n) => AppData.defaults(now: n));
       await c.load();
       tick();
       c.logWorkout('chest', 100, 5);
@@ -622,7 +623,7 @@ void main() {
       await c.flush();
 
       final repo2 = SqliteAppRepository(opener: () async => fakeOpen(path, password: await keys.read(DbEncryptionManager.keyName)));
-      final c2 = AppController(repo2, clock: clock, saveDelay: const Duration(days: 1));
+      final c2 = AppController(repo2, clock: clock, saveDelay: const Duration(days: 1), initialData: (n) => AppData.defaults(now: n));
       await c2.load();
       expect(c2.exportBackup(), c.exportBackup());
       expect(c2.sets.length, 2);
@@ -632,7 +633,7 @@ void main() {
 
     test('выключение шифрования на лету', () async {
       final repo = SqliteAppRepository(opener: () async => fakeOpen(path, password: await keys.read(DbEncryptionManager.keyName)));
-      final c = AppController(repo, clock: clock, saveDelay: const Duration(days: 1));
+      final c = AppController(repo, clock: clock, saveDelay: const Duration(days: 1), initialData: (n) => AppData.defaults(now: n));
       await c.load();
       tick();
       c.logWorkout('chest', 100, 5);
@@ -646,7 +647,7 @@ void main() {
       expect(await opens(null), isTrue);
 
       final repo2 = SqliteAppRepository(opener: () async => fakeOpen(path));
-      final c2 = AppController(repo2, saveDelay: const Duration(days: 1));
+      final c2 = AppController(repo2, saveDelay: const Duration(days: 1), initialData: (n) => AppData.defaults(now: n));
       await c2.load();
       expect(c2.sets.length, 2);
     });

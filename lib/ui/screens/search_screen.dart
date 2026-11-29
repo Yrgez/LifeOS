@@ -38,7 +38,7 @@ class _SearchScreenState extends State<SearchScreen> {
       case SearchKind.event:
         final e = c.allEvents.where((x) => x.id == h.refId).firstOrNull;
         if (e == null) return;
-        final d = await showEventDialog(context, now: c.now, goals: c.goals, processes: c.processes, initial: e);
+        final d = await showEventDialog(context, now: c.now, goals: c.goalChoices(e.goalIds), processes: c.processes, initial: e);
         if (d == null || !mounted) return;
         final id = c.reviseEvent(e.id,
             title: d.title, dimensions: d.dimensions, kind: d.kind, at: d.at, note: d.note, cost: d.cost, goalIds: d.goalIds, processIds: d.processIds);
@@ -156,7 +156,7 @@ class _SearchScreenState extends State<SearchScreen> {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: ValueKey('hit_${h.kind}_${h.refId}'),
-          onTap: h.kind == SearchKind.achievement ? null : () => _open(h),
+          onTap: () => _open(h),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Column(

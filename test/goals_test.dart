@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
+import 'package:catenna/models/life_event.dart';
 import 'package:catenna/models/models.dart';
 import 'package:catenna/state/app_controller.dart';
 
@@ -10,7 +11,7 @@ void main() {
 
   Future<AppController> make() async {
     repo = MemoryAppRepository();
-    final c = AppController(repo, clock: () => now, saveDelay: Duration.zero);
+    final c = AppController(repo, clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
     await c.load();
     return c;
   }
@@ -78,43 +79,48 @@ void main() {
     });
 
     test('метрика мышцы, которой нет, не ломает пересчёт', () {
-      final c = AppController(MemoryAppRepository(), clock: () => now);
+      final c = AppController(MemoryAppRepository(), clock: () => now, initialData: (n) => AppData.defaults(now: n));
       const link = MetricLink(kind: MetricLink.oneRM, muscleId: 'нет', target: 10);
       expect(c.metricValue(link), isNull);
     });
   });
 
-  group('достижение за цель', () {
-    test('выдаётся при автоматическом выполнении и снимается, если рекорд удалён', () async {
+  group('веха за цель', () {
+    LifeEvent? milestoneOf(AppController c, String id) => c.milestones.where((e) => e.goalIds.contains(id)).firstOrNull;
+
+    test('записывается при автоматическом выполнении и отменяется пометкой, если рекорд удалён', () async {
       final c = await make();
       final id = newGoal(c);
       c.addCheckpoint(id, '', link: bench150);
-      final achId = 'goal_done_$id';
 
       c.logWorkout('chest', 200, 1);
-      expect(c.achievements.where((a) => a.id == achId).length, 1);
+      final m = milestoneOf(c, id)!;
+      expect(m.source, EventSource.auto);
+      expect(m.kind, LifeEventKind.milestone);
       expect(c.goals.last.celebrated, isTrue);
 
       c.deleteSet(c.sets.single.id); // «опечатка» удалена → цель снова не выполнена
-      expect(c.achievements.any((a) => a.id == achId), isFalse);
+      expect(milestoneOf(c, id), isNull);
+      expect(c.eventById(m.id)!.isVoided, isTrue); // не стёрта: отменена, видна в истории
       expect(c.goals.last.celebrated, isFalse);
+      expect(c.goals.last.history.last.text, contains('снова не выполнена'));
     });
 
-    test('вручную удалённое достижение не возвращается само', () async {
+    test('вручную отменённая веха не возвращается сама', () async {
       final c = await make();
       final id = newGoal(c);
       c.addCheckpoint(id, '', link: bench150);
       c.logWorkout('chest', 200, 1);
-      c.removeAchievement('goal_done_$id');
+      c.voidEvent(milestoneOf(c, id)!.id);
       c.updateHealth(steps: 1); // любая правка запускает пересчёт
       c.logWorkout('chest', 210, 1);
-      expect(c.achievements.any((a) => a.id == 'goal_done_$id'), isFalse);
+      expect(milestoneOf(c, id), isNull);
     });
 
     test('цель без чекпоинтов не считается выполненной', () async {
       final c = await make();
       final id = newGoal(c);
-      expect(c.achievements.any((a) => a.id == 'goal_done_$id'), isFalse);
+      expect(milestoneOf(c, id), isNull);
     });
   });
 
@@ -175,19 +181,16 @@ void main() {
       expect(back.checkpoints.single.link!.target, 150);
     });
 
-    test('старое сохранение без новых полей читается', () {
-      final done = GlobalGoal.fromJson({
-        'id': 'a', 'title': 'T', 'category': 'C',
-        'checkpoints': [{'title': 'x', 'isCompleted': true}],
-      });
-      expect(done.deadline, isNull);
-      expect(done.celebrated, isTrue); // уже выполнена — достижение не дублируется
-      final open = GlobalGoal.fromJson({
+    test('необязательные поля читаются как «не задано»', () {
+      final g = GlobalGoal.fromJson({
         'id': 'b', 'title': 'T', 'category': 'C',
         'checkpoints': [{'title': 'x'}],
       });
-      expect(open.celebrated, isFalse);
-      expect(open.checkpoints.single.link, isNull);
+      expect(g.deadline, isNull);
+      expect(g.closedAt, isNull);
+      expect(g.celebrated, isFalse);
+      expect(g.checkpoints.single.link, isNull);
+      expect(g.checkpoints.single.at, isNull);
     });
   });
 }

@@ -21,9 +21,9 @@ void main() {
     test('не тренировалась — 100%', () => expect(muscle().recoveryAt(t0), 1.0));
     test('не превышает 100%', () => expect(muscle(at: t0).recoveryAt(t0.add(const Duration(days: 30))), 1.0));
     test('цвет: свежая нагрузка ярче всего, дальше гаснет', () {
-      expect(muscle(at: t0).colorAt(t0), AppColors.body);
-      expect(muscle(at: t0).colorAt(t0.add(const Duration(hours: 24))), AppColors.recoveryMid);
-      expect(muscle().colorAt(t0), AppColors.recoveryFull);
+      expect(AppColors.recovery(muscle(at: t0).recoveryAt(t0)), AppColors.body);
+      expect(AppColors.recovery(muscle(at: t0).recoveryAt(t0.add(const Duration(hours: 24)))), AppColors.recoveryMid);
+      expect(AppColors.recovery(muscle().recoveryAt(t0)), AppColors.recoveryFull);
     });
   });
 
@@ -36,14 +36,9 @@ void main() {
       expect(back.history1RM, [100]);
     });
 
-    test('миграция старого формата: recovery 0.5 → ≈50%', () {
-      final m = MuscleGroup.fromJson({'id': 'chest', 'name': 'Грудь', 'recovery': 0.5, 'maxWeight': 100, 'lastSets': [], 'history1RM': [100]});
-      expect(m.recovery, closeTo(0.5, 0.01));
-    });
-
-    test('нет поля истории 1RM — базой становится рекорд', () {
+    test('нет поля истории 1RM — история пуста, а не выдумана из рекорда', () {
       final m = MuscleGroup.fromJson({'id': 'x', 'name': 'X', 'maxWeight': 70});
-      expect(m.history1RM, [70]);
+      expect(m.history1RM, isEmpty);
     });
 
     test('пустая история 1RM остаётся пустой (чистый старт), круг JSON её не меняет', () {
@@ -58,8 +53,8 @@ void main() {
       final n = GraphNode.fromJson({'id': 'a', 'label': 'A', 'fx': 0.25, 'fy': 0.75, 'color': 0xFF00E676});
       expect(n.position, const Offset(0.25, 0.75));
     });
-    test('старый формат (пиксели) переводится в доли и зажимается в [0.06, 0.94]', () {
-      final n = GraphNode.fromJson({'id': 'a', 'label': 'A', 'dx': 180, 'dy': 9999});
+    test('позиция зажимается в [0.06, 0.94]', () {
+      final n = GraphNode.fromJson({'id': 'a', 'label': 'A', 'fx': 0.5, 'fy': 3});
       expect(n.position.dx, closeTo(0.5, 1e-9));
       expect(n.position.dy, 0.94);
     });
@@ -97,12 +92,6 @@ void main() {
   });
 
   group('MuscleGroup базовое состояние', () {
-    test('старое сохранение без base*: базой становится текущее', () {
-      final m = MuscleGroup.fromJson({'id': 'chest', 'name': 'Грудь', 'maxWeight': 120, 'lastSets': ['80кг × 12'], 'history1RM': [100, 120], 'lastTrainedAtMs': 1760000000000});
-      expect(m.baseMax, 120);
-      expect(m.baseSets, ['80кг × 12']);
-      expect(m.baseTrainedAt, DateTime.fromMillisecondsSinceEpoch(1760000000000));
-    });
   });
 
   group('MetricLink', () {
