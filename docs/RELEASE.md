@@ -68,11 +68,19 @@ keyPassword=…
 
 ## Версия Flutter и движок отрисовки
 
-CI собирает **закреплённой** версией Flutter (`flutter-version` в `.github/workflows/*.yml`, сейчас 3.50.0).
+CI собирает **закреплённой** версией Flutter (`flutter-version` в `.github/workflows/*.yml`, сейчас 3.50.1).
 Причина: приложение отключает новый движок отрисовки Impeller (`io.flutter.embedding.android.EnableImpeller=false`
 в манифесте) — на Galaxy S10 (Exynos, Mali-G76) он при первом показе экрана рисует в тексте чужие буквы и штрихи.
 Flutter предупреждает, что этот переключатель уберут в одной из следующих версий. Перед обновлением Flutter:
 проверить, что переключатель ещё действует (в журнале запуска нет Impeller), и пройти по вкладкам на Galaxy S10.
+В 3.50.1 флаг `EnableImpeller` в движке Android есть и разрешён в release-сборке.
+
+Material-виджеты — из пакета `material_ui` (с Flutter 3.47 `package:flutter/material.dart` устарел), системные
+тексты — `GlobalMaterialLocalizations` из него же. Миграция новых файлов: `dart fix --apply --code=migrate_design_widgets`.
+
+Известное предупреждение сборки: плагины `health` и `device_info_plus` (через `health`) подключают Kotlin Gradle Plugin —
+Flutter пишет, что будущие версии такие сборки не примут. Последние версии плагинов (health 14, device_info_plus 13)
+делают то же, так что ждём исправления у авторов; перед следующим обновлением Flutter — проверить их снова.
 
 ## Версия
 

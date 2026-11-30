@@ -23,7 +23,7 @@ jobs:
           channel: stable
           # версия закреплена: сборка для Android отключает Impeller (AndroidManifest.xml), а в новых версиях Flutter
           # этот переключатель обещают убрать — обновлять осознанно и проверять на Galaxy S10 (docs/RELEASE.md)
-          flutter-version: 3.50.0
+          flutter-version: 3.50.1
           cache: true
 
       - name: Системная библиотека SQLite
@@ -70,7 +70,7 @@ jobs:
           channel: stable
           # версия закреплена: сборка для Android отключает Impeller (AndroidManifest.xml), а в новых версиях Flutter
           # этот переключатель обещают убрать — обновлять осознанно и проверять на Galaxy S10 (docs/RELEASE.md)
-          flutter-version: 3.50.0
+          flutter-version: 3.50.1
           cache: true
 
       - run: flutter pub get

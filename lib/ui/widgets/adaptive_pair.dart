@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// С какого системного масштаба шрифта плитки и кнопки «в ряд» встают друг под другом.
 const double kStackTextScale = 1.3;

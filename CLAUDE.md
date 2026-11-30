@@ -41,7 +41,8 @@
 - Android-проект — в репозитории (`android/`, `docs/RELEASE.md`). Идентификатор `io.github.yrgez.catenna` не менять
   (иначе обновление не встанет поверх). Новое разрешение или нативная настройка — в манифест/Gradle и в
   `test/android_project_test.dart`. Разрешения INTERNET нет и не будет. Движок отрисовки — Skia (Impeller портит текст
-  на Galaxy S10), поэтому Flutter в CI закреплён (3.50.0); обновлять — по `docs/RELEASE.md`.
+  на Galaxy S10), поэтому Flutter в CI закреплён (3.50.1); обновлять — по `docs/RELEASE.md`.
+- Material-виджеты — `package:material_ui/material_ui.dart`, не устаревший `package:flutter/material.dart`.
 - Плагины — только за интерфейсами (`AppRepository`, `HealthDataSource`, `FileSource`, `BackupStorage`, `ReminderScheduler`, файлы `*_authenticator`, `secure_key_store`, `sqlcipher_opener`).
 - Смена формата JSON → поднять `kSchemaVersion` (`lib/data/app_data.dart`) и перевести старое в `AppData.fromJson`
   (база перепишется целиком при загрузке). Смена таблиц → поднять `kDbVersion` и добавить шаг
@@ -74,7 +75,7 @@ flutter pub get && flutter analyze --no-fatal-infos && flutter test
 Тесты SQLite используют `sqflite_common_ffi` и системную `libsqlite3`. CI: `.github/workflows/ci.yml`.
 В облачной сессии Flutter заранее не установлен — поставить ту же версию, что в CI, до любой проверки:
 ```
-git clone -q --depth 1 --branch 3.50.0 https://github.com/flutter/flutter.git /opt/flutter
+git clone -q --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git /opt/flutter
 ln -sf /opt/flutter/bin/flutter /usr/local/bin/flutter && ln -sf /opt/flutter/bin/dart /usr/local/bin/dart
 ```
 
