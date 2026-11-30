@@ -370,12 +370,12 @@ class AppData {
       snapshots: pick<Map<String, DaySnapshot>>('snapshots', (v) => _parseSnapshots(v, strict: strict, damaged: damaged), {}),
       workoutSets: pick<List<WorkoutSet>>(
         'workoutSets',
-        (v) => (boundedJournal(v, kMaxWorkoutSets, 'workoutSets', WorkoutSet.fromJson, idOf: (entry) => entry.id)..sort((a, b) => a.at.compareTo(b.at))),
+        (v) => (boundedJournal(v, kMaxWorkoutSets, 'workoutSets', WorkoutSet.fromJson, idOf: (entry) => entry.id)..sort(compareSets)),
         d.workoutSets,
       ),
       transactions: pick<List<MoneyTx>>(
         'transactions',
-        (v) => (boundedJournal(v, kMaxTransactions, 'transactions', MoneyTx.fromJson, idOf: (entry) => entry.id)..sort((a, b) => a.at.compareTo(b.at))),
+        (v) => (boundedJournal(v, kMaxTransactions, 'transactions', MoneyTx.fromJson, idOf: (entry) => entry.id)..sort(compareTxs)),
         d.transactions,
       ),
       processes: pick<List<LifeProcess>>('processes', (v) {
@@ -416,7 +416,7 @@ class AppData {
         if (strict && list.length > kMaxSnapshots) {
           throw const FormatException('AppData: field "weights" exceeds the limit ($kMaxSnapshots)');
         }
-        return list..sort((a, b) => a.at.compareTo(b.at));
+        return list..sort(compareWeights);
       }, <WeightEntry>[]),
       accounts: pick<List<Account>>('accounts', (v) {
         final list = uniqueCollection(v, 'accounts', Account.fromJson, (entry) => entry.id);
@@ -579,10 +579,16 @@ class AppData {
   }
 }
 
-/// Порядок журнала событий: по времени события, затем по времени записи и id (стабильно для версий).
+/// Порядок журнала событий: по времени события, затем по времени записи и id (полный порядок; время — до миллисекунды,
+/// как хранится, — иначе порядок после перезапуска мог бы отличаться).
 int compareEvents(LifeEvent a, LifeEvent b) {
-  final c = a.at.compareTo(b.at);
+  final c = a.at.millisecondsSinceEpoch.compareTo(b.at.millisecondsSinceEpoch);
   if (c != 0) return c;
-  final r = a.recordedAt.compareTo(b.recordedAt);
+  final r = a.recordedAt.millisecondsSinceEpoch.compareTo(b.recordedAt.millisecondsSinceEpoch);
   return r != 0 ? r : a.id.compareTo(b.id);
 }
+
+/// Порядок журналов подходов, операций и веса — см. [compareTimeThenId].
+int compareSets(WorkoutSet a, WorkoutSet b) => compareTimeThenId(a.at, a.id, b.at, b.id);
+int compareTxs(MoneyTx a, MoneyTx b) => compareTimeThenId(a.at, a.id, b.at, b.id);
+int compareWeights(WeightEntry a, WeightEntry b) => compareTimeThenId(a.at, a.id, b.at, b.id);

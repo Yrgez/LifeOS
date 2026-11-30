@@ -39,7 +39,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
   }
 
   void _open(LifeProcess p) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventsScreen(controller: c, processId: p.id)));
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EventsScreen(controller: c, processId: p.id)));
 
   @override
   Widget build(BuildContext context) {

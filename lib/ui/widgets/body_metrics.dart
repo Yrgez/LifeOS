@@ -64,7 +64,7 @@ class BodyMetrics extends StatelessWidget {
   }
 
   void _history(BuildContext context) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => _WeightHistoryScreen(controller: c)));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _WeightHistoryScreen(controller: c)));
   }
 
   @override

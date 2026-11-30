@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/currency.dart';
@@ -172,15 +174,15 @@ class GoalCard extends StatelessWidget {
                         onSelected: (v) {
                           switch (v) {
                             case 'edit':
-                              showEditGoalDialog(context, c, goal);
+                              unawaited(showEditGoalDialog(context, c, goal));
                             case 'add':
-                              showAddCheckpointDialog(context, c, goal);
+                              unawaited(showAddCheckpointDialog(context, c, goal));
                             case 'plan':
-                              showGoalPlanDialog(context, c, goal);
+                              unawaited(showGoalPlanDialog(context, c, goal));
                             case 'close':
-                              showCloseGoalDialog(context, c, goal);
+                              unawaited(showCloseGoalDialog(context, c, goal));
                             case 'delete':
-                              confirmRemoveGoal(context, c, goal);
+                              unawaited(confirmRemoveGoal(context, c, goal));
                           }
                         },
                         itemBuilder: (_) => [
@@ -437,7 +439,7 @@ class GoalResources extends StatelessWidget {
               child: TextButton(
                 key: ValueKey('goal_events_${goal.id}'),
                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32)),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventsScreen(controller: controller, goalId: goal.id))),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EventsScreen(controller: controller, goalId: goal.id))),
                 child: Text(tr.goalEvents(r.events), style: const TextStyle(fontSize: 13)),
               ),
             ),

@@ -61,7 +61,7 @@ class DayCheckIn {
 
   /// null — запись битая.
   static DayCheckIn? tryFromJson(Map<String, dynamic> j) {
-    final id = j['id'], day = j['day'], r = j['r'], tags = j['tags'] ?? const [], note = j['note'] ?? '', at = j['at'], sup = j['sup'];
+    final id = j['id'], day = j['day'], r = j['r'], tags = j['tags'] ?? const <Object?>[], note = j['note'] ?? '', at = j['at'], sup = j['sup'];
     if (id is! String || day is! String || tags is! List || note is! String || at is! num || !at.isFinite) return null;
     if (r != null && (r is! num || r != r.roundToDouble())) return null;
     if (sup != null && sup is! String) return null;

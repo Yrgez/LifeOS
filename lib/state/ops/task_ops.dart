@@ -71,7 +71,7 @@ extension TaskOps on AppController {
                 : const <String>[];
     final now = _clock();
     final t = LifeTask(
-      id: 'task_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
+      id: _newId('task_'),
       title: title.trim(),
       note: note.trim(),
       dimensions: dims,

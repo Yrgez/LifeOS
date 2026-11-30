@@ -33,9 +33,10 @@ class BackupCipher {
   static const version = 1;
   static const kdfName = 'pbkdf2-sha256';
 
-  /// Достаточно, чтобы заметно замедлить перебор, и приемлемо по времени на телефоне (чистый Dart).
-  /// Значение хранится в самой копии — позже можно увеличить без потери совместимости.
-  static const defaultIterations = 150000;
+  /// Рекомендация OWASP (2023) для PBKDF2-HMAC-SHA256. Чистый Dart: ≈ 2 с на настольном x86, на телефоне —
+  /// несколько секунд в отдельном изоляте (время пишется в журнал диагностики). Значение хранится в самой копии:
+  /// копии с прежними 150 000 итерациями читаются, менять можно без потери совместимости.
+  static const defaultIterations = 600000;
   static const minPassphraseLength = 8;
   static const _maxAcceptedIterations = 2000000; // защита от «копий-ловушек» с огромной стоимостью разбора
 
@@ -111,11 +112,17 @@ class BackupCipher {
     if (iter is! int || iter < 1000 || iter > _maxAcceptedIterations) {
       throw const BackupDecryptException(DecryptFailure.badHeader);
     }
+    final List<int> salt, nonce, ct, mac;
     try {
-      final salt = base64.decode(j['salt'] as String);
-      final nonce = base64.decode(j['nonce'] as String);
-      final ct = base64.decode(j['ct'] as String);
-      final mac = base64.decode(j['mac'] as String);
+      salt = base64.decode(j['salt'] as String);
+      nonce = base64.decode(j['nonce'] as String);
+      ct = base64.decode(j['ct'] as String);
+      mac = base64.decode(j['mac'] as String);
+      if (salt.length < 16 || nonce.length != 12 || mac.length != 16) throw const FormatException('bad parameters');
+    } catch (_) {
+      throw const BackupDecryptException(DecryptFailure.badHeader); // повреждённая копия — не «неверный пароль»
+    }
+    try {
       final key = await _derive(passphrase, salt, iter);
       final clear = await AesGcm.with256bits().decrypt(SecretBox(ct, nonce: nonce, mac: Mac(mac)), secretKey: key, aad: _aad(iter));
       return utf8.decode(clear);

@@ -213,7 +213,7 @@ class LifeProcess {
     final title = j['title'];
     final desc = j['desc'] ?? '';
     final dims = j['dims'];
-    final goals = j['goals'] ?? const [];
+    final goals = j['goals'] ?? const <Object?>[];
     final ct = _time(j['ct']);
     final logRaw = j['log'];
     if (id == null || title is! String || desc is! String || ct == null) return null;
@@ -226,7 +226,7 @@ class LifeProcess {
       if (c == null) return null;
       log.add(c);
     }
-    final rhRaw = j['rh'] ?? const [];
+    final rhRaw = j['rh'] ?? const <Object?>[];
     if (rhRaw is! List) return null;
     final rh = <ProcessRhythm>[];
     for (final r in rhRaw) {

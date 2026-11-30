@@ -28,7 +28,7 @@ class MemoryAppRepository implements AppRepository {
 
   @override
   Future<AppData?> load() async {
-    if (loadError != null) throw loadError!;
+    if (loadError != null) Error.throwWithStackTrace(loadError!, StackTrace.current);
     return data;
   }
 

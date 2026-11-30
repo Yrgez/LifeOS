@@ -239,13 +239,29 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupCaps => 'РЕЗЕРВНАЯ КОПИЯ';
 
   @override
+  String get backupDestination => 'Куда';
+
+  @override
   String get backupEncrypted => 'Копия зашифрована';
 
   @override
   String get backupExport => 'Экспорт резервной копии';
 
   @override
+  String get backupExportHint => 'Файлом или в буфер обмена, с паролем или без';
+
+  @override
   String get backupFailed => 'Автокопия не получилась';
+
+  @override
+  String backupFileSaved(Object? p0) {
+    return 'Копия «$p0» сохранена';
+  }
+
+  @override
+  String backupFileSavedEncrypted(Object? p0) {
+    return 'Зашифрованная копия «$p0» сохранена. Не забудьте пароль — восстановить его нельзя';
+  }
 
   @override
   String get backupFolder => 'Папка для копий';
@@ -288,6 +304,19 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get backupReadFailed =>
       'Не удалось прочитать копию — данные не изменены';
+
+  @override
+  String get backupSaveFailed => 'Не удалось сохранить файл копии';
+
+  @override
+  String get backupToClipboard => 'В буфер обмена';
+
+  @override
+  String get backupToFile => 'Файлом (рекомендуется)';
+
+  @override
+  String get backupTooBigForClipboard =>
+      'Копия не помещается в буфер обмена — сохраните её файлом';
 
   @override
   String backupWriteFailed(Object? p0) {
@@ -784,12 +813,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get copyFromClipboardHint =>
       'Обычная или зашифрованная; заменяет все данные';
-
-  @override
-  String get copyToClipboard => 'Копия в буфер обмена';
-
-  @override
-  String get copyToClipboardHint => 'Разово: с шифрованием паролем или без';
 
   @override
   String get correctNewVersion => 'Исправить (новая версия)';

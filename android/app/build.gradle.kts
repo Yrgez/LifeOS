@@ -60,7 +60,7 @@ android {
 }
 
 if (!hasReleaseKey) {
-    logger.warn("LIFE OS: ключ подписи не найден — release-сборка подписана отладочным ключом (docs/RELEASE.md)")
+    logger.warn("Catenna: ключ подписи не найден — release-сборка подписана отладочным ключом (docs/RELEASE.md)")
 }
 
 dependencies {

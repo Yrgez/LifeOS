@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
@@ -18,7 +20,13 @@ class LockLayer extends StatelessWidget {
       builder: (context, _) => Stack(
         fit: StackFit.expand,
         children: [
-          child,
+          // под блокировкой содержимое остаётся в дереве (состояние экранов сохраняется), но недоступно ничем:
+          // ни специальным возможностям (TalkBack читал бы и нажимал элементы под экраном блокировки),
+          // ни касаниям, ни фокусу клавиатуры
+          ExcludeFocus(
+            excluding: lock.locked,
+            child: ExcludeSemantics(excluding: lock.locked, child: IgnorePointer(ignoring: lock.locked, child: child)),
+          ),
           if (lock.locked) LockScreen(lock: lock) else if (lock.shielded) const ShieldCover(),
         ],
       ),
@@ -53,7 +61,7 @@ class _LockScreenState extends State<LockScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.lock.unlock();
+      if (mounted) unawaited(widget.lock.unlock());
     });
   }
 

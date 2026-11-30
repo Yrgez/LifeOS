@@ -43,7 +43,7 @@ void main() {
       final a = Account(id: 'a', name: 'Брокер', history: [BalanceSnapshot(DateTime(2026, 1, 1), 100)]).toJson();
       expect(Account.tryFromJson(a)!.latest.amount, 100);
       expect(Account.tryFromJson({...a, 'hist': [{'t': 1, 'a': 1.5}]}), isNull);
-      expect(Account.tryFromJson({...a, 'hist': []}), isNull);
+      expect(Account.tryFromJson({...a, 'hist': <Object?>[]}), isNull);
 
       final db = await SqliteAppRepository.openDb(databaseFactoryFfi, inMemoryDatabasePath);
       addTearDown(db.close);
@@ -58,7 +58,7 @@ void main() {
       expect(jsonEncode(c2.accounts.map((a) => a.toJson()).toList()), jsonEncode(c.accounts.map((a) => a.toJson()).toList()));
       expect(c2.accounts.single.history, hasLength(2));
       final j = jsonDecode(c.exportBackup()) as Map<String, dynamic>;
-      expect(() => AppData.fromJson({...j, 'accounts': [{'id': 'x', 'name': 'y', 'hist': []}]}, strict: true), throwsFormatException);
+      expect(() => AppData.fromJson({...j, 'accounts': [{'id': 'x', 'name': 'y', 'hist': <Object?>[]}]}, strict: true), throwsFormatException);
     });
   });
 

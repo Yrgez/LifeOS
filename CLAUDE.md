@@ -29,6 +29,8 @@
 ## Правила кода
 - UI не меняет данные напрямую — только через методы `AppController` (`lib/state/app_controller.dart`).
   Доменные операции — расширения в `lib/state/ops/*.dart` (`part of` контроллера); новую область — туда же, не в класс.
+  Какой файл какие данные меняет (с учётом вызовов операций других областей) — карта в `test/boundaries_test.dart`:
+  запись в чужую область — только осознанная, внесённая в карту с причиной; иначе — операцией своей области.
 - Любое изменение данных — только внутри `_commit(...)`: он пересчитывает производное (`_syncDerived`) и сбрасывает
   кэш `_memo`. Изменение в обход `_commit` оставит на экранах устаревшие данные. Тяжёлое производное (по всему журналу),
   которое экраны читают при перерисовке, — геттером контроллера через `_memo`, а не расчётом в виджете.
@@ -44,10 +46,16 @@
   на Galaxy S10), поэтому Flutter в CI закреплён (3.50.1); обновлять — по `docs/RELEASE.md`.
 - Material-виджеты — `package:material_ui/material_ui.dart`, не устаревший `package:flutter/material.dart`.
 - Плагины — только за интерфейсами (`AppRepository`, `HealthDataSource`, `FileSource`, `BackupStorage`, `ReminderScheduler`, файлы `*_authenticator`, `secure_key_store`, `sqlcipher_opener`).
+  Адаптер принимает объект плагина в конструкторе (по умолчанию — настоящий) и проверяется на подделке
+  (`test/platform_adapters_test.dart`; каналы своих плагинов — с именами методов и аргументов из Java).
 - Смена формата JSON → поднять `kSchemaVersion` (`lib/data/app_data.dart`) и перевести старое в `AppData.fromJson`
   (база перепишется целиком при загрузке). Смена таблиц → поднять `kDbVersion` и добавить шаг
   в `onUpgradeSchema` (`lib/data/sqlite_app_repository.dart`). Новую таблицу добавить в `SqliteAppRepository.tables`
   (иначе миграция шифрования откажет). Упразднённую коллекцию `docs` — в `_retiredCollections`.
+- Журналы упорядочены полностью: время до миллисекунды (как в базе: `ORDER BY ts, id`), затем id — `compareEvents` /
+  `compareSets` / `compareTxs` / `compareWeights`. Новая запись — `insertSorted` (не `add` + `sort` всего журнала), id —
+  `_newId(префикс)` (время, номер в запуске, случайный хвост): порядок записей с одним временем = порядок создания, и он
+  же после перезапуска. Объём на пределе проверяет `test/scale_test.dart`.
 - Любая мутация журнала (подходы, операции, события, дневные снимки) обязана попасть в `_pending` (`ChangeSet`),
   иначе упадёт `storage_sync_test`. Снимок текущего дня обновляет `_touchToday` (из `_syncDerived`), прошлые дни — только источник данных.
 - Импорт копии (`strict: true`) отвергает любую битую запись. Обычная загрузка терпима, но ничего не «чинит» молча.
@@ -83,6 +91,9 @@
 flutter pub get && flutter analyze --no-fatal-infos && flutter test
 ```
 Тесты SQLite используют `sqflite_common_ffi` и системную `libsqlite3`. CI: `.github/workflows/ci.yml`.
+Анализатор строгий (`strict-casts`, `strict-inference`, `strict-raw-types` и правила в `analysis_options.yaml`) — без замечаний.
+На настоящем Android (SQLCipher, Keystore, нативные каналы, запуск `main()`) — `flutter test integration_test` на устройстве
+или эмуляторе; в CI это задание «Тесты на Android (эмулятор)». Сценарии экранов — `test/ui_flows_test.dart`.
 В облачной сессии Flutter заранее не установлен — поставить ту же версию, что в CI, до любой проверки:
 ```
 git clone -q --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git /opt/flutter

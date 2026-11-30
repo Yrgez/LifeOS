@@ -51,11 +51,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      c.onResume();
+      unawaited(c.onResume());
       unawaited(widget.security.backup?.maybeRun());
       unawaited(widget.security.reminders?.resync());
     } else if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive || state == AppLifecycleState.detached) {
-      c.flush();
+      unawaited(c.flush());
       // уход из приложения: расписание по свежим данным (день отмечен — вечером не спросим)
       if (state == AppLifecycleState.paused) unawaited(widget.security.reminders?.resync());
     }

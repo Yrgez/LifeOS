@@ -198,9 +198,27 @@
   "backingUp": "Backing up…",
   "backupBadHeader": "The backup header is damaged",
   "backupCaps": "BACKUP",
+  "backupDestination": "Where to",
   "backupEncrypted": "The backup is encrypted",
   "backupExport": "Export backup",
+  "backupExportHint": "To a file or the clipboard, with or without a password",
   "backupFailed": "Automatic backup failed",
+  "backupFileSaved": "Backup “{p0}” saved",
+  "@backupFileSaved": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
+  "backupFileSavedEncrypted": "Encrypted backup “{p0}” saved. Do not forget the password — it cannot be recovered",
+  "@backupFileSavedEncrypted": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
   "backupFolder": "Backup folder",
   "backupImport": "Import backup",
   "backupNoFolderAccess": "no access to the folder “{p0}” — choose it again",
@@ -227,6 +245,10 @@
   "backupPassword": "Backup password",
   "backupPasswordShort": "Backup password",
   "backupReadFailed": "Could not read the backup — the data was not changed",
+  "backupSaveFailed": "Could not save the backup file",
+  "backupToClipboard": "To the clipboard",
+  "backupToFile": "To a file (recommended)",
+  "backupTooBigForClipboard": "The backup does not fit in the clipboard — save it to a file",
   "backupWriteFailed": "backup not written: {p0}",
   "@backupWriteFailed": {
     "placeholders": {
@@ -628,8 +650,6 @@
   },
   "copyFromClipboard": "Restore from clipboard",
   "copyFromClipboardHint": "Plain or encrypted; replaces all data",
-  "copyToClipboard": "Copy to clipboard",
-  "copyToClipboardHint": "One-off: with or without password encryption",
   "correctNewVersion": "Correct (new version)",
   "countInNetWorth": "Count in net worth",
   "countedEventsCaps": "COUNTED: {p0} EVENTS",

@@ -30,7 +30,7 @@ class ExperimentsScreen extends StatelessWidget {
         backgroundColor: AppColors.accent,
         foregroundColor: Colors.black,
         tooltip: tr.experimentNew,
-        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => NewExperimentScreen(controller: c))),
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NewExperimentScreen(controller: c))),
         child: const Icon(Icons.add),
       ),
       body: ListenableBuilder(
@@ -62,7 +62,7 @@ class ExperimentsScreen extends StatelessWidget {
                       title: Text(x.title),
                       subtitle: Text('${ExperimentMetric.labels[x.metric]} · ${experimentStage(x, c.now)}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                       trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ExperimentScreen(controller: c, id: x.id))),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ExperimentScreen(controller: c, id: x.id))),
                     ),
                   ),
                 ),

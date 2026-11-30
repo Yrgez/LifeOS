@@ -88,7 +88,7 @@ void main() {
     final db = await fakeOpen(path, password: password);
     try {
       return {
-        for (final t in SqliteAppRepository.tables) t: (await db.rawQuery('SELECT * FROM $t ORDER BY rowid')).map((r) => Map<String, Object?>.of(r)).toList(),
+        for (final t in SqliteAppRepository.tables) t: (await db.rawQuery('SELECT * FROM $t ORDER BY rowid')).map(Map<String, Object?>.of).toList(),
       };
     } finally {
       await db.close();

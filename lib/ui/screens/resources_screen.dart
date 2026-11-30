@@ -67,7 +67,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton(
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventsScreen(controller: c))),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EventsScreen(controller: c))),
                   child: Text(tr.goToEvents),
                 ),
               ),
@@ -189,7 +189,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
         for (final s in b.byProcess)
           InkWell(
             onTap: titles.containsKey(s.processId)
-                ? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventsScreen(controller: c, processId: s.processId)))
+                ? () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EventsScreen(controller: c, processId: s.processId)))
                 : null,
             child: _Bar(
               label: titles[s.processId] ?? tr.processDeleted,

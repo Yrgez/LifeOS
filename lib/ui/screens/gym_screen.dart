@@ -38,7 +38,7 @@ class _GymScreenState extends State<GymScreen> {
   Future<void> _logWorkoutForMuscle(MuscleGroup muscle) => showLogSetDialog(context, c, muscleId: muscle.id);
 
   void _openJournal() {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => JournalScreen(controller: c)));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => JournalScreen(controller: c)));
   }
 
   /// Карточка-вход в журнал на вкладке «Тело»: сводка объёма за 7 дней.

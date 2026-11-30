@@ -7,9 +7,15 @@ import 'package:catenna/security/backup_cipher.dart';
 import 'package:catenna/state/app_controller.dart';
 
 void main() {
-  // небольшое число итераций — тесты быстрые; в приложении по умолчанию 150 000
+  // небольшое число итераций — тесты быстрые; в приложении по умолчанию 600 000
   const cipher = BackupCipher(iterations: 1000);
   const pass = 'правильный пароль 123';
+
+  test('по умолчанию — не меньше рекомендации OWASP 2023; копии с прежними 150 000 итерациями читаются', () async {
+    expect(BackupCipher.defaultIterations, greaterThanOrEqualTo(600000));
+    final old = await const BackupCipher(iterations: 150000).encrypt('старая копия', pass);
+    expect(await const BackupCipher().decrypt(old, pass), 'старая копия');
+  });
 
   group('шифрование и расшифровка', () {
     test('круг: расшифровка возвращает исходный текст', () async {
@@ -86,6 +92,17 @@ void main() {
       await expectLater(cipher.decrypt(jsonEncode(j), pass), throwsA(isA<BackupDecryptException>()));
       await expectLater(cipher.decrypt('просто текст', pass), throwsA(isA<BackupDecryptException>()));
       await expectLater(cipher.decrypt('{"a":1}', pass), throwsA(isA<BackupDecryptException>()));
+    });
+
+    test('причина отказа точная: неверный пароль ≠ повреждённая копия ≠ не копия', () async {
+      Matcher reason(DecryptFailure r) => throwsA(isA<BackupDecryptException>().having((e) => e.reason, 'reason', r));
+      final enc = await cipher.encrypt('текст', pass);
+      await expectLater(cipher.decrypt(enc, 'другой пароль 999'), reason(DecryptFailure.wrongPassword));
+      final j = jsonDecode(enc) as Map<String, dynamic>;
+      await expectLater(cipher.decrypt(jsonEncode({...j, 'salt': '%%%'}), pass), reason(DecryptFailure.badHeader));
+      await expectLater(cipher.decrypt(jsonEncode({...j, 'nonce': base64.encode([1, 2, 3])}), pass), reason(DecryptFailure.badHeader));
+      await expectLater(cipher.decrypt(jsonEncode({...j}..remove('mac')), pass), reason(DecryptFailure.badHeader));
+      await expectLater(cipher.decrypt('просто текст', pass), reason(DecryptFailure.notBackup));
     });
 
     test('слишком короткий пароль отклоняется при шифровании', () {

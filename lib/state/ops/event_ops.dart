@@ -134,7 +134,7 @@ extension EventOps on AppController {
     // событие — факт: будущее планируется целями, а не событиями (небольшой допуск на расхождение часов)
     if (when.isAfter(now.add(const Duration(minutes: 5)))) return _rejectNull(op, 'at is in the future');
     final e = LifeEvent(
-      id: 'ev_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
+      id: _newId('ev_'),
       at: when,
       recordedAt: now,
       dimensions: dimensions.where(LifeDimension.isValid),
@@ -152,9 +152,7 @@ extension EventOps on AppController {
       return _rejectNull(op, '!e.isValid (titleLength=${e.title.length} noteLength=${e.note.length} dimensions=${e.dimensions.length} kind=$kind source=$source)');
     }
     _commit(() {
-      _d.events
-        ..add(e)
-        ..sort(compareEvents);
+      insertSorted(_d.events, e, compareEvents);
       _pending.upsertEvent(e);
     });
     return e.id;

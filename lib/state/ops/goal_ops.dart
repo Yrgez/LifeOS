@@ -111,7 +111,7 @@ extension GoalOps on AppController {
   bool setGoalPlan(String goalId, GoalPlan? plan) {
     final g = _goal(goalId);
     if (g == null) return _reject('setGoalPlan', 'g == null');
-    if ((plan != null && !plan.isValid)) return _reject('setGoalPlan', '(plan != null && !plan.isValid)');
+    if (plan != null && !plan.isValid) return _reject('setGoalPlan', 'plan != null && !plan.isValid');
     final next = plan == null || plan.isEmpty ? null : plan;
     _commit(() {
       if (_planText(g.plan) != _planText(next)) _logGoal(g, tr.logGoalPlan(_planText(g.plan), _planText(next)));
@@ -203,4 +203,67 @@ extension GoalOps on AppController {
         for (final e in events.reversed)
           if (e.kind == LifeEventKind.milestone && !e.isVoided) e,
       ]));
+
+  /// Чекпоинты, привязанные к метрикам, выполняются по лучшему значению в журналах (см. [GoalOps.metricValue]):
+  /// колебания капитала или дохода не «отменяют» достигнутое. Когда цель выполнена, в журнал событий пишется веха;
+  /// если цель снова не выполнена (изменились чекпоинты или исправлены данные), веха отменяется — пометкой, не удалением.
+  /// Закрытые цели не пересчитываются.
+  void _syncGoals() {
+    for (final g in _d.goals) {
+      if (g.isClosed) continue;
+      for (final cp in g.checkpoints) {
+        final link = cp.link;
+        if (link == null) continue;
+        final v = metricValue(link);
+        final done = v != null && v >= link.target;
+        if (done == cp.isCompleted) continue;
+        cp.isCompleted = done;
+        cp.at = done ? _clock() : null;
+        AppLog.i('data', done ? 'checkpoint reached by data' : 'checkpoint no longer reached', {'goal': g.id, 'checkpoint': g.checkpoints.indexOf(cp), 'metric': link.kind});
+      }
+      if (g.isComplete && !g.celebrated) {
+        g.celebrated = true;
+        AppLog.i('data', 'goal achieved', {'goal': g.id});
+        _addAutoMilestone(g);
+        _logGoal(g, tr.logGoalAchieved);
+      } else if (!g.isComplete && g.celebrated) {
+        g.celebrated = false;
+        AppLog.w('data', 'goal no longer achieved: milestone voided', {'goal': g.id});
+        _voidAutoMilestone(g);
+        _logGoal(g, tr.logGoalUndone);
+      }
+    }
+  }
+
+  /// Веха «Достигнута цель» — событие журнала (источник — приложение), связанное с целью. Без _commit:
+  /// вызывается из [_syncDerived], которое уже внутри изменения.
+  void _addAutoMilestone(GlobalGoal g) {
+    if (_d.events.length >= _maxEvents) return AppLog.w('data', 'event log is full — goal milestone not recorded', {'goal': g.id});
+    final now = _clock();
+    final dims = goalFact(g.id, currentEvents(_d.events), _d.processes).dimensions;
+    final title = tr.milestoneGoalAchieved(g.title);
+    final e = LifeEvent(
+      id: _newId('ev_'),
+      at: now,
+      recordedAt: now,
+      dimensions: dims.isNotEmpty ? dims : [LifeDimension.fromCategory(g.category)],
+      kind: LifeEventKind.milestone,
+      title: title.length > LifeEvent.maxTitle ? '${title.substring(0, LifeEvent.maxTitle - 1)}…' : title,
+      goalIds: [g.id],
+      source: EventSource.auto,
+    );
+    if (!e.isValid) return AppLog.w('data', 'goal milestone invalid — not recorded', {'goal': g.id});
+    insertSorted(_d.events, e, compareEvents);
+    _pending.upsertEvent(e);
+  }
+
+  void _voidAutoMilestone(GlobalGoal g) {
+    for (final e in currentEvents(_d.events)) {
+      if (e.kind != LifeEventKind.milestone || e.source != EventSource.auto || e.isVoided || !e.goalIds.contains(g.id)) continue;
+      final i = _d.events.indexWhere((x) => x.id == e.id);
+      final voided = e.copyWith(voidedAt: _clock());
+      _d.events[i] = voided;
+      _pending.upsertEvent(voided);
+    }
+  }
 }

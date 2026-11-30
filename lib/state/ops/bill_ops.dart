@@ -23,7 +23,7 @@ extension BillOps on AppController {
     if (_d.bills.length >= maxBills) return _rejectNull('addBill', '_d.bills.length >= maxBills');
     final now = _clock();
     final b = Bill(
-      id: 'bill_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
+      id: _newId('bill_'),
       title: title.trim(),
       amount: amount,
       categoryId: categoryId,
@@ -85,7 +85,7 @@ extension BillOps on AppController {
       String? txId;
       if (createTransaction && sum != null) {
         final tx = MoneyTx(
-          id: 'tx_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
+          id: _newId('tx_'),
           at: when,
           isIncome: false,
           amount: sum,

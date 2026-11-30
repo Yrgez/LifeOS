@@ -65,7 +65,7 @@ class FakeHealthSource implements HealthDataSource {
   @override
   Future<List<HealthDay>> readDays(DateTime from, DateTime to) async {
     readCalls++;
-    if (readError != null) throw readError!;
+    if (readError != null) Error.throwWithStackTrace(readError!, StackTrace.current);
     final out = <HealthDay>[];
     for (var d = DateTime(from.year, from.month, from.day); !d.isAfter(to); d = DateTime(d.year, d.month, d.day + 1)) {
       out.add(data[d] ?? HealthDay(d));

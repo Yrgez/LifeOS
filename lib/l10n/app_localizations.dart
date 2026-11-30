@@ -482,6 +482,12 @@ abstract class AppLocalizations {
   /// **'BACKUP'**
   String get backupCaps;
 
+  /// No description provided for @backupDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to'**
+  String get backupDestination;
+
   /// No description provided for @backupEncrypted.
   ///
   /// In en, this message translates to:
@@ -494,11 +500,29 @@ abstract class AppLocalizations {
   /// **'Export backup'**
   String get backupExport;
 
+  /// No description provided for @backupExportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To a file or the clipboard, with or without a password'**
+  String get backupExportHint;
+
   /// No description provided for @backupFailed.
   ///
   /// In en, this message translates to:
   /// **'Automatic backup failed'**
   String get backupFailed;
+
+  /// No description provided for @backupFileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup “{p0}” saved'**
+  String backupFileSaved(Object? p0);
+
+  /// No description provided for @backupFileSavedEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted backup “{p0}” saved. Do not forget the password — it cannot be recovered'**
+  String backupFileSavedEncrypted(Object? p0);
 
   /// No description provided for @backupFolder.
   ///
@@ -571,6 +595,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not read the backup — the data was not changed'**
   String get backupReadFailed;
+
+  /// No description provided for @backupSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the backup file'**
+  String get backupSaveFailed;
+
+  /// No description provided for @backupToClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'To the clipboard'**
+  String get backupToClipboard;
+
+  /// No description provided for @backupToFile.
+  ///
+  /// In en, this message translates to:
+  /// **'To a file (recommended)'**
+  String get backupToFile;
+
+  /// No description provided for @backupTooBigForClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup does not fit in the clipboard — save it to a file'**
+  String get backupTooBigForClipboard;
 
   /// No description provided for @backupWriteFailed.
   ///
@@ -1424,18 +1472,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Plain or encrypted; replaces all data'**
   String get copyFromClipboardHint;
-
-  /// No description provided for @copyToClipboard.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy to clipboard'**
-  String get copyToClipboard;
-
-  /// No description provided for @copyToClipboardHint.
-  ///
-  /// In en, this message translates to:
-  /// **'One-off: with or without password encryption'**
-  String get copyToClipboardHint;
 
   /// No description provided for @correctNewVersion.
   ///

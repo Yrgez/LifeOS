@@ -60,7 +60,7 @@
         </activity-alias>
         <!-- Движок отрисовки Skia вместо Impeller: на Galaxy S10 (Exynos, Mali-G76) Impeller при первом показе
              экрана рисует в тексте чужие буквы и штрихи (проверено на телефоне: со Skia сбоя нет). Flutter закреплён
-             в CI на 3.50.0 — в новых версиях этот переключатель могут убрать (docs/RELEASE.md). -->
+             в CI на 3.50.1 — в новых версиях этот переключатель могут убрать (docs/RELEASE.md). -->
         <meta-data
             android:name="io.flutter.embedding.android.EnableImpeller"
             android:value="false" />

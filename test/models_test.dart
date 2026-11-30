@@ -42,7 +42,7 @@ void main() {
     });
 
     test('пустая история 1RM остаётся пустой (чистый старт), круг JSON её не меняет', () {
-      final m = MuscleGroup.fromJson({'id': 'x', 'name': 'X', 'maxWeight': 0, 'history1RM': []});
+      final m = MuscleGroup.fromJson({'id': 'x', 'name': 'X', 'maxWeight': 0, 'history1RM': <Object?>[]});
       expect(m.history1RM, isEmpty);
       expect(MuscleGroup.fromJson(m.toJson()).history1RM, isEmpty);
     });

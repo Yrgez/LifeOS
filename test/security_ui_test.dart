@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:catenna/ui/widgets/lock_layer.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/app.dart';
 import 'package:catenna/data/app_repository.dart';
@@ -123,6 +124,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Catenna заблокирован'), findsNothing);
       expect(hubVisible(), findsOneWidget);
+      await shutdown(tester, e);
+    });
+
+    testWidgets('под экраном блокировки содержимое недоступно и TalkBack, и клавиатуре', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final e = await boot(tester, lockEnabled: true, firstAuth: AuthOutcome.cancelled);
+      expect(find.text('Catenna заблокирован'), findsOneWidget);
+      // дерево специальных возможностей: из приложения под блокировкой — ничего (вкладки, тексты, кнопки)
+      expect(find.bySemanticsLabel(RegExp('Сегодня|Тело|Разум|Хроника')), findsNothing);
+      // фокус клавиатуры не уходит под блокировку
+      for (var i = 0; i < 30; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final focused = FocusManager.instance.primaryFocus?.context;
+        if (focused != null) expect(find.ancestor(of: find.byWidget(focused.widget), matching: find.byType(LockScreen)), findsWidgets);
+      }
+      semantics.dispose();
       await shutdown(tester, e);
     });
 
@@ -326,11 +344,16 @@ void main() {
         if (call.method == 'Clipboard.setData') clipboard = (call.arguments as Map)['text'] as String?;
         return null;
       });
+      // нативного «конфиденциального» буфера нет (как до Android 13 или вне Android) — обычный буфер
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('catenna/clipboard'), (_) async => null);
     });
-    tearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('catenna/clipboard'), null);
+    });
 
     Future<void> exportEncrypted(WidgetTester tester, String password) async {
-      await tester.tap(find.text('Копия в буфер обмена'));
+      await tester.tap(find.text('Экспорт резервной копии'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(0), password);
       await tester.enterText(find.byType(TextField).at(1), password);
@@ -354,7 +377,7 @@ void main() {
     testWidgets('пароли не совпадают или слишком короткие — экспорт не выполняется', (tester) async {
       final e = await boot(tester);
       await openSettings(tester);
-      await tester.tap(find.text('Копия в буфер обмена'));
+      await tester.tap(find.text('Экспорт резервной копии'));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField).at(0), 'длинный пароль 1');
@@ -375,7 +398,7 @@ void main() {
     testWidgets('экспорт без шифрования доступен, но явно помечен', (tester) async {
       final e = await boot(tester);
       await openSettings(tester);
-      await tester.tap(find.text('Копия в буфер обмена'));
+      await tester.tap(find.text('Экспорт резервной копии'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(DropdownButton<String>));
       await tester.pumpAndSettle();

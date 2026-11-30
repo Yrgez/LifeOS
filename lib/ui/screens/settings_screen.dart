@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/app_log.dart';
 import '../../core/app_version.dart';
@@ -18,6 +17,7 @@ import '../../security/backup_cipher.dart';
 import '../../security/biometric_authenticator.dart';
 import '../../security/security_service.dart';
 import '../../security/security_settings.dart';
+import '../../security/sensitive_clipboard.dart';
 import '../../state/app_controller.dart';
 import '../../state/reminders.dart';
 import '../widgets/adaptive_pair.dart';
@@ -85,7 +85,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// Буфер обмена Android не принимает больше ~1 МБ за раз — он только запасной путь, где нет сохранения файлом.
-  static const _clipboardLimit = 200000;
 
   /// Открытый экспорт: системный диалог «Сохранить как» — человек сам выбирает место (телефон, облако) и имя.
   Future<void> _export(String what, String text, String fileName) async {
@@ -105,12 +104,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         AppLog.e('ui', 'file export failed', e, st, {'file': name});
         message = tr.fileSaveFailed(name);
       }
-    } else if (text.length > _clipboardLimit) {
+    } else if (text.length > kClipboardLimit) {
       AppLog.w('ui', 'export does not fit the clipboard and saving files is unavailable', {'file': name, 'chars': text.length});
       message = tr.tooBigForClipboard(what);
     } else {
       try {
-        await Clipboard.setData(ClipboardData(text: text));
+        await copySensitive(text);
         message = tr.copiedToClipboard(what);
       } catch (e, st) {
         AppLog.e('ui', 'copying an export to the clipboard failed', e, st, {'file': name});
@@ -573,8 +572,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _section(tr.backupCaps, _backupTiles(security.backup)),
         _section(tr.dataCaps, [
           _tile(Icons.file_download_outlined, tr.importBankStatement, tr.importBankStatementHint,
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatementImportScreen(controller: c)))),
-          _tile(Icons.upload_file, tr.copyToClipboard, tr.copyToClipboardHint, onTap: () => exportBackup(context, c, cipher: security.backupCipher)),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StatementImportScreen(controller: c)))),
+          _tile(Icons.upload_file, tr.backupExport, tr.backupExportHint,
+              onTap: () => exportBackup(context, c, cipher: security.backupCipher, storage: security.backup?.storage)),
           _tile(Icons.download, tr.copyFromClipboard, tr.copyFromClipboardHint, onTap: () => importBackupDialog(context, c, cipher: security.backupCipher)),
           _tile(Icons.auto_awesome, tr.loadSampleData, tr.loadSampleDataHint, onTap: _loadDemo),
           _tile(Icons.delete_forever, tr.resetAllData, tr.startFromScratch, danger: true, onTap: _reset),

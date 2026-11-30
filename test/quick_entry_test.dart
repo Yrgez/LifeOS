@@ -87,7 +87,7 @@ void main() {
     expect(e.cost.money, 15000);
     expect(e.refs.single.id, t.id);
     expect(c.eventFromTransaction(t.id), id);
-    expect(jsonDecode(c.exportBackup())['schemaVersion'], kSchemaVersion);
+    expect((jsonDecode(c.exportBackup()) as Map<String, dynamic>)['schemaVersion'], kSchemaVersion);
   });
 
   testWidgets('«Тело»: плитка тренировки записывает событие', (tester) async {

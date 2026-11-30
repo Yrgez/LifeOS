@@ -238,13 +238,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupCaps => 'BACKUP';
 
   @override
+  String get backupDestination => 'Where to';
+
+  @override
   String get backupEncrypted => 'The backup is encrypted';
 
   @override
   String get backupExport => 'Export backup';
 
   @override
+  String get backupExportHint =>
+      'To a file or the clipboard, with or without a password';
+
+  @override
   String get backupFailed => 'Automatic backup failed';
+
+  @override
+  String backupFileSaved(Object? p0) {
+    return 'Backup “$p0” saved';
+  }
+
+  @override
+  String backupFileSavedEncrypted(Object? p0) {
+    return 'Encrypted backup “$p0” saved. Do not forget the password — it cannot be recovered';
+  }
 
   @override
   String get backupFolder => 'Backup folder';
@@ -288,6 +305,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupReadFailed =>
       'Could not read the backup — the data was not changed';
+
+  @override
+  String get backupSaveFailed => 'Could not save the backup file';
+
+  @override
+  String get backupToClipboard => 'To the clipboard';
+
+  @override
+  String get backupToFile => 'To a file (recommended)';
+
+  @override
+  String get backupTooBigForClipboard =>
+      'The backup does not fit in the clipboard — save it to a file';
 
   @override
   String backupWriteFailed(Object? p0) {
@@ -786,13 +816,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get copyFromClipboardHint => 'Plain or encrypted; replaces all data';
-
-  @override
-  String get copyToClipboard => 'Copy to clipboard';
-
-  @override
-  String get copyToClipboardHint =>
-      'One-off: with or without password encryption';
 
   @override
   String get correctNewVersion => 'Correct (new version)';
