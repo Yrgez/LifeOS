@@ -112,11 +112,17 @@ class BackupCipher {
     if (iter is! int || iter < 1000 || iter > _maxAcceptedIterations) {
       throw const BackupDecryptException(DecryptFailure.badHeader);
     }
+    final List<int> salt, nonce, ct, mac;
     try {
-      final salt = base64.decode(j['salt'] as String);
-      final nonce = base64.decode(j['nonce'] as String);
-      final ct = base64.decode(j['ct'] as String);
-      final mac = base64.decode(j['mac'] as String);
+      salt = base64.decode(j['salt'] as String);
+      nonce = base64.decode(j['nonce'] as String);
+      ct = base64.decode(j['ct'] as String);
+      mac = base64.decode(j['mac'] as String);
+      if (salt.length < 16 || nonce.length != 12 || mac.length != 16) throw const FormatException('bad parameters');
+    } catch (_) {
+      throw const BackupDecryptException(DecryptFailure.badHeader); // повреждённая копия — не «неверный пароль»
+    }
+    try {
       final key = await _derive(passphrase, salt, iter);
       final clear = await AesGcm.with256bits().decrypt(SecretBox(ct, nonce: nonce, mac: Mac(mac)), secretKey: key, aad: _aad(iter));
       return utf8.decode(clear);

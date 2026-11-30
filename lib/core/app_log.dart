@@ -38,8 +38,9 @@ class AppLog {
   static int _warnings = 0;
   static int _errors = 0;
 
-  /// Дублировать записи в консоль (debugPrint). В тестах выключено: иначе отчёт тонет в записях.
-  static bool echo = true;
+  /// Дублировать записи в консоль (debugPrint). В release-сборке выключено (консоль — это logcat устройства:
+  /// журнал и так в файле), в тестах — тоже, иначе отчёт тонет в записях.
+  static bool echo = !kReleaseMode;
 
   /// Последние записи этого запуска (и прошлых — после [attachFile]), новые в конце.
   static List<String> get recent => List.unmodifiable(_buffer);

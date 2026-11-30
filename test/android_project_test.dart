@@ -35,11 +35,14 @@ void main() {
     expect('<exclude domain="database"'.allMatches(rules).length, 2); // и облако, и перенос на новый телефон
   });
 
-  test('MainActivity: FlutterFragmentActivity и канал защиты экрана', () {
+  test('MainActivity: FlutterFragmentActivity, каналы защиты экрана и конфиденциального буфера', () {
     final a = read('android/app/src/main/kotlin/io/github/yrgez/catenna/MainActivity.kt');
     expect(a, contains('FlutterFragmentActivity()'));
     expect(a, contains('"catenna/screen_security"')); // как в lib/security/screen_security.dart
     expect(read('lib/security/screen_security.dart'), contains("'catenna/screen_security'"));
+    expect(a, contains('"catenna/clipboard"')); // как в lib/security/sensitive_clipboard.dart
+    expect(a, contains('EXTRA_IS_SENSITIVE'));
+    expect(read('lib/security/sensitive_clipboard.dart'), contains("'catenna/clipboard'"));
     expect(read('android/app/src/main/res/values/styles.xml'), contains('Theme.AppCompat'));
   });
 

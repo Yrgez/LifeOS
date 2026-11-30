@@ -36,8 +36,8 @@ extension HealthOps on AppController {
     _commit(() => _d.healthEnabled = false);
   }
 
-  /// Читает последние 7 дней из источника и обновляет шаги/калории (сегодня и историю).
-  /// Белок источником не читается — он остаётся ручным вводом.
+  /// Читает последние 7 дней из источника: шаги и калории (сегодня и прошлые дни), сон, вес; белок — только за сегодня
+  /// и только если источник дал больше нуля (иначе остаётся ручной ввод).
   Future<HealthSyncStatus> syncHealth() async {
     final h = _health;
     if (h == null || !h.isSupported) return HealthSyncStatus.unsupported;

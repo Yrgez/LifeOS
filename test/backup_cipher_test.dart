@@ -94,6 +94,17 @@ void main() {
       await expectLater(cipher.decrypt('{"a":1}', pass), throwsA(isA<BackupDecryptException>()));
     });
 
+    test('причина отказа точная: неверный пароль ≠ повреждённая копия ≠ не копия', () async {
+      Matcher reason(DecryptFailure r) => throwsA(isA<BackupDecryptException>().having((e) => e.reason, 'reason', r));
+      final enc = await cipher.encrypt('текст', pass);
+      await expectLater(cipher.decrypt(enc, 'другой пароль 999'), reason(DecryptFailure.wrongPassword));
+      final j = jsonDecode(enc) as Map<String, dynamic>;
+      await expectLater(cipher.decrypt(jsonEncode({...j, 'salt': '%%%'}), pass), reason(DecryptFailure.badHeader));
+      await expectLater(cipher.decrypt(jsonEncode({...j, 'nonce': base64.encode([1, 2, 3])}), pass), reason(DecryptFailure.badHeader));
+      await expectLater(cipher.decrypt(jsonEncode({...j}..remove('mac')), pass), reason(DecryptFailure.badHeader));
+      await expectLater(cipher.decrypt('просто текст', pass), reason(DecryptFailure.notBackup));
+    });
+
     test('слишком короткий пароль отклоняется при шифровании', () {
       expect(() => cipher.encrypt('x', '1234567'), throwsArgumentError);
     });

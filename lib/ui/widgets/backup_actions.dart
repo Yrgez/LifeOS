@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/app_log.dart';
+import '../../core/backup_schedule.dart';
+import '../../data/backup_storage.dart';
+import '../../security/sensitive_clipboard.dart';
 import '../../core/theme.dart';
 import '../../security/backup_cipher.dart';
 import '../../state/app_controller.dart';
@@ -17,14 +21,22 @@ import '../../l10n/l10n.dart';
 /// Предел файла копии: десятилетия журналов — единицы мегабайт; больше — точно не наша копия.
 const maxBackupFileBytes = 100 * 1024 * 1024;
 
-/// Резервная копия: экспорт в буфер обмена (по желанию — с шифрованием паролем) и импорт.
-/// Зашифрованная копия — JSON-контейнер AES-256-GCM; без пароля её не прочитать, а пароль не восстановить.
-Future<void> exportBackup(BuildContext context, AppController c, {BackupCipher cipher = const BackupCipher(useIsolate: true)}) async {
+/// Резервная копия: экспорт файлом через системное «Сохранить как» (по умолчанию, где оно есть) или в буфер обмена,
+/// по желанию — с шифрованием паролем. Зашифрованная копия — JSON-контейнер AES-256-GCM; без пароля её не прочитать,
+/// а пароль не восстановить. Файл не проходит через буфер обмена: его не сохранит история клавиатуры.
+Future<void> exportBackup(
+  BuildContext context,
+  AppController c, {
+  BackupCipher cipher = const BackupCipher(useIsolate: true),
+  BackupStorage? storage,
+}) async {
+  final canSave = storage != null && storage is! UnsupportedBackupStorage;
   final r = await showFormDialog(
     context,
     title: tr.backupExport,
     actionLabel: tr.exportAction,
     fields: [
+      if (canSave) FieldSpec('dest', tr.backupDestination, initial: 'file', options: {'file': tr.backupToFile, 'clip': tr.backupToClipboard}),
       FieldSpec('mode', tr.format, initial: 'enc', options: {
         'enc': tr.encryptWithPassword,
         'plain': tr.noEncryptionReadable,
@@ -48,7 +60,29 @@ Future<void> exportBackup(BuildContext context, AppController c, {BackupCipher c
     }
     if (!context.mounted) return;
   }
-  await Clipboard.setData(ClipboardData(text: text)); // сбой буфера уходит в общий перехват ошибок (main)
+  if (canSave && r['dest'] != 'clip') {
+    final name = backupFileName(c.now);
+    String message;
+    try {
+      if (!await storage.saveAs(name, utf8.encode(text), 'application/octet-stream')) {
+        AppLog.i('backup', 'backup file save cancelled');
+        return;
+      }
+      AppLog.i('backup', 'backup saved to a file', {'encrypted': encrypted, 'chars': text.length});
+      message = encrypted ? tr.backupFileSavedEncrypted(name) : tr.backupFileSaved(name);
+    } catch (e, st) {
+      AppLog.e('backup', 'saving the backup file failed', e, st);
+      message = tr.backupSaveFailed;
+    }
+    if (context.mounted) showToast(context, message);
+    return;
+  }
+  if (text.length > kClipboardLimit) {
+    AppLog.w('backup', 'backup does not fit the clipboard', {'chars': text.length, 'limit': kClipboardLimit});
+    showToast(context, tr.backupTooBigForClipboard);
+    return;
+  }
+  await copySensitive(text);
   AppLog.i('backup', 'backup copied to the clipboard', {'encrypted': encrypted, 'chars': text.length});
   if (!context.mounted) return;
   showToast(context, encrypted ? tr.encryptedBackupCopied : tr.plainBackupCopied);

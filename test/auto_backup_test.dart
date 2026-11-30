@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/app.dart';
 import 'package:catenna/core/backup_schedule.dart';
@@ -288,6 +288,73 @@ void main() {
       await tester.tap(tile);
       await tester.pumpAndSettle();
       expect(find.textContaining('сохранён'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+    testWidgets('ручная копия: по умолчанию — файлом (не через буфер), в буфер — с пометкой «конфиденциально»', (tester) async {
+      tester.view.physicalSize = const Size(360, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
+      await c.load();
+      final storage = MemoryBackupStorage();
+      final backup = AutoBackup(controller: c, storage: storage, keys: MemoryKeyStore(), cipher: fastCipher, prefs: prefs, clock: () => now);
+      await backup.init();
+      final lock = AppLock(authenticator: FakeAuthenticator(available: false), settings: SecuritySettings())..start();
+      final security = SecurityService(lock: lock, backupCipher: fastCipher, backup: backup);
+      String? plainClipboard;
+      String? sensitive;
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') plainClipboard = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        return null;
+      });
+      messenger.setMockMethodCallHandler(const MethodChannel('catenna/clipboard'), (call) async {
+        sensitive = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        return true;
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+        messenger.setMockMethodCallHandler(const MethodChannel('catenna/clipboard'), null);
+      });
+      await tester.pumpWidget(CatennaApp(controller: c, security: security));
+      await tester.pumpAndSettle();
+      tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(controller: c, security: security)));
+      await tester.pumpAndSettle();
+
+      Future<void> export(String password, {bool toClipboard = false}) async {
+        final tile = find.text('Экспорт резервной копии');
+        await tester.scrollUntilVisible(tile, 300, scrollable: find.byType(Scrollable).first);
+        await tester.ensureVisible(tile);
+        await tester.pumpAndSettle();
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        if (toClipboard) {
+          await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(DropdownButton<String>)).first);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('В буфер обмена').last);
+          await tester.pumpAndSettle();
+        }
+        final fields = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
+        await tester.enterText(fields.at(0), password);
+        await tester.enterText(fields.at(1), password);
+        await tester.tap(find.text('Экспортировать'));
+        await tester.pumpAndSettle();
+      }
+
+      await export('надёжный пароль 1');
+      final name = backupFileName(now);
+      expect(BackupCipher.looksEncrypted(utf8.decode(storage.savedAs[name]!)), isTrue);
+      expect((plainClipboard, sensitive), (null, null)); // файл не проходит через буфер обмена
+      expect(find.textContaining('сохранена'), findsOneWidget);
+
+      ScaffoldMessenger.of(tester.element(find.byType(SettingsScreen))).hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+      await export('надёжный пароль 1', toClipboard: true);
+      expect(BackupCipher.looksEncrypted(sensitive!), isTrue);
+      expect(plainClipboard, isNull); // нативная часть ответила — обычный буфер не трогается
       await tester.pumpWidget(const SizedBox());
       c.dispose();
     });
