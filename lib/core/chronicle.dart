@@ -4,6 +4,7 @@ import '../models/life_event.dart';
 import '../models/life_process.dart';
 import '../models/models.dart';
 import 'utils.dart';
+import '../l10n/l10n.dart';
 
 /// Хроника (PAST): единая лента того, что было, собранная из журналов. Ничего не хранит сама —
 /// только читает события (вехи — тоже события), журналы статусов процессов и целей, дневные снимки. Чистая логика без Flutter.
@@ -67,7 +68,7 @@ List<ChronicleEntry> chronicleEntries({
   for (final p in processes) {
     for (var i = 0; i < p.statusLog.length; i++) {
       final c = p.statusLog[i];
-      final what = i == 0 ? 'Начат процесс' : 'Процесс ${_statusPhrase(c.status)}';
+      final what = i == 0 ? tr.chronProcessStarted : tr.chronProcessStatus(_statusPhrase(c.status));
       out.add(ChronicleEntry(
         kind: ChronicleKind.process,
         at: c.at,
@@ -80,7 +81,7 @@ List<ChronicleEntry> chronicleEntries({
   }
   for (final g in goals) {
     for (final h in g.history) {
-      out.add(ChronicleEntry(kind: ChronicleKind.goal, at: h.at, title: 'Цель «${g.title}»', detail: h.text, refId: g.id));
+      out.add(ChronicleEntry(kind: ChronicleKind.goal, at: h.at, title: tr.chronGoal(g.title), detail: h.text, refId: g.id));
     }
   }
   out.sort((a, b) => b.at.compareTo(a.at));
@@ -88,10 +89,10 @@ List<ChronicleEntry> chronicleEntries({
 }
 
 String _statusPhrase(String s) => switch (s) {
-      ProcessStatus.active => 'возобновлён',
-      ProcessStatus.paused => 'на паузе:',
-      ProcessStatus.completed => 'завершён:',
-      _ => 'прекращён:',
+      ProcessStatus.active => tr.phraseResumed,
+      ProcessStatus.paused => tr.phrasePaused,
+      ProcessStatus.completed => tr.phraseCompleted,
+      _ => tr.phraseStopped,
     };
 
 /// Группировка по месяцам (новые сверху). [snapshots] — по ключу дня; день без записей

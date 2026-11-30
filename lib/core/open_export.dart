@@ -10,6 +10,7 @@ import '../models/models.dart';
 import 'chronicle.dart';
 import 'finance_categories.dart';
 import 'utils.dart';
+import '../l10n/l10n.dart';
 
 /// Открытый экспорт: данные в форматах, которые читаются без Catenna — таблицы CSV (Excel, LibreOffice, Python)
 /// и хроника в Markdown (обычный текст). Это не резервная копия: восстановить из него приложение нельзя,
@@ -43,7 +44,7 @@ String _dt(DateTime d) => '${dayKey(d)} ${d.hour.toString().padLeft(2, '0')}:${d
 
 /// Все события, включая версии и отменённые, — с колонками, по которым это видно.
 String eventsCsv(List<LifeEvent> all, {Map<String, String> goalTitles = const {}, Map<String, String> processTitles = const {}}) => _csv(
-      ['id', 'когда', 'записано', 'вид', 'измерения', 'название', 'минуты', 'внимание', 'деньги', 'энергия', 'цели', 'процессы', 'источник', 'заменяет', 'отменено', 'заметка'],
+      ['id', tr.csvWhen, tr.csvRecorded, tr.csvKind, tr.csvDimensions, tr.csvTitle, tr.csvMinutes, tr.csvAttention, tr.csvMoney, tr.csvEnergy, tr.csvGoals, tr.csvProcesses, tr.csvSource, tr.csvSupersedes, tr.csvVoided, tr.csvNote],
       [
         for (final e in all)
           [
@@ -68,31 +69,31 @@ String eventsCsv(List<LifeEvent> all, {Map<String, String> goalTitles = const {}
     );
 
 String transactionsCsv(List<MoneyTx> txs) => _csv(
-      ['id', 'когда', 'тип', 'категория', 'сумма', 'в капитале', 'заметка', 'повтор', 'импорт'],
+      ['id', tr.csvWhen, tr.csvType, tr.csvCategory, tr.csvAmount, tr.csvInNetWorth, tr.csvNote, tr.csvRecurring, tr.csvImport],
       [
         for (final t in txs)
-          [t.id, _dt(t.at), t.isIncome ? 'доход' : 'расход', finCategory(t.categoryId)?.name ?? t.categoryId, t.amount, t.affectsNetWorth ? 'да' : 'нет', t.note, t.recurringId == null ? '' : 'да', t.importId],
+          [t.id, _dt(t.at), t.isIncome ? tr.csvIncome : tr.csvExpense, finCategory(t.categoryId)?.name ?? t.categoryId, t.amount, t.affectsNetWorth ? tr.csvYes : tr.csvNo, t.note, t.recurringId == null ? '' : tr.csvYes, t.importId],
       ],
     );
 
 String snapshotsCsv(Iterable<DaySnapshot> snaps) => _csv(
-      ['день', 'шаги', 'активные ккал', 'белок г', 'сон мин', 'капитал', 'узлы графа', 'источник активности'],
+      [tr.csvDay, tr.csvSteps, tr.csvActiveKcal, tr.csvProteinG, tr.csvSleepMin, tr.csvNetWorth, tr.csvGraphNodes, tr.csvActivitySource],
       [for (final s in snaps) [s.day, s.steps, s.activeCalories, s.protein, s.sleepMinutes, s.netWorth, s.graphNodes, s.activitySource]],
     );
 
 String weightsCsv(List<WeightEntry> ws) => _csv(
-      ['когда', 'вес кг', 'источник'],
-      [for (final w in ws) [_dt(w.at), w.kg, w.source == 'health' ? 'Health Connect' : 'вручную']],
+      [tr.csvWhen, tr.csvWeightKg, tr.csvSource],
+      [for (final w in ws) [_dt(w.at), w.kg, w.source == 'health' ? 'Health Connect' : tr.csvManual]],
     );
 
 String setsCsv(List<WorkoutSet> sets, Map<String, MuscleGroup> muscles) => _csv(
-      ['когда', 'группа мышц', 'вес кг', 'повторы', 'расчётный 1RM'],
+      [tr.csvWhen, tr.csvMuscleGroup, tr.csvWeightKg, tr.csvReps, tr.csvEst1rm],
       [for (final s in sets) [_dt(s.at), muscles[s.muscleId]?.name ?? s.muscleId, s.weight, s.reps, round1(oneRM(s.weight, s.reps))]],
     );
 
 /// Отметки дня — все версии: правка видна как новая строка, заменяющая прежнюю.
 String checkInsCsv(List<DayCheckIn> all) => _csv(
-      ['id', 'день', 'оценка', 'метки', 'заметка', 'записано', 'заменяет'],
+      ['id', tr.csvDay, tr.csvRating, tr.csvTags, tr.csvNote, tr.csvRecorded, tr.csvSupersedes],
       [for (final c in all) [c.id, c.day, c.rating, c.tags.join('; '), c.note, _dt(c.recordedAt), c.supersedesId]],
     );
 
@@ -108,9 +109,9 @@ String chronicleMarkdown({
 }) {
   final notes = {for (final e in currentEvents) e.id: e.note};
   final b = StringBuffer()
-    ..writeln('# Хроника${userName.isEmpty ? '' : ' — $userName'}')
+    ..writeln(tr.mdChronicleTitle(userName.isEmpty ? '' : ' — $userName'))
     ..writeln()
-    ..writeln('Выгружено из Catenna ${fmtDate(now)}. Только записанные факты; «нет данных» не означает ноль.')
+    ..writeln(tr.mdExported(fmtDate(now)))
     ..writeln();
   for (final m in groupChronicle(entries, snapshots: snapshots, checkIns: checkIns)) {
     b.writeln('## ${monthYear(m.month)}');
@@ -121,15 +122,15 @@ String chronicleMarkdown({
       final s = d.snapshot;
       if (s != null) {
         final parts = [
-          if (s.steps != null) 'шаги ${s.steps}',
-          if (s.sleepMinutes != null) 'сон ${s.sleepMinutes} мин',
-          if (s.netWorth != null) 'капитал ${s.netWorth}',
+          if (s.steps != null) tr.mdSteps(s.steps!),
+          if (s.sleepMinutes != null) tr.mdSleep(s.sleepMinutes!),
+          if (s.netWorth != null) tr.mdNetWorth(s.netWorth!),
         ];
         if (parts.isNotEmpty) b.writeln('_${parts.join(' · ')}_');
       }
       final ch = d.checkIn;
       if (ch != null) {
-        final head = [if (ch.rating != null) 'день ${ch.rating} из ${DayCheckIn.maxRating}', ...ch.tags];
+        final head = [if (ch.rating != null) tr.dayRatingOf(ch.rating!, DayCheckIn.maxRating), ...ch.tags];
         if (head.isNotEmpty) b.writeln('**${head.join(' · ')}**');
         if (ch.note.isNotEmpty) b.writeln('> ${ch.note.replaceAll('\n', '\n> ')}');
       }
@@ -148,6 +149,6 @@ String chronicleMarkdown({
     }
   }
   final open = [for (final p in processes) if (p.isOpen) p.title];
-  if (open.isNotEmpty) b.writeln('---\nИдут процессы: ${open.join(', ')}.');
+  if (open.isNotEmpty) b.writeln(tr.mdOpenProcesses(open.join(', ')));
   return b.toString();
 }

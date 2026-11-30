@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
+import '../l10n/l10n.dart';
 
 /// Категория операции. Набор фиксированный: тип операции (доход/расход) определяется категорией.
 class FinCategory {
@@ -15,22 +16,26 @@ class FinCategory {
   Color get color => AppColors.material;
 }
 
-const List<FinCategory> kFinCategories = [
+/// Встроенные категории на текущем языке (список строится один раз на язык: finCategory зовут на каждой строке операции).
+List<FinCategory> get kFinCategories => _builtin[currentLanguage] ??= _buildBuiltin();
+final _builtin = <String, List<FinCategory>>{};
+
+List<FinCategory> _buildBuiltin() => List.unmodifiable(<FinCategory>[
   // расходы
-  FinCategory('housing', 'Жильё', false, Icons.home),
-  FinCategory('food', 'Еда', false, Icons.restaurant),
-  FinCategory('transport', 'Транспорт', false, Icons.directions_car),
-  FinCategory('health', 'Здоровье', false, Icons.favorite),
-  FinCategory('fun', 'Развлечения', false, Icons.sports_esports),
-  FinCategory('shopping', 'Покупки', false, Icons.shopping_bag),
-  FinCategory('subs', 'Подписки', false, Icons.autorenew),
-  FinCategory('other_exp', 'Прочее', false, Icons.more_horiz),
+  FinCategory('housing', tr.catHousing, false, Icons.home),
+  FinCategory('food', tr.catFood, false, Icons.restaurant),
+  FinCategory('transport', tr.catTransport, false, Icons.directions_car),
+  FinCategory('health', tr.catHealth, false, Icons.favorite),
+  FinCategory('fun', tr.catFun, false, Icons.sports_esports),
+  FinCategory('shopping', tr.catShopping, false, Icons.shopping_bag),
+  FinCategory('subs', tr.catSubscriptions, false, Icons.autorenew),
+  FinCategory('other_exp', tr.catOther, false, Icons.more_horiz),
   // доходы
-  FinCategory('salary', 'Зарплата', true, Icons.work),
-  FinCategory('side', 'Подработка', true, Icons.handyman),
-  FinCategory('invest', 'Проценты и инвестиции', true, Icons.trending_up),
-  FinCategory('other_inc', 'Прочее', true, Icons.more_horiz),
-];
+  FinCategory('salary', tr.catSalary, true, Icons.work),
+  FinCategory('side', tr.catSideIncome, true, Icons.handyman),
+  FinCategory('invest', tr.catInvest, true, Icons.trending_up),
+  FinCategory('other_inc', tr.catOther, true, Icons.more_horiz),
+]);
 
 /// Значки для своих категорий: ключ хранится в данных, значок — только в интерфейсе.
 const Map<String, IconData> customCategoryIcons = {

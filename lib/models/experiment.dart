@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 // Эксперимент: человек сам меняет что-то в жизни и смотрит, что стало с выбранным показателем.
 // Чистый Dart, без Flutter.
 //
@@ -16,15 +17,15 @@ class ExperimentMetric {
   static const dayRating = 'day'; // вечерняя оценка дня 1–5
 
   static const all = [dayRating, sleep, steps, weight, protein, calories, energy, process];
-  static const labels = {
-    steps: 'Шаги за день',
-    sleep: 'Сон за ночь',
-    protein: 'Белок за день',
-    calories: 'Активные ккал за день',
-    weight: 'Вес',
-    energy: 'Энергия в событиях (1–5)',
-    process: 'События процесса',
-    dayRating: 'Оценка дня (1–5)',
+  static Map<String, String> get labels => {
+    steps: tr.metricSteps,
+    sleep: tr.metricSleep,
+    protein: tr.metricProtein,
+    calories: tr.metricKcal,
+    weight: tr.metricWeight,
+    energy: tr.metricEnergy,
+    process: tr.metricProcessEvents,
+    dayRating: tr.metricDayRating,
   };
 
   /// Показатель — значение за день (можно смотреть распределение по дням).

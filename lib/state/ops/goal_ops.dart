@@ -44,11 +44,11 @@ extension GoalOps on AppController {
   String _linkTitle(MetricLink l) {
     switch (l.kind) {
       case MetricLink.oneRM:
-        return 'Расчётный 1RM «${_d.muscles[l.muscleId]?.name ?? l.muscleId}» ≥ ${trimNum(l.target)} кг';
+        return tr.cpOneRm(_d.muscles[l.muscleId]?.name ?? l.muscleId ?? '', trimNum(l.target));
       case MetricLink.netWorth:
-        return 'Капитал ≥ ${fmtCur(l.target.round())}';
+        return tr.cpNetWorth(fmtCur(l.target.round()));
       default:
-        return 'Доход ≥ ${fmtCur(l.target.round())} / мес';
+        return tr.cpIncome(fmtCur(l.target.round()));
     }
   }
 
@@ -68,9 +68,9 @@ extension GoalOps on AppController {
       _d.goals.add(GlobalGoal(
         id: 'goal_${_clock().microsecondsSinceEpoch}',
         createdAt: _clock(),
-        history: [ChangeNote(_clock(), 'Цель поставлена')],
+        history: [ChangeNote(_clock(), tr.logGoalSet)],
         title: t,
-        category: category.trim().isEmpty ? 'Стратегия' : category.trim(),
+        category: category.trim().isEmpty ? tr.goalCategoryDefault : category.trim(),
         deadline: deadline == null ? null : dateOnly(deadline),
         checkpoints: [
           for (final c in checkpoints)
@@ -85,13 +85,13 @@ extension GoalOps on AppController {
     final g = _goal(goalId);
     final t = title.trim();
     if (g == null || t.isEmpty) return false;
-    final cat = category.trim().isEmpty ? 'Стратегия' : category.trim();
+    final cat = category.trim().isEmpty ? tr.goalCategoryDefault : category.trim();
     final dl = deadline == null ? null : dateOnly(deadline);
-    String d(DateTime? x) => x == null ? 'без срока' : fmtDate(x);
+    String d(DateTime? x) => x == null ? tr.noDeadline : fmtDate(x);
     _commit(() {
-      if (g.title != t) _logGoal(g, 'Формулировка: «${g.title}» → «$t»');
-      if (g.deadline != dl) _logGoal(g, 'Срок: ${d(g.deadline)} → ${d(dl)}');
-      if (g.category != cat) _logGoal(g, 'Категория: ${g.category} → $cat');
+      if (g.title != t) _logGoal(g, tr.logGoalWording(g.title, t));
+      if (g.deadline != dl) _logGoal(g, tr.logGoalDeadline(d(g.deadline), d(dl)));
+      if (g.category != cat) _logGoal(g, tr.logGoalCategory(g.category, cat));
       g.title = t;
       g.category = cat;
       g.deadline = dl;
@@ -103,8 +103,8 @@ extension GoalOps on AppController {
   void _logGoal(GlobalGoal g, String text) => ChangeNote.append(g.history, _clock(), text);
 
   static String _planText(GoalPlan? p) => p == null
-      ? 'не задан'
-      : [if (p.minutes != null) '${(p.minutes! / 60).round()} ч', if (p.money != null) fmtCur(p.money!)].join(', ');
+      ? tr.planNotSet
+      : [if (p.minutes != null) tr.hoursShort((p.minutes! / 60).round()), if (p.money != null) fmtCur(p.money!)].join(', ');
 
   /// План ресурсов цели (минуты, рубли); null или пустой план снимает его. Значения должны быть > 0.
   bool setGoalPlan(String goalId, GoalPlan? plan) {
@@ -112,7 +112,7 @@ extension GoalOps on AppController {
     if (g == null || (plan != null && !plan.isValid)) return false;
     final next = plan == null || plan.isEmpty ? null : plan;
     _commit(() {
-      if (_planText(g.plan) != _planText(next)) _logGoal(g, 'План ресурсов: ${_planText(g.plan)} → ${_planText(next)}');
+      if (_planText(g.plan) != _planText(next)) _logGoal(g, tr.logGoalPlan(_planText(g.plan), _planText(next)));
       g.plan = next;
     });
     return true;
@@ -126,7 +126,7 @@ extension GoalOps on AppController {
     final why = note.trim();
     _commit(() {
       g.closedAt = _clock();
-      _logGoal(g, why.isEmpty ? 'Цель закрыта' : 'Цель закрыта: $why');
+      _logGoal(g, why.isEmpty ? tr.logGoalClosed : tr.logGoalClosedWhy(why));
     });
     return true;
   }
@@ -136,7 +136,7 @@ extension GoalOps on AppController {
     if (g == null || !g.isClosed) return false;
     _commit(() {
       g.closedAt = null;
-      _logGoal(g, 'Цель снова открыта');
+      _logGoal(g, tr.logGoalReopened);
     });
     return true;
   }
@@ -162,7 +162,7 @@ extension GoalOps on AppController {
     if (t.isEmpty) return false;
     _commit(() {
       g.checkpoints.add(GoalCheckpoint(title: t, link: link));
-      _logGoal(g, 'Чекпоинт добавлен: «$t»');
+      _logGoal(g, tr.logCpAdded(t));
     });
     return true;
   }
@@ -170,7 +170,7 @@ extension GoalOps on AppController {
   void removeCheckpoint(String goalId, int index) {
     final g = _goal(goalId);
     if (g == null || index < 0 || index >= g.checkpoints.length) return;
-    _commit(() => _logGoal(g, 'Чекпоинт удалён: «${g.checkpoints.removeAt(index).title}»'));
+    _commit(() => _logGoal(g, tr.logCpRemoved(g.checkpoints.removeAt(index).title)));
   }
 
   /// Ручное переключение. Привязанные к метрике чекпоинты вручную не переключаются.
@@ -182,7 +182,7 @@ extension GoalOps on AppController {
     _commit(() {
       cp.isCompleted = value;
       cp.at = value ? _clock() : null;
-      _logGoal(g, value ? 'Чекпоинт выполнен: «${cp.title}»' : 'Чекпоинт снова не выполнен: «${cp.title}»');
+      _logGoal(g, value ? tr.logCpDone(cp.title) : tr.logCpUndone(cp.title));
     });
   }
 

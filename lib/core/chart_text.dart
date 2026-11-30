@@ -6,6 +6,7 @@
 library;
 
 import 'utils.dart';
+import '../l10n/l10n.dart';
 
 /// Число для озвучки: целые — с разрядами («12 500»), дробные — с одним знаком через запятую.
 String speakNum(num v) {
@@ -18,7 +19,7 @@ String speakNum(num v) {
 /// «точек: 30; первое 82, последнее 80,5, наименьшее 79, наибольшее 83» — для длинного.
 /// [labels] — подписи точек (дни, месяцы), той же длины, что [values]; [fmt] — формат значения.
 String describeSeries(List<num> values, {List<String>? labels, String Function(num)? fmt, int maxListed = 12}) {
-  if (values.isEmpty) return 'нет данных';
+  if (values.isEmpty) return tr.noData;
   final f = fmt ?? speakNum;
   final named = labels != null && labels.length == values.length;
   if (values.length <= maxListed) {
@@ -29,5 +30,5 @@ String describeSeries(List<num> values, {List<String>? labels, String Function(n
     if (v < lo) lo = v;
     if (v > hi) hi = v;
   }
-  return 'точек: ${values.length}; первое ${f(values.first)}, последнее ${f(values.last)}, наименьшее ${f(lo)}, наибольшее ${f(hi)}';
+  return tr.chartSummary(values.length, f(values.first), f(values.last), f(lo), f(hi));
 }

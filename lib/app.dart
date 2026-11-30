@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme.dart';
+import 'l10n/l10n.dart';
 import 'security/security_service.dart';
 import 'state/app_controller.dart';
 import 'ui/app_shell.dart';
@@ -14,17 +15,20 @@ class CatennaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Catenna',
-      debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
-      // русский — и для системных текстов: календари, «Назад», «Показать меню»; их же читает TalkBack
-      locale: const Locale('ru'),
-      supportedLocales: const [Locale('ru')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      // слой блокировки — над всем приложением, включая открытые экраны и диалоги
-      builder: (context, child) => LockLayer(lock: security.lock, child: child ?? const SizedBox()),
-      home: MainNavigationScreen(controller: controller, security: security),
+    // язык приложения — и для системных текстов: календари, «Назад», «Показать меню»; их же читает TalkBack
+    return ValueListenableBuilder<String>(
+      valueListenable: languageListenable,
+      builder: (context, language, _) => MaterialApp(
+        title: 'Catenna',
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(),
+        locale: Locale(language),
+        supportedLocales: [for (final l in kLanguages) Locale(l)],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        // слой блокировки — над всем приложением, включая открытые экраны и диалоги
+        builder: (context, child) => LockLayer(lock: security.lock, child: child ?? const SizedBox()),
+        home: MainNavigationScreen(controller: controller, security: security),
+      ),
     );
   }
 }

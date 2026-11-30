@@ -124,7 +124,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
           const SizedBox(height: 12),
           RatingPicker(value: _rating, onSelected: (r) => setState(() => _rating = _rating == r ? null : r)),
           const SizedBox(height: 6),
-          const Text(DayCheckIn.ratingHint, style: TextStyle(color: AppColors.muted, fontSize: 13)),
+          Text(DayCheckIn.ratingHint, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 24),
           const Text('МЕТКИ', style: AppText.caption),
           const SizedBox(height: 4),

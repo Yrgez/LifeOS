@@ -1,0 +1,638 @@
+{
+  "@@locale": "en",
+  "afterWeeklyReview": "after the weekly review",
+  "appTitle": "Catenna",
+  "approxDays": "≈ {p0} d",
+  "@approxDays": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "approxHours": "≈ {p0} h",
+  "@approxHours": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "attFocused": "Focused",
+  "attScattered": "In snatches",
+  "backupNoFolderAccess": "no access to the folder “{p0}” — choose it again",
+  "@backupNoFolderAccess": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "backupNoPassword": "backup password not found — set it again",
+  "backupPartialData": "the data was not read completely — no backup made, earlier backups are kept",
+  "backupWriteFailed": "backup not written: {p0}",
+  "@backupWriteFailed": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "backupsFolderDefault": "backups",
+  "bill": "Bill",
+  "billMonthly": "every month",
+  "billOnce": "once",
+  "billTxNote": "Bill: {p0}",
+  "@billTxNote": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "billYearly": "every year",
+  "bmiNormal": "normal",
+  "bmiObese": "obese",
+  "bmiOver": "overweight",
+  "bmiUnder": "underweight",
+  "bodyGoalGain": "Gain",
+  "bodyGoalLose": "Lose weight",
+  "bodyGoalMaintain": "Maintain",
+  "buildDev": "development build",
+  "catFood": "Food",
+  "catFun": "Entertainment",
+  "catHealth": "Health",
+  "catHousing": "Housing",
+  "catInvest": "Interest & investments",
+  "catOther": "Other",
+  "catSalary": "Salary",
+  "catShopping": "Shopping",
+  "catSideIncome": "Side income",
+  "catSubscriptions": "Subscriptions",
+  "catTransport": "Transport",
+  "chartSummary": "points: {p0}; first {p1}, last {p2}, lowest {p3}, highest {p4}",
+  "@chartSummary": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {},
+      "p3": {},
+      "p4": {}
+    }
+  },
+  "checkIn": "Day check-in",
+  "checkinScaleHint": "1 — hard, 3 — ordinary, 5 — great",
+  "chronGoal": "Goal “{p0}”",
+  "@chronGoal": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "chronProcessStarted": "Process started",
+  "chronProcessStatus": "Process {p0}",
+  "@chronProcessStatus": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "cpIncome": "Income ≥ {p0} / month",
+  "@cpIncome": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "cpNetWorth": "Net worth ≥ {p0}",
+  "@cpNetWorth": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "cpOneRm": "Estimated 1RM “{p0}” ≥ {p1} kg",
+  "@cpOneRm": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "csvActiveKcal": "active kcal",
+  "csvActivitySource": "activity source",
+  "csvAmount": "amount",
+  "csvAttention": "attention",
+  "csvCategory": "category",
+  "csvDay": "day",
+  "csvDimensions": "dimensions",
+  "csvEnergy": "energy",
+  "csvEst1rm": "estimated 1RM",
+  "csvExpense": "expense",
+  "csvGoals": "goals",
+  "csvGraphNodes": "graph nodes",
+  "csvImport": "import",
+  "csvInNetWorth": "in net worth",
+  "csvIncome": "income",
+  "csvKind": "kind",
+  "csvManual": "manual",
+  "csvMinutes": "minutes",
+  "csvMoney": "money",
+  "csvMuscleGroup": "muscle group",
+  "csvNetWorth": "net worth",
+  "csvNo": "no",
+  "csvNote": "note",
+  "csvProcesses": "processes",
+  "csvProteinG": "protein g",
+  "csvRating": "rating",
+  "csvRecorded": "recorded",
+  "csvRecurring": "recurring",
+  "csvReps": "reps",
+  "csvSleepMin": "sleep min",
+  "csvSource": "source",
+  "csvSteps": "steps",
+  "csvSupersedes": "supersedes",
+  "csvTags": "tags",
+  "csvTitle": "title",
+  "csvType": "type",
+  "csvVoided": "voided",
+  "csvWeightKg": "weight kg",
+  "csvWhen": "when",
+  "csvYes": "yes",
+  "damagedAccounts": "accounts",
+  "damagedBills": "bills to pay",
+  "damagedCategories": "categories",
+  "damagedCheckins": "day check-ins",
+  "damagedDays": "days",
+  "damagedEvents": "events",
+  "damagedExperiments": "experiments",
+  "damagedGoals": "goals",
+  "damagedGraph": "graph",
+  "damagedImportRules": "statement rules",
+  "damagedProcesses": "processes",
+  "damagedRecurring": "recurring transactions",
+  "damagedSets": "sets",
+  "damagedSettings": "settings",
+  "damagedTasks": "tasks",
+  "damagedTransactions": "transactions",
+  "damagedWeight": "weight",
+  "dataUnchangedSuffix": "{p0}\nThe data was not changed.",
+  "@dataUnchangedSuffix": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "dayRatingOf": "day {p0} of {p1}",
+  "@dayRatingOf": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "daysAgo": "{p0, plural, =1{1 day ago} other{{p0} days ago}}",
+  "@daysAgo": {
+    "placeholders": {
+      "p0": {
+        "type": "int"
+      }
+    }
+  },
+  "demoCp1": "Skills audit and system design",
+  "demoCp2": "Lead / Head grade (salary 380,000)",
+  "demoCp3": "Launch a second income stream (consulting)",
+  "demoCp4": "An offer of 500k+ with bonuses",
+  "demoCp5": "Bench 90 kg for 5 reps",
+  "demoCp6": "Run 10 km without stopping",
+  "demoCp7": "Bench 100 kg for 1 rep",
+  "demoCp8": "Finish a half marathon (21.1 km)",
+  "demoGoal1": "Career level-up: income 500,000 a month",
+  "demoGoal1Cat": "Career & finance",
+  "demoGoal2": "Sport: 100 kg bench press and a half marathon",
+  "demoGoal2Cat": "Sport & body",
+  "demoNodeBench": "Goal: bench 100",
+  "demoNodeCushion": "Safety cushion 1M",
+  "demoNodeGoal500": "Goal: 500k",
+  "demoNodeSleep": "Sleep / rest",
+  "demoSet1": "14 kg × 15",
+  "demoSet10": "120 kg × 8",
+  "demoSet11": "Shrugs 90 kg × 12",
+  "demoSet12": "Pull-ups +20 kg × 6",
+  "demoSet13": "French press 45 kg × 8",
+  "demoSet14": "Bridge 140 kg × 10",
+  "demoSet15": "Deadlift 120 kg × 8",
+  "demoSet16": "Raises 100 kg × 15",
+  "demoSet2": "16 kg × 12",
+  "demoSet3": "80 kg × 12",
+  "demoSet4": "100 kg × 6",
+  "demoSet5": "Crunches +15 kg × 20",
+  "demoSet6": "35 kg × 10",
+  "demoSet7": "40 kg × 8",
+  "demoSet8": "Grip 40 kg × 40 s",
+  "demoSet9": "100 kg × 10",
+  "demoUserName": "Alex",
+  "dimBody": "Body",
+  "dimMaterial": "Material",
+  "dimMind": "Mind",
+  "dueInDays": "{p0, plural, =1{in 1 day} other{in {p0} days}}",
+  "@dueInDays": {
+    "placeholders": {
+      "p0": {
+        "type": "int"
+      }
+    }
+  },
+  "dueToday": "today",
+  "dueTomorrow": "tomorrow",
+  "edgeConflicts": "Hinders",
+  "edgeRelated": "Related",
+  "edgeSupports": "Helps",
+  "encChangeFailed": "Could not change encryption. The data was not changed.",
+  "encUnavailable": "Database encryption is not available on this device",
+  "goal": "Goal",
+  "goalCategoryDefault": "Strategy",
+  "healthDenied": "Health Connect access was not granted",
+  "healthNoAccess": "No access to Health Connect — connect it again",
+  "healthReadFailed": "Could not read Health Connect data",
+  "healthRequestFailed": "Could not open the permission request. Check that Health Connect is installed",
+  "hoursAgo": "{p0} h ago",
+  "@hoursAgo": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "hoursShort": "{p0} h",
+  "@hoursShort": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "justNow": "Just now",
+  "kg": "kg",
+  "kgValue": "{p0} kg",
+  "@kgValue": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "kindAction": "Action",
+  "kindChange": "Change",
+  "kindDecision": "Decision",
+  "kindEventLabel": "Event",
+  "kindMilestone": "Milestone",
+  "kindObservation": "Observation",
+  "kindReview": "Review",
+  "kindTransactionLabel": "Transaction",
+  "linkNoSharedEvents": "no events linked to both",
+  "linkProcessServesGoal": "the process is set for this goal",
+  "linkSharedEvents": "events linked to both: {p0}",
+  "@linkSharedEvents": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "lockAuthFailed": "Could not confirm it is you. Try again.",
+  "lockConfirmDisable": "Confirm to turn off the lock",
+  "lockConfirmEnable": "Confirm to turn on the lock",
+  "lockNoScreenLock": "No screen lock is set up on this device — app lock is turned off.",
+  "lockSetupFirst": "First set up biometrics or a screen PIN/password on the device.",
+  "lockTooManyAttempts": "Too many attempts. Wait or unlock the phone another way.",
+  "lockUnlockReason": "Unlock Catenna",
+  "logCpAdded": "Checkpoint added: “{p0}”",
+  "@logCpAdded": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "logCpDone": "Checkpoint done: “{p0}”",
+  "@logCpDone": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "logCpRemoved": "Checkpoint removed: “{p0}”",
+  "@logCpRemoved": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "logCpUndone": "Checkpoint no longer done: “{p0}”",
+  "@logCpUndone": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "logGoalAchieved": "Goal achieved",
+  "logGoalCategory": "Category: {p0} → {p1}",
+  "@logGoalCategory": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "logGoalClosed": "Goal closed",
+  "logGoalClosedWhy": "Goal closed: {p0}",
+  "@logGoalClosedWhy": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "logGoalDeadline": "Deadline: {p0} → {p1}",
+  "@logGoalDeadline": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "logGoalPlan": "Resource plan: {p0} → {p1}",
+  "@logGoalPlan": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "logGoalReopened": "Goal reopened",
+  "logGoalSet": "Goal set",
+  "logGoalUndone": "Goal no longer met (checkpoints changed or data was corrected)",
+  "logGoalWording": "Wording: “{p0}” → “{p1}”",
+  "@logGoalWording": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "mdChronicleTitle": "# Chronicle{p0}",
+  "@mdChronicleTitle": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "mdExported": "Exported from Catenna on {p0}. Recorded facts only; “no data” does not mean zero.",
+  "@mdExported": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "mdNetWorth": "net worth {p0}",
+  "@mdNetWorth": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "mdOpenProcesses": "---\nOngoing processes: {p0}.",
+  "@mdOpenProcesses": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "mdSleep": "sleep {p0} min",
+  "@mdSleep": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "mdSteps": "steps {p0}",
+  "@mdSteps": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "memOneRm": "1RM, {p0}: {p1} → now {p2} kg",
+  "@memOneRm": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {}
+    }
+  },
+  "memProcessStarted": "Process started “{p0}”",
+  "@memProcessStarted": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "memSteps": "Steps that day: {p0}",
+  "@memSteps": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "memWeight": "Weight {p0} → now {p1}",
+  "@memWeight": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "metricDayRating": "Day rating (1–5)",
+  "metricEnergy": "Energy in events (1–5)",
+  "metricKcal": "Active kcal per day",
+  "metricProcessEvents": "Process events",
+  "metricProtein": "Protein per day",
+  "metricSleep": "Sleep per night",
+  "metricSteps": "Steps per day",
+  "metricWeight": "Weight",
+  "milestoneGoalAchieved": "Goal achieved: {p0}",
+  "@milestoneGoalAchieved": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "muscleAbs": "Abs & core",
+  "muscleBiceps": "Biceps",
+  "muscleCalves": "Calves",
+  "muscleChest": "Chest",
+  "muscleDelts": "Deltoids",
+  "muscleForearms": "Forearms",
+  "muscleGlutes": "Glutes",
+  "muscleHamstrings": "Hamstrings",
+  "muscleLats": "Latissimus dorsi",
+  "muscleQuads": "Quadriceps",
+  "muscleTraps": "Trapezius",
+  "muscleTriceps": "Triceps",
+  "netWorth": "Net worth",
+  "noData": "no data",
+  "noDeadline": "no deadline",
+  "nodeChest": "Chest",
+  "notTrainedYet": "Not trained yet",
+  "noteCategory": "Category: {p0}",
+  "@noteCategory": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "noteMonthOnly": "Date: only the month is known ({p0})",
+  "@noteMonthOnly": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "operationInProgress": "An operation is already in progress",
+  "overdueByDays": "{p0, plural, =1{overdue by 1 day} other{overdue by {p0} days}}",
+  "@overdueByDays": {
+    "placeholders": {
+      "p0": {
+        "type": "int"
+      }
+    }
+  },
+  "perMonth": "per month",
+  "perWeek": "per week",
+  "period30": "30 days",
+  "period7": "7 days",
+  "period90": "90 days",
+  "periodYear": "Year",
+  "phraseCompleted": "completed:",
+  "phrasePaused": "paused:",
+  "phraseResumed": "resumed",
+  "phraseStopped": "stopped:",
+  "planNotSet": "not set",
+  "process": "Process",
+  "protein": "Protein",
+  "ratingDays": "{p0} — {p1} d",
+  "@ratingDays": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "rejAmount": "amount not recognized",
+  "rejDate": "date not recognized: “{p0}”",
+  "@rejDate": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "rejFuture": "date in the future",
+  "rejZero": "zero amount",
+  "remBillOverdue": "Payment is overdue{p0}",
+  "@remBillOverdue": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "remBillToday": "Payment due today{p0}",
+  "@remBillToday": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "remBillTomorrow": "Payment due tomorrow{p0}",
+  "@remBillTomorrow": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "remCheckinBody": "Rate the day in one tap; tags and a note are optional",
+  "remCheckinTitle": "How was your day?",
+  "remReviewBody": "Facts for 7 days and three questions — a couple of minutes",
+  "resetFailed": "Could not reset the storage",
+  "resetUnavailable": "Storage reset is not available",
+  "reviewEventTitle": "Weekly review {p1}/{p0}–{p3}/{p2}",
+  "@reviewEventTitle": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {},
+      "p3": {}
+    }
+  },
+  "reviewQ1": "What went well?",
+  "reviewQ2": "What got in the way?",
+  "reviewQ3": "What will I change next week?",
+  "rhythmNow": "{p0} {p1} of {p2}",
+  "@rhythmNow": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {}
+    }
+  },
+  "secBills": "Bills to pay",
+  "secBillsHint": "Material and Today: upcoming payments",
+  "secCheckinHint": "Today: the evening question “How was your day?”",
+  "secExperiments": "Experiments",
+  "secExperimentsHint": "Mind and Today",
+  "secGraph": "Relationship graph",
+  "secOnThisDay": "“On this day”",
+  "secOnThisDayHint": "Today: what happened a year or a month ago",
+  "secReviewHint": "Today: a reminder every 7 days",
+  "secSalary": "Salary growth",
+  "secSalaryHint": "Material: salary chart and points",
+  "secSteps": "Steps & activity",
+  "secStepsHint": "Today: steps tile",
+  "secTasks": "Tasks",
+  "secTasksHint": "Today: tasks for the day",
+  "secWeight": "Weight & BMI",
+  "secWeightHint": "Body: weight, BMI, weight goal",
+  "secWorkouts": "Workouts",
+  "secWorkoutsHint": "Body: muscle map, set log, metric comparison; Today: recovery",
+  "setLabel": "{p0} kg × {p1}",
+  "@setLabel": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "statusActive": "Ongoing",
+  "statusCompleted": "Completed",
+  "statusPaused": "Paused",
+  "statusStopped": "Stopped",
+  "steps": "Steps",
+  "storageCheckFailed": "The database check after encryption did not finish — changes are not saved. Restart the app; if that does not help, restore your data from a backup (Settings).",
+  "storageTooNew": "The data was saved by a newer version of the app — please update it. Changes are not saved.",
+  "storageUnavailable": "Storage is unavailable — changes are not saved so that no data is overwritten. Restart the app.",
+  "storageUnavailableShort": "Storage is unavailable — changes are not saved.",
+  "task": "Task",
+  "taskCancelledShort": "cancelled",
+  "taskDoneShort": "done",
+  "thisMonth": "this month",
+  "thisWeek": "this week",
+  "timesCount": "{n, plural, =1{1 time} other{{n} times}}",
+  "@timesCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "versionBuild": "{p0} (build {p1})",
+  "@versionBuild": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "wasAmount": "amount {p0}{p1}",
+  "@wasAmount": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "wasCategory": "category “{p0}”",
+  "@wasCategory": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "wasDate": "date {p0}",
+  "@wasDate": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "wasInNetWorth": "in net worth",
+  "wasNoNote": "no note",
+  "wasNote": "note “{p0}”",
+  "@wasNote": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "wasOutOfNetWorth": "outside net worth",
+  "wasPrefix": "Was: {p0}",
+  "@wasPrefix": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "weekReview": "Weekly review",
+  "workoutEventNote": "Sets: {p0} · volume {p1} kg (from the workout log)",
+  "@workoutEventNote": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "workoutEventTitle": "Workout: {p0}",
+  "@workoutEventTitle": {
+    "placeholders": {
+      "p0": {}
+    }
+  }
+}

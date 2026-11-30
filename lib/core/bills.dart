@@ -1,5 +1,6 @@
 import '../models/bill.dart';
 import 'utils.dart';
+import '../l10n/l10n.dart';
 
 /// Сроки счетов. Чистая логика без Flutter. Первый срок счёта — ближайший неоплаченный на момент создания;
 /// дальше сроки идут по повтору, оплаченные пропускаются.
@@ -23,10 +24,10 @@ int daysUntil(DateTime due, DateTime now) =>
 /// «сегодня», «завтра», «через 5 дн.», «просрочен на 2 дн.» — факт, без оценок.
 String dueLabel(DateTime due, DateTime now) {
   final d = daysUntil(due, now);
-  if (d == 0) return 'сегодня';
-  if (d == 1) return 'завтра';
-  if (d > 1) return 'через $d дн.';
-  return 'просрочен на ${-d} дн.';
+  if (d == 0) return tr.dueToday;
+  if (d == 1) return tr.dueTomorrow;
+  if (d > 1) return tr.dueInDays(d);
+  return tr.overdueByDays(-d);
 }
 
 /// Неоплаченные сроки до [withinDays] дней вперёд, включая просроченные; ближайшие первыми.

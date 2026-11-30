@@ -243,8 +243,8 @@ extension EventOps on AppController {
       if (!names.contains(n)) names.add(n);
     }
     final volume = all.fold<double>(0, (a, s) => a + s.weight * s.reps);
-    final title = 'Тренировка: ${names.join(', ')}';
-    final note = 'Подходов: ${all.length} · объём ${volume.round()} кг (из журнала тренировок)';
+    final title = tr.workoutEventTitle(names.join(', '));
+    final note = tr.workoutEventNote(all.length, volume.round());
     final refs = [for (final s in all) EventRef(EventRef.workoutSet, s.id)];
     if (existing != null) {
       return reviseEvent(existing.id,
@@ -267,7 +267,7 @@ extension EventOps on AppController {
     }
     final cat = finCategory(t.categoryId);
     return addEvent(
-      title: t.note.isNotEmpty ? t.note : (cat?.name ?? 'Операция'),
+      title: t.note.isNotEmpty ? t.note : (cat?.name ?? tr.kindTransactionLabel),
       dimensions: [LifeDimension.material],
       at: t.at,
       cost: t.isIncome ? ResourceCost.none : ResourceCost(money: t.amount),
@@ -305,14 +305,14 @@ extension EventOps on AppController {
     final b = resourceBreakdownFor(7);
     final last = b.to.subtract(const Duration(days: 1));
     final id = addEvent(
-      title: 'Обзор недели ${b.from.day}.${b.from.month.toString().padLeft(2, '0')}–${last.day}.${last.month.toString().padLeft(2, '0')}',
+      title: tr.reviewEventTitle(b.from.day, b.from.month.toString().padLeft(2, '0'), last.day, last.month.toString().padLeft(2, '0')),
       dimensions: LifeDimension.all,
       kind: LifeEventKind.review,
       note: note,
     );
     if (id == null) return null;
     for (final e in changes.entries) {
-      setProcessStatus(e.key, e.value, note: 'по итогам обзора недели');
+      setProcessStatus(e.key, e.value, note: tr.afterWeeklyReview);
     }
     return id;
   }

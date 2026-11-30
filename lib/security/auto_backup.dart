@@ -9,6 +9,7 @@ import '../data/backup_storage.dart';
 import '../state/app_controller.dart';
 import 'backup_cipher.dart';
 import 'key_store.dart';
+import '../l10n/l10n.dart';
 
 /// Итог попытки сделать копию.
 enum BackupOutcome { done, notConfigured, noAccess, failed }
@@ -161,7 +162,7 @@ class AutoBackup extends ChangeNotifier {
     if (_running) return BackupOutcome.failed;
     if (controller.loadFailed) {
       // данные прочитаны не полностью: такая копия вытеснила бы из папки прежние, целые
-      await _fail(await _p, 'данные прочитаны не полностью — копия не делается, прежние копии сохранены');
+      await _fail(await _p, tr.backupPartialData);
       notifyListeners();
       return BackupOutcome.failed;
     }
@@ -171,13 +172,13 @@ class AutoBackup extends ChangeNotifier {
     try {
       final folder = _folder!;
       if (!await storage.hasAccess(folder)) {
-        await _fail(p, 'нет доступа к папке «${_folderName ?? 'копии'}» — выберите её заново');
+        await _fail(p, tr.backupNoFolderAccess(_folderName ?? tr.backupsFolderDefault));
         return BackupOutcome.noAccess;
       }
       final pass = await keys.read(passKey);
       if (pass == null || pass.isEmpty) {
         _hasPassword = false;
-        await _fail(p, 'пароль копий не найден — задайте его заново');
+        await _fail(p, tr.backupNoPassword);
         return BackupOutcome.notConfigured;
       }
       final now = _clock();
@@ -205,7 +206,7 @@ class AutoBackup extends ChangeNotifier {
       return BackupOutcome.done;
     } catch (e, st) {
       AppLog.e('Автокопия не удалась', e, st);
-      await _fail(p, 'копия не записана: $e');
+      await _fail(p, tr.backupWriteFailed(e));
       return BackupOutcome.failed;
     } finally {
       _running = false;

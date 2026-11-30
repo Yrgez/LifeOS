@@ -715,7 +715,7 @@ class _CheckInTile extends StatelessWidget {
             children: [
               Text(today ? 'Как прошёл день?' : 'Как прошёл вчерашний день?', style: _label),
               const SizedBox(height: 2),
-              const Text(DayCheckIn.ratingHint, style: _sub),
+              Text(DayCheckIn.ratingHint, style: _sub),
               const SizedBox(height: 12),
               RatingPicker(
                 value: null,

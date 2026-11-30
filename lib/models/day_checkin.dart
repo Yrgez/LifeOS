@@ -4,6 +4,7 @@
 // Правка не перезаписывает отметку: появляется новая версия со ссылкой на прежнюю (`supersedesId`).
 
 import 'day_snapshot.dart' show isValidDayKey;
+import '../l10n/l10n.dart';
 
 class DayCheckIn {
   static const minRating = 1;
@@ -13,7 +14,7 @@ class DayCheckIn {
   static const maxNote = 500;
 
   /// Подписи краёв шкалы — чтобы оценка значила одно и то же изо дня в день.
-  static const ratingHint = '1 — тяжёлый, 3 — обычный, 5 — отличный';
+  static String get ratingHint => tr.checkinScaleHint;
 
   final String id;
   final String day; // yyyy-MM-dd — день, о котором отметка (может быть вчерашним)
@@ -121,5 +122,5 @@ CheckInSummary summarizeCheckIns(Map<String, DayCheckIn> byDay, List<String> day
 /// «4 — 3 дн., 3 — 1 дн.» — распределение оценок, от высокой к низкой.
 String ratingDistribution(Map<int, int> ratings) => [
       for (var r = DayCheckIn.maxRating; r >= DayCheckIn.minRating; r--)
-        if (ratings[r] != null) '$r — ${ratings[r]} дн.',
+        if (ratings[r] != null) tr.ratingDays(r, ratings[r]!),
     ].join(', ');

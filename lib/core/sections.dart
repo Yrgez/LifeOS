@@ -5,6 +5,8 @@
 /// данные остаются, попадают в Хронику, экспорт и копию, Health Connect продолжает синхронизироваться.
 library;
 
+import '../l10n/l10n.dart';
+
 class AppSection {
   final String id;
   final String title;
@@ -25,18 +27,18 @@ class Sections {
   static const bills = 'bills';
   static const tasks = 'tasks';
 
-  static const all = [
-    AppSection(workouts, 'Тренировки', 'Тело: карта мышц, журнал подходов, сравнение метрик; «Сегодня»: восстановление'),
-    AppSection(weight, 'Вес и ИМТ', 'Тело: вес, ИМТ, цель по весу'),
-    AppSection(steps, 'Шаги и активность', '«Сегодня»: плитка шагов'),
-    AppSection(tasks, 'Задачи', '«Сегодня»: задачи на день'),
-    AppSection(checkIn, 'Отметка дня', '«Сегодня»: вечерний вопрос «Как прошёл день?»'),
-    AppSection(review, 'Обзор недели', '«Сегодня»: напоминание раз в 7 дней'),
-    AppSection(memory, '«В этот день»', '«Сегодня»: что было год или месяц назад'),
-    AppSection(experiments, 'Эксперименты', 'Разум и «Сегодня»'),
-    AppSection(graph, 'Граф связей', 'Разум'),
-    AppSection(bills, 'Счета к оплате', 'Материальное и «Сегодня»: ближайшие платежи'),
-    AppSection(salary, 'Рост зарплаты', 'Материальное: график и точки зарплаты'),
+  static List<AppSection> get all => [
+    AppSection(workouts, tr.secWorkouts, tr.secWorkoutsHint),
+    AppSection(weight, tr.secWeight, tr.secWeightHint),
+    AppSection(steps, tr.secSteps, tr.secStepsHint),
+    AppSection(tasks, tr.secTasks, tr.secTasksHint),
+    AppSection(checkIn, tr.checkIn, tr.secCheckinHint),
+    AppSection(review, tr.weekReview, tr.secReviewHint),
+    AppSection(memory, tr.secOnThisDay, tr.secOnThisDayHint),
+    AppSection(experiments, tr.secExperiments, tr.secExperimentsHint),
+    AppSection(graph, tr.secGraph, tr.dimMind),
+    AppSection(bills, tr.secBills, tr.secBillsHint),
+    AppSection(salary, tr.secSalary, tr.secSalaryHint),
   ];
 
   static final ids = {for (final s in all) s.id};

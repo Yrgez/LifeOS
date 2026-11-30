@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 // Тело: замеры веса, рост и цель по весу. Чистый Dart, без Flutter.
 
 const int _maxMs = 8640000000000000;
@@ -9,7 +10,7 @@ class BodyGoal {
   static const gain = 'gain';
 
   static const all = [lose, maintain, gain];
-  static const labels = {lose: 'Похудение', maintain: 'Поддержание', gain: 'Набор'};
+  static Map<String, String> get labels => {lose: tr.bodyGoalLose, maintain: tr.bodyGoalMaintain, gain: tr.bodyGoalGain};
   static bool isValid(String g) => labels.containsKey(g);
 }
 
