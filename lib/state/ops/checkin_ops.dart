@@ -56,7 +56,8 @@ extension CheckInOps on AppController {
     final now = _clock();
     final today = DateTime(now.year, now.month, now.day);
     final d = DateTime(day.year, day.month, day.day);
-    if (d.isAfter(today) || d.isBefore(DateTime(today.year, today.month, today.day - maxDaysBack))) return null;
+    if (d.isAfter(today)) return _rejectNull('setCheckIn', 'd.isAfter(today)');
+    if (d.isBefore(DateTime(today.year, today.month, today.day - maxDaysBack))) return _rejectNull('setCheckIn', 'd.isBefore(DateTime(today.year, today.month, today.day - maxDaysBack))');
     final clean = <String>[];
     for (final t in tags) {
       final n = DayCheckIn.normalizeTag(t);
@@ -72,7 +73,8 @@ extension CheckInOps on AppController {
       recordedAt: now,
       supersedesId: prev?.id,
     );
-    if (!c.isValid || _d.checkIns.length >= kMaxCheckIns) return null;
+    if (!c.isValid) return _rejectNull('setCheckIn', '!c.isValid');
+    if (_d.checkIns.length >= kMaxCheckIns) return _rejectNull('setCheckIn', '_d.checkIns.length >= kMaxCheckIns');
     // та же отметка повторно — новая версия не нужна
     if (prev != null && prev.rating == c.rating && prev.note == c.note && prev.tags.join('\u0000') == c.tags.join('\u0000')) return prev.id;
     _commit(() => _d.checkIns.add(c));

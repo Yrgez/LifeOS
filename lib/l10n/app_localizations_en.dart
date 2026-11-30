@@ -232,6 +232,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backingUp => 'Backing up…';
 
   @override
+  String get backupBadHeader => 'The backup header is damaged';
+
+  @override
   String get backupCaps => 'BACKUP';
 
   @override
@@ -258,12 +261,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupNoPassword => 'backup password not found — set it again';
 
   @override
+  String get backupNotEncrypted => 'This is not an encrypted Catenna backup';
+
+  @override
   String backupNotWritten(Object? p0) {
     return 'Backup not written: $p0';
   }
 
   @override
   String get backupNow => 'Back up now';
+
+  @override
+  String get backupOtherVersion =>
+      'The backup was created by another version of the app';
 
   @override
   String get backupPartialData =>
@@ -288,6 +298,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String backupWritten(Object? p0) {
     return 'Backup written: $p0';
   }
+
+  @override
+  String get backupWrongPassword => 'Wrong password or the backup is damaged';
 
   @override
   String get backupsFolderDefault => 'backups';
@@ -987,6 +1000,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get damagedImportRules => 'statement rules';
 
   @override
+  String damagedProblem(Object? p0) {
+    return 'Damaged: $p0. Changes are not saved so that the real data is not overwritten. Restore it from a backup (Settings).';
+  }
+
+  @override
   String get damagedProcesses => 'processes';
 
   @override
@@ -1027,11 +1045,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dataRestored => 'Data restored';
-
-  @override
-  String dataUnchangedSuffix(Object? p0) {
-    return '$p0\nThe data was not changed.';
-  }
 
   @override
   String get dateEllipsis => 'Date…';
@@ -1308,12 +1321,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get diagnosticLog => 'Diagnostic log';
 
   @override
-  String diagnosticLogHint(Object? p0) {
-    return 'Entries: $p0 • tap to copy';
+  String diagnosticLogHint(Object? p0, Object? p1, Object? p2) {
+    return 'Entries: $p0 · deviations $p1 · failures $p2';
   }
-
-  @override
-  String get diagnosticsCopied => 'Diagnostic log copied';
 
   @override
   String get dimBody => 'Body';
@@ -2411,6 +2421,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockUnlockReason => 'Unlock Catenna';
 
   @override
+  String get logActionsHint =>
+      'In English, without personal data: times, events, ids and counts. Kept on the phone across restarts.';
+
+  @override
+  String get logClear => 'Clear the log';
+
+  @override
+  String get logCleared => 'Diagnostic log cleared';
+
+  @override
   String logCpAdded(Object? p0) {
     return 'Checkpoint added: “$p0”';
   }
@@ -2429,9 +2449,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String logCpUndone(Object? p0) {
     return 'Checkpoint no longer done: “$p0”';
   }
-
-  @override
-  String get logEmpty => '(the log is empty)';
 
   @override
   String get logGoalAchieved => 'Goal achieved';
@@ -2473,6 +2490,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String logGoalWording(Object? p0, Object? p1) {
     return 'Wording: “$p0” → “$p1”';
   }
+
+  @override
+  String get logSaveFile => 'Save as a file';
 
   @override
   String get logSet => 'Log a set';

@@ -84,13 +84,13 @@ class DbEncryptionManager {
     final marker = await keys.read(markerName);
     final pending = await keys.read(pendingKeyName);
     if (marker != null && marker != 'to_encrypted' && marker != 'to_plain') {
-      throw EncryptionException('Неизвестная метка миграции базы: $marker');
+      throw EncryptionException('unknown database migration marker: $marker');
     }
     _shred(_tmp); // недоделанная копия никому не нужна
     final hasOld = File(_old).existsSync();
     if (marker == null && !hasOld && pending == null) return;
 
-    AppLog.d('Шифрование: восстановление после прерванной миграции (${marker ?? 'без метки'})');
+    AppLog.w('crypto', 'recovering after an interrupted encryption migration', {'marker': marker ?? 'none', 'oldFile': hasOld, 'pendingKey': pending != null});
     if (hasOld) {
       final hasMain = File(path).existsSync();
       if (!hasMain) {
@@ -145,13 +145,16 @@ class DbEncryptionManager {
     }
 
     final newKey = enable ? generateDbKey() : null;
+    AppLog.i('crypto', enable ? 'encryption migration started' : 'decryption migration started');
+    final sw = Stopwatch()..start();
     await keys.write(markerName, enable ? 'to_encrypted' : 'to_plain');
     if (newKey != null) await keys.write(pendingKeyName, newKey);
     await debugHook?.call(MigrationStep.afterMarker);
 
+    var counts = const <String, int>{};
     try {
       _shred(_tmp);
-      final counts = await _copy(path, key, _tmp, newKey);
+      counts = await _copy(path, key, _tmp, newKey);
       await debugHook?.call(MigrationStep.afterCopy);
 
       // обе базы закрыты, WAL перенесён в _copy(); служебные файлы убираем до переименований —
@@ -163,7 +166,7 @@ class DbEncryptionManager {
       File(_tmp).renameSync(path);
       await debugHook?.call(MigrationStep.afterSwapped);
 
-      if (!await _verify(path, newKey, counts)) throw EncryptionException('Проверка новой базы не пройдена');
+      if (!await _verify(path, newKey, counts)) throw EncryptionException('verification of the new database failed');
 
       if (enable) {
         await keys.write(keyName, newKey!);
@@ -174,11 +177,12 @@ class DbEncryptionManager {
     } on MigrationInterrupted {
       rethrow; // обрыв: откатывать нечем и некому — разберётся recover() при следующем запуске
     } catch (e, st) {
-      AppLog.e('Шифрование: миграция не удалась, исходная база восстановлена', e, st);
+      AppLog.e('crypto', 'migration failed, rolling back to the original database', e, st, {'enable': enable});
       await _rollback(previousKey: key);
-      throw e is EncryptionException ? e : EncryptionException('Не удалось ${enable ? 'включить' : 'отключить'} шифрование: $e');
+      throw e is EncryptionException ? e : EncryptionException('could not ${enable ? 'enable' : 'disable'} encryption: ${AppLog.describeError(e)}');
     }
 
+    AppLog.i('crypto', enable ? 'database encrypted' : 'encryption removed', {'tables': counts.length, 'rows': counts.values.fold<int>(0, (a, b) => a + b), 'ms': sw.elapsedMilliseconds});
     _shred(_old);
     await _clearMarkers();
   }
@@ -210,7 +214,7 @@ class DbEncryptionManager {
       // при сбое отката метка и ожидающий ключ остаются: по ним recover() выберет верную пару при запуске
       await _clearMarkers();
     } catch (e, st) {
-      AppLog.e('Шифрование: откат не завершён; метки восстановления сохранены', e, st);
+      AppLog.e('crypto', 'rollback did not finish; recovery markers are kept for the next launch', e, st);
     }
   }
 
@@ -258,7 +262,7 @@ class DbEncryptionManager {
       final rows = await src.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'android_metadata'");
       final names = rows.map((r) => r['name'] as String).toSet();
       final unknown = names.difference(tables.toSet());
-      if (unknown.isNotEmpty) throw EncryptionException('В базе есть таблицы, неизвестные миграции: ${unknown.join(', ')}');
+      if (unknown.isNotEmpty) throw EncryptionException('the database has tables unknown to the migration: ${unknown.join(', ')}');
 
       dst = await open(dstPath, password: dstKey);
       final counts = <String, int>{};
@@ -281,7 +285,7 @@ class DbEncryptionManager {
         final srcCount = await _count(src, t);
         final dstCount = await _count(dst, t);
         if (srcCount != copied || dstCount != copied) {
-          throw EncryptionException('Число строк в таблице «$t» не сошлось: было $srcCount, скопировано $dstCount');
+          throw EncryptionException('row count mismatch in table "$t": source $srcCount, copied $dstCount');
         }
         counts[t] = copied;
       }
@@ -302,14 +306,14 @@ class DbEncryptionManager {
   Future<void> _checkpoint(Database db) async {
     final rows = await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
     if (rows.isEmpty) {
-      throw EncryptionException('SQLite не вернула результат WAL checkpoint');
+      throw EncryptionException('SQLite returned no WAL checkpoint result');
     }
     final result = rows.first;
     final busy = (result['busy'] as num?)?.toInt() ?? 0;
     final log = (result['log'] as num?)?.toInt() ?? -1;
     final checkpointed = (result['checkpointed'] as num?)?.toInt() ?? -1;
     if (busy != 0 || (log >= 0 && checkpointed != log)) {
-      throw EncryptionException('Не удалось полностью перенести WAL в основной файл SQLite');
+      throw EncryptionException('could not fully checkpoint the WAL into the main SQLite file');
     }
   }
 
@@ -345,17 +349,17 @@ class DbEncryptionManager {
       if (type == FileSystemEntityType.notFound) continue;
       if (type != FileSystemEntityType.file) {
         throw EncryptionException(
-          'Неожиданный тип файла SQLite ${sidecar.path}: $type',
+          'Unexpected SQLite file type ${_fileName(sidecar.path)}: $type',
         );
       }
       try {
         sidecar.deleteSync();
       } catch (e) {
-        throw EncryptionException('Не удалось удалить файл SQLite ${sidecar.path}: $e');
+        throw EncryptionException('could not delete SQLite file ${_fileName(sidecar.path)}: $e');
       }
       if (FileSystemEntity.typeSync(sidecar.path, followLinks: false) !=
           FileSystemEntityType.notFound) {
-        throw EncryptionException('Файл SQLite ${sidecar.path} остался после удаления');
+        throw EncryptionException('SQLite file ${_fileName(sidecar.path)} still exists after deletion');
       }
     }
   }
@@ -370,7 +374,7 @@ class DbEncryptionManager {
       final type = FileSystemEntity.typeSync(f, followLinks: false);
       if (type == FileSystemEntityType.notFound) continue;
       if (type != FileSystemEntityType.file) {
-        throw EncryptionException('Неожиданный тип файла базы данных $f: $type');
+        throw EncryptionException('unexpected database file type ${_fileName(f)}: $type');
       }
       try {
         final len = fl.lengthSync();
@@ -388,7 +392,7 @@ class DbEncryptionManager {
           raf.closeSync();
         }
       } catch (e) {
-        AppLog.e('Не удалось затереть файл $f; будет предпринята попытка удаления', e);
+        AppLog.w('crypto', 'could not overwrite a file before deleting it', {'file': _fileName(f), 'error': AppLog.describeError(e)});
       }
 
       // если затереть не вышло (флеш-память, файловая система) — хотя бы удалить; успех — только когда файла нет
@@ -396,12 +400,15 @@ class DbEncryptionManager {
         fl.deleteSync();
       } catch (e) {
         if (FileSystemEntity.typeSync(f, followLinks: false) != FileSystemEntityType.notFound) {
-          throw EncryptionException('Не удалось удалить файл базы данных ${fl.path}: $e');
+          throw EncryptionException('could not delete database file ${_fileName(fl.path)}: $e');
         }
       }
       if (FileSystemEntity.typeSync(f, followLinks: false) != FileSystemEntityType.notFound) {
-        throw EncryptionException('Файл базы данных ${fl.path} остался после удаления');
+        throw EncryptionException('database file ${_fileName(fl.path)} still exists after deletion');
       }
     }
   }
 }
+
+/// Имя файла без пути: путь к каталогу приложения в журнал не пишется.
+String _fileName(String path) => path.split(Platform.pathSeparator).last;

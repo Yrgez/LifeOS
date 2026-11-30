@@ -85,10 +85,10 @@ void main() {
 
     test('проверка журнала: повторы, висячие версии, развилки, циклы', () {
       expect(eventJournalProblem([ev('a'), ev('b', sup: 'a')]), isNull);
-      expect(eventJournalProblem([ev('a'), ev('a')]), contains('повторяющийся'));
-      expect(eventJournalProblem([ev('b', sup: 'a')]), contains('несуществующего'));
-      expect(eventJournalProblem([ev('a'), ev('b', sup: 'a'), ev('c', sup: 'a')]), contains('несколько'));
-      expect(eventJournalProblem([ev('a', sup: 'b'), ev('b', sup: 'a')]), contains('цикл'));
+      expect(eventJournalProblem([ev('a'), ev('a')]), contains('duplicate'));
+      expect(eventJournalProblem([ev('b', sup: 'a')]), contains('missing'));
+      expect(eventJournalProblem([ev('a'), ev('b', sup: 'a'), ev('c', sup: 'a')]), contains('several'));
+      expect(eventJournalProblem([ev('a', sup: 'b'), ev('b', sup: 'a')]), contains('cycle'));
     });
   });
 

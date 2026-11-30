@@ -58,9 +58,10 @@ extension TaskOps on AppController {
     int? minutes,
     String note = '',
   }) {
-    if (_d.tasks.length >= kMaxTasks || !_dayOk(day)) return null;
-    if (processId != null && processById(processId) == null) return null;
-    if (goalId != null && !_d.goals.any((g) => g.id == goalId)) return null;
+    if (_d.tasks.length >= kMaxTasks) return _rejectNull('addTask', '_d.tasks.length >= kMaxTasks');
+    if (!_dayOk(day)) return _rejectNull('addTask', '!_dayOk(day)');
+    if (processId != null && processById(processId) == null) return _rejectNull('addTask', 'processId != null && processById(processId) == null');
+    if (goalId != null && !_d.goals.any((g) => g.id == goalId)) return _rejectNull('addTask', 'goalId != null && !_d.goals.any((g) => g.id == goalId)');
     final dims = dimensions.isNotEmpty
         ? dimensions
         : processId != null
@@ -79,7 +80,7 @@ extension TaskOps on AppController {
       minutes: minutes,
       log: [TaskChange(at: now, step: TaskStep.created, day: day == null ? null : dayKey(day))],
     );
-    if (!t.isValid) return null;
+    if (!t.isValid) return _rejectNull('addTask', '!t.isValid (titleLength=${t.title.length} noteLength=${t.note.length} dimensions=${t.dimensions.length})');
     _commit(() => _d.tasks.add(t));
     return t.id;
   }
@@ -87,8 +88,8 @@ extension TaskOps on AppController {
   /// Описание задачи (название, заметка, измерения, связи, оценка времени). День — через [planTask].
   bool updateTask(String id, {required String title, required Iterable<String> dimensions, String note = '', String? processId, String? goalId, int? minutes}) {
     final t = taskById(id);
-    if (t == null) return false;
-    if (processId != null && processById(processId) == null) return false;
+    if (t == null) return _reject('updateTask', 't == null');
+    if (processId != null && processById(processId) == null) return _reject('updateTask', 'processId != null && processById(processId) == null');
     final probe = LifeTask(
       id: t.id,
       title: title.trim(),
@@ -99,7 +100,7 @@ extension TaskOps on AppController {
       minutes: minutes,
       log: t.log,
     );
-    if (!probe.isValid) return false;
+    if (!probe.isValid) return _reject('updateTask', '!probe.isValid');
     _commit(() {
       t
         ..title = probe.title
@@ -115,7 +116,10 @@ extension TaskOps on AppController {
   /// Перенос: новый день (сегодня или позже) или без даты. Дописывается в историю задачи.
   bool planTask(String id, DateTime? day) {
     final t = taskById(id);
-    if (t == null || !t.isOpen || !_dayOk(day) || t.log.length >= LifeTask.maxLog) return false;
+    if (t == null) return _reject('planTask', 't == null');
+    if (!t.isOpen) return _reject('planTask', '!t.isOpen');
+    if (!_dayOk(day)) return _reject('planTask', '!_dayOk(day)');
+    if (t.log.length >= LifeTask.maxLog) return _reject('planTask', 't.log.length >= LifeTask.maxLog');
     final key = day == null ? null : dayKey(day);
     if (t.day == key) return true;
     _commit(() => t.log.add(TaskChange(at: _clock(), step: TaskStep.planned, day: key)));
@@ -126,7 +130,9 @@ extension TaskOps on AppController {
   /// оценка — не факт; его можно указать, поправив событие. Возвращает id события.
   String? completeTask(String id, {DateTime? at, ResourceCost cost = ResourceCost.none}) {
     final t = taskById(id);
-    if (t == null || !t.isOpen || t.log.length >= LifeTask.maxLog) return null;
+    if (t == null) return _rejectNull('completeTask', 't == null');
+    if (!t.isOpen) return _rejectNull('completeTask', '!t.isOpen');
+    if (t.log.length >= LifeTask.maxLog) return _rejectNull('completeTask', 't.log.length >= LifeTask.maxLog');
     final evId = addEvent(
       title: t.title,
       dimensions: t.dimensions,
@@ -137,7 +143,7 @@ extension TaskOps on AppController {
       goalIds: [if (t.goalId != null && _d.goals.any((g) => g.id == t.goalId)) t.goalId!],
       refs: [EventRef(EventRef.task, t.id)],
     );
-    if (evId == null) return null;
+    if (evId == null) return _rejectNull('completeTask', 'evId == null');
     _commit(() => t.log.add(TaskChange(at: _clock(), step: TaskStep.done, eventId: evId)));
     return evId;
   }
@@ -145,7 +151,9 @@ extension TaskOps on AppController {
   /// Вернуть в работу: выполненную (её событие отменяется и остаётся в истории) или отменённую задачу.
   bool reopenTask(String id) {
     final t = taskById(id);
-    if (t == null || t.isOpen || t.log.length >= LifeTask.maxLog) return false;
+    if (t == null) return _reject('reopenTask', 't == null');
+    if (t.isOpen) return _reject('reopenTask', 't.isOpen');
+    if (t.log.length >= LifeTask.maxLog) return _reject('reopenTask', 't.log.length >= LifeTask.maxLog');
     final ev = t.doneChange?.eventId;
     if (ev != null) voidEvent(ev);
     _commit(() => t.log.add(TaskChange(at: _clock(), step: TaskStep.reopened)));
@@ -155,7 +163,9 @@ extension TaskOps on AppController {
   /// Отменить задачу: решено не делать. Задача и её история остаются.
   bool cancelTask(String id) {
     final t = taskById(id);
-    if (t == null || !t.isOpen || t.log.length >= LifeTask.maxLog) return false;
+    if (t == null) return _reject('cancelTask', 't == null');
+    if (!t.isOpen) return _reject('cancelTask', '!t.isOpen');
+    if (t.log.length >= LifeTask.maxLog) return _reject('cancelTask', 't.log.length >= LifeTask.maxLog');
     _commit(() => t.log.add(TaskChange(at: _clock(), step: TaskStep.cancelled)));
     return true;
   }

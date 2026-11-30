@@ -53,8 +53,15 @@ class Reminders extends ChangeNotifier {
         reviewTime: t(_kReviewTime, d.reviewTime),
       );
       _permitted = supported && await scheduler.permitted();
+      AppLog.i('reminders', 'state', {
+        'supported': supported,
+        'permitted': _permitted,
+        'checkIn': _prefs.checkIn,
+        'bills': _prefs.bills,
+        'review': _prefs.review,
+      });
     } catch (e, st) {
-      AppLog.e('Напоминания: не удалось прочитать настройки', e, st);
+      AppLog.e('reminders', 'reading reminder settings failed', e, st);
     }
     notifyListeners();
   }
@@ -70,10 +77,14 @@ class Reminders extends ChangeNotifier {
       await p.setInt(_kBillsTime, next.billsTime.encoded);
       await p.setBool(_kReview, next.review);
       await p.setInt(_kReviewTime, next.reviewTime.encoded);
+      AppLog.i('reminders', 'settings changed', {'checkIn': next.checkIn, 'bills': next.bills, 'review': next.review});
     } catch (e, st) {
-      AppLog.e('Напоминания: не удалось сохранить настройки', e, st);
+      AppLog.e('reminders', 'saving reminder settings failed', e, st);
     }
-    if (next.any && supported && !_permitted) _permitted = await scheduler.requestPermission();
+    if (next.any && supported && !_permitted) {
+      _permitted = await scheduler.requestPermission();
+      if (!_permitted) AppLog.w('reminders', 'notification permission denied — reminders will not be shown');
+    }
     await resync();
   }
 
@@ -81,6 +92,7 @@ class Reminders extends ChangeNotifier {
   Future<bool> requestPermission() async {
     if (!supported) return false;
     _permitted = await scheduler.requestPermission();
+    (_permitted ? AppLog.i : AppLog.w)('reminders', _permitted ? 'notification permission granted' : 'notification permission denied again');
     await resync();
     return _permitted;
   }
@@ -108,8 +120,13 @@ class Reminders extends ChangeNotifier {
               reviewDueAt: controller.nextReviewDueAt,
             );
       await scheduler.replaceAll(_scheduled);
+      if (effective.any && !_permitted) {
+        AppLog.w('reminders', 'reminders are on but notifications are not permitted — nothing scheduled');
+      } else if (effective.any) {
+        AppLog.i('reminders', 'schedule updated', {'count': _scheduled.length, 'next': _scheduled.isEmpty ? null : _scheduled.map((x) => x.at).reduce((a, b) => a.isBefore(b) ? a : b)});
+      }
     } catch (e, st) {
-      AppLog.e('Напоминания: расписание не обновлено', e, st);
+      AppLog.e('reminders', 'updating the schedule failed', e, st);
     }
     notifyListeners();
   }

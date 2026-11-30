@@ -4,11 +4,23 @@ import 'dart:math';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart' show compute;
 
+/// Почему копию не удалось расшифровать. Текст для человека — в интерфейсе (по языку приложения),
+/// здесь — причина и английское описание для журнала диагностики.
+enum DecryptFailure { notBackup, otherVersion, badHeader, wrongPassword }
+
 class BackupDecryptException implements Exception {
-  final String message;
-  const BackupDecryptException(this.message);
+  final DecryptFailure reason;
+  const BackupDecryptException(this.reason);
+
+  String get message => switch (reason) {
+        DecryptFailure.notBackup => 'not an encrypted Catenna backup',
+        DecryptFailure.otherVersion => 'backup format or KDF version differs',
+        DecryptFailure.badHeader => 'backup header is damaged',
+        DecryptFailure.wrongPassword => 'authentication failed: wrong password or damaged backup',
+      };
+
   @override
-  String toString() => message;
+  String toString() => 'BackupDecryptException: $message';
 }
 
 /// Шифрование резервных копий паролем: PBKDF2-HMAC-SHA256 → AES-256-GCM.
@@ -44,7 +56,7 @@ class BackupCipher {
 
   Future<String> encrypt(String plain, String passphrase) {
     if (passphrase.length < minPassphraseLength) {
-      throw ArgumentError('Пароль короче $minPassphraseLength символов');
+      throw ArgumentError('passphrase shorter than $minPassphraseLength characters');
     }
     return useIsolate ? compute(_encryptJob, <Object>[plain, passphrase, iterations]) : _encryptCore(plain, passphrase, iterations);
   }
@@ -87,17 +99,17 @@ class BackupCipher {
     final Map<String, dynamic> j;
     try {
       final d = jsonDecode(text);
-      if (d is! Map<String, dynamic> || d['format'] != format) throw const FormatException('не копия Catenna');
+      if (d is! Map<String, dynamic> || d['format'] != format) throw const FormatException('not a Catenna backup');
       j = d;
     } catch (_) {
-      throw const BackupDecryptException('Это не зашифрованная копия Catenna');
+      throw const BackupDecryptException(DecryptFailure.notBackup);
     }
     if (j['v'] != version || j['kdf'] != kdfName) {
-      throw const BackupDecryptException('Копия создана другой версией приложения');
+      throw const BackupDecryptException(DecryptFailure.otherVersion);
     }
     final iter = j['iter'];
     if (iter is! int || iter < 1000 || iter > _maxAcceptedIterations) {
-      throw const BackupDecryptException('Повреждён заголовок копии');
+      throw const BackupDecryptException(DecryptFailure.badHeader);
     }
     try {
       final salt = base64.decode(j['salt'] as String);
@@ -108,9 +120,9 @@ class BackupCipher {
       final clear = await AesGcm.with256bits().decrypt(SecretBox(ct, nonce: nonce, mac: Mac(mac)), secretKey: key, aad: _aad(iter));
       return utf8.decode(clear);
     } on SecretBoxAuthenticationError {
-      throw const BackupDecryptException('Неверный пароль или копия повреждена');
+      throw const BackupDecryptException(DecryptFailure.wrongPassword);
     } catch (_) {
-      throw const BackupDecryptException('Неверный пароль или копия повреждена');
+      throw const BackupDecryptException(DecryptFailure.wrongPassword);
     }
   }
 }

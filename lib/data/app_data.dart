@@ -269,7 +269,7 @@ class AppData {
         // отсутствие поля допустимо (поле новее копии), а явный null — нет; рост, цель по весу и время синхронизации
         // бывают пустыми по смыслу
         if (strict && j.containsKey(key) && !const {'lastHealthSyncMs', 'heightCm', 'bodyGoal', 'language'}.contains(key)) {
-          throw FormatException('AppData: поле "$key" не может быть null');
+          throw FormatException('AppData: field "$key" must not be null');
         }
         return fallback;
       }
@@ -277,7 +277,7 @@ class AppData {
         return parse(v);
       } catch (e, st) {
         if (strict) rethrow;
-        AppLog.e('AppData: поле "$key" повреждено — запись будет запрещена', e, st);
+        AppLog.e('storage', 'field is damaged — writes will be blocked', e, st, {'field': key});
         damaged.add(key);
         return fallback;
       }
@@ -300,7 +300,7 @@ class AppData {
           final key = keyOf(entry);
           if (!seen.add(key)) {
             throw FormatException(
-              'AppData: поле "$field" содержит повторяющийся ключ "$key"',
+              'AppData: field "$field" has a duplicate key "$key"',
             );
           }
         }
@@ -318,7 +318,7 @@ class AppData {
       // свои данные читаются как есть; импортированная копия обязана укладываться в те же пределы, что и правки
       if (strict && entries.length > maxLength) {
         throw FormatException(
-          'AppData: поле "$field" превышает допустимый размер ($maxLength)',
+          'AppData: field "$field" exceeds the allowed size ($maxLength)',
         );
       }
       final parsed = entries
@@ -332,7 +332,7 @@ class AppData {
           final id = idOf(entry);
           if (!seenIds.add(id)) {
             throw FormatException(
-              'AppData: поле "$field" содержит повторяющийся id "$id"',
+              'AppData: field "$field" has a duplicate id "$id"',
             );
           }
         }
@@ -346,7 +346,7 @@ class AppData {
     if (schema < 23 && j['achievements'] != null) {
       final ach = pick<List<LifeEvent>>('achievements', (v) => _achievementsToEvents(v, goals), <LifeEvent>[]);
       final ids = {for (final e in events) e.id};
-      if (strict && ach.any((e) => ids.contains(e.id))) throw const FormatException('AppData: достижение повторяет id события');
+      if (strict && ach.any((e) => ids.contains(e.id))) throw const FormatException('AppData: achievement id duplicates an event id');
       events = [...events, ...ach.where((e) => !ids.contains(e.id))]..sort(compareEvents);
     }
 
@@ -381,7 +381,7 @@ class AppData {
       processes: pick<List<LifeProcess>>('processes', (v) {
         final list = uniqueCollection(v, 'processes', LifeProcess.fromJson, (entry) => entry.id);
         if (strict && list.length > kMaxProcesses) {
-          throw const FormatException('AppData: поле "processes" превышает допустимый размер ($kMaxProcesses)');
+          throw const FormatException('AppData: field "processes" exceeds the limit ($kMaxProcesses)');
         }
         return list;
       }, <LifeProcess>[]),
@@ -398,7 +398,7 @@ class AppData {
           if (strict) {
             for (final rule in rules) {
               if (finCategory(rule.categoryId) == null) {
-                throw FormatException('AppData: неизвестная категория повторяющейся операции "${rule.categoryId}"');
+                throw FormatException('AppData: unknown category of a recurring transaction "${rule.categoryId}"');
               }
             }
           }
@@ -414,73 +414,73 @@ class AppData {
       weights: pick<List<WeightEntry>>('weights', (v) {
         final list = uniqueCollection(v, 'weights', WeightEntry.fromJson, (entry) => entry.id);
         if (strict && list.length > kMaxSnapshots) {
-          throw const FormatException('AppData: поле "weights" превышает допустимый размер ($kMaxSnapshots)');
+          throw const FormatException('AppData: field "weights" exceeds the limit ($kMaxSnapshots)');
         }
         return list..sort((a, b) => a.at.compareTo(b.at));
       }, <WeightEntry>[]),
       accounts: pick<List<Account>>('accounts', (v) {
         final list = uniqueCollection(v, 'accounts', Account.fromJson, (entry) => entry.id);
-        if (strict && list.length > 200) throw const FormatException('AppData: поле "accounts" превышает допустимый размер (200)');
+        if (strict && list.length > 200) throw const FormatException('AppData: field "accounts" exceeds the limit (200)');
         return list;
       }, <Account>[]),
       experiments: pick<List<Experiment>>('experiments', (v) {
         final list = uniqueCollection(v, 'experiments', Experiment.fromJson, (entry) => entry.id);
-        if (strict && list.length > 500) throw const FormatException('AppData: поле "experiments" превышает допустимый размер (500)');
+        if (strict && list.length > 500) throw const FormatException('AppData: field "experiments" exceeds the limit (500)');
         return list;
       }, <Experiment>[]),
       checkIns: pick<List<DayCheckIn>>('checkins', (v) {
         final list = uniqueCollection(v, 'checkins', DayCheckIn.fromJson, (entry) => entry.id);
         if (strict && list.length > kMaxCheckIns) {
-          throw const FormatException('AppData: поле "checkins" превышает допустимый размер ($kMaxCheckIns)');
+          throw const FormatException('AppData: field "checkins" exceeds the limit ($kMaxCheckIns)');
         }
         return list..sort((a, b) => a.recordedAt.compareTo(b.recordedAt));
       }, <DayCheckIn>[]),
       imports: pick<List<StatementImport>>('imports', (v) {
         final list = uniqueCollection(v, 'imports', StatementImport.fromJson, (entry) => entry.id);
-        if (strict && list.length > 5000) throw const FormatException('AppData: поле "imports" превышает допустимый размер (5000)');
+        if (strict && list.length > 5000) throw const FormatException('AppData: field "imports" exceeds the limit (5000)');
         return list..sort((a, b) => a.at.compareTo(b.at));
       }, <StatementImport>[]),
       bills: pick<List<Bill>>('bills', (v) {
         final list = uniqueCollection(v, 'bills', Bill.fromJson, (entry) => entry.id);
-        if (strict && list.length > 300) throw const FormatException('AppData: поле "bills" превышает допустимый размер (300)');
+        if (strict && list.length > 300) throw const FormatException('AppData: field "bills" exceeds the limit (300)');
         return list;
       }, <Bill>[]),
       categories: pick<List<CustomCategory>>('categories', (v) {
         final list = uniqueCollection(v, 'categories', CustomCategory.fromJson, (entry) => entry.id);
-        if (strict && list.length > 200) throw const FormatException('AppData: поле "categories" превышает допустимый размер (200)');
+        if (strict && list.length > 200) throw const FormatException('AppData: field "categories" exceeds the limit (200)');
         return list;
       }, <CustomCategory>[]),
       importRules: pick<List<ImportRule>>('importRules', (v) {
         final list = uniqueCollection(v, 'importRules', ImportRule.fromJson, (entry) => entry.id);
-        if (strict && list.length > 1000) throw const FormatException('AppData: поле "importRules" превышает допустимый размер (1000)');
+        if (strict && list.length > 1000) throw const FormatException('AppData: field "importRules" exceeds the limit (1000)');
         return list;
       }, <ImportRule>[]),
       tasks: pick<List<LifeTask>>('tasks', (v) {
         final list = uniqueCollection(v, 'tasks', LifeTask.fromJson, (entry) => entry.id);
-        if (strict && list.length > kMaxTasks) throw const FormatException('AppData: поле "tasks" превышает допустимый размер ($kMaxTasks)');
+        if (strict && list.length > kMaxTasks) throw const FormatException('AppData: field "tasks" exceeds the limit ($kMaxTasks)');
         return list;
       }, <LifeTask>[]),
       heightCm: pick<int?>('heightCm', (v) {
         final h = (v as num).toInt();
-        if (h < 50 || h > 272 || v != h) throw FormatException('AppData: недопустимый рост $v');
+        if (h < 50 || h > 272 || v != h) throw FormatException('AppData: invalid height $v');
         return h;
       }, null),
       hiddenSections: pick<Set<String>>('hiddenSections', (v) {
         final list = v as List;
         // неизвестный раздел (из более новой версии) не ошибка: просто не применяется
-        if (list.any((x) => x is! String)) throw const FormatException('AppData: hiddenSections — не строки');
+        if (list.any((x) => x is! String)) throw const FormatException('AppData: hiddenSections must be strings');
         return {for (final x in list.cast<String>()) if (Sections.isValid(x)) x};
       }, <String>{}),
       bodyGoal: pick<String?>('bodyGoal', (v) {
-        if (v is! String || !BodyGoal.isValid(v)) throw FormatException('AppData: неизвестная цель по весу "$v"');
+        if (v is! String || !BodyGoal.isValid(v)) throw FormatException('AppData: unknown weight goal "$v"');
         return v;
       }, null),
       language: pick<String?>('language', (v) {
-        if (v is! String || !kLanguages.contains(v)) throw FormatException('AppData: неизвестный язык "$v"');
+        if (v is! String || !kLanguages.contains(v)) throw FormatException('AppData: unknown language "$v"');
         return v;
       }, null),
       currency: pick<String>('currency', (v) {
-        if (v is! String || currencyByCode(v) == null) throw FormatException('AppData: неизвестная валюта "$v"');
+        if (v is! String || currencyByCode(v) == null) throw FormatException('AppData: unknown currency "$v"');
         return v;
       }, kDefaultCurrency),
       lastHealthSyncMs: pick<int?>('lastHealthSyncMs', (v) => (v as num).toInt(), null),
@@ -490,15 +490,15 @@ class AppData {
   static Map<String, DaySnapshot> _parseSnapshots(dynamic v, {required bool strict, required List<String> damaged}) {
     final raw = v as List;
     if (strict && raw.length > kMaxSnapshots) {
-      throw const FormatException('AppData: поле "snapshots" превышает допустимый размер ($kMaxSnapshots)');
+      throw const FormatException('AppData: field "snapshots" exceeds the limit ($kMaxSnapshots)');
     }
     final out = <String, DaySnapshot>{};
     for (var i = 0; i < raw.length; i++) {
       final e = raw[i];
       final s = e is Map ? DaySnapshot.tryFromJson(Map<String, dynamic>.from(e)) : null;
       if (s == null || out.containsKey(s.day)) {
-        if (strict) throw FormatException('AppData: поле "snapshots" — запись #$i повреждена или повторяет день');
-        AppLog.e('AppData: снимок дня #$i пропущен (повреждён или повторяет день)');
+        if (strict) throw FormatException('AppData: field "snapshots" — record #$i is damaged or repeats a day');
+        AppLog.w('storage', 'day snapshot skipped: damaged or duplicate day', {'index': i});
         damaged.add('snapshots #$i');
         continue;
       }
@@ -518,13 +518,13 @@ class AppData {
       final a = raw as Map<String, dynamic>;
       final id = a['id'], title = a['title'];
       if (id is! String || id.trim().isEmpty || title is! String || title.trim().isEmpty) {
-        throw const FormatException('AppData: достижение без id или названия');
+        throw const FormatException('AppData: achievement without id or title');
       }
-      if (!seen.add(id)) throw FormatException('AppData: повторяющийся id достижения "$id"');
+      if (!seen.add(id)) throw FormatException('AppData: duplicate achievement id "$id"');
       final ms = a['atMs'];
       final month = '${a['date'] ?? ''}';
       final at = ms is int ? DateTime.fromMillisecondsSinceEpoch(ms) : parseMonthYear(month);
-      if (at == null) throw FormatException('AppData: у достижения «$title» нет даты');
+      if (at == null) throw FormatException('AppData: achievement "$id" has no date');
       final category = '${a['category'] ?? ''}'.trim();
       final goalId = id.startsWith('goal_done_') ? id.substring('goal_done_'.length) : null;
       final goal = goalId == null ? null : byId[goalId];
@@ -543,7 +543,7 @@ class AppData {
         goalIds: [if (goal != null) goal.id],
         source: goalId != null ? EventSource.auto : EventSource.manual,
       );
-      if (!e.isValid) throw FormatException('AppData: достижение «$title» не переносится в журнал событий');
+      if (!e.isValid) throw FormatException('AppData: achievement "$id" cannot be converted to an event');
       out.add(e);
     }
     return out;
@@ -555,7 +555,7 @@ class AppData {
   static List<LifeEvent> _parseEvents(dynamic v, {required bool strict, required List<String> damaged}) {
     final raw = v as List;
     if (strict && raw.length > kMaxLifeEvents) {
-      throw const FormatException('AppData: поле "events" превышает допустимый размер ($kMaxLifeEvents)');
+      throw const FormatException('AppData: field "events" exceeds the limit ($kMaxLifeEvents)');
     }
     final out = <LifeEvent>[];
     final ids = <String>{};
@@ -563,8 +563,8 @@ class AppData {
       final e = raw[i];
       final ev = e is Map ? LifeEvent.tryFromJson(Map<String, dynamic>.from(e)) : null;
       if (ev == null || !ids.add(ev.id)) {
-        if (strict) throw FormatException('AppData: поле "events" — запись #$i повреждена или повторяет id');
-        AppLog.e('AppData: событие #$i пропущено (повреждено или повторяет id)');
+        if (strict) throw FormatException('AppData: field "events" — record #$i is damaged or repeats an id');
+        AppLog.w('storage', 'event skipped: damaged or duplicate id', {'index': i});
         damaged.add('events #$i');
         continue;
       }
@@ -572,7 +572,7 @@ class AppData {
     }
     if (strict) {
       final problem = eventJournalProblem(out);
-      if (problem != null) throw FormatException('AppData: поле "events": $problem');
+      if (problem != null) throw FormatException('AppData: field "events": $problem');
     }
     out.sort(compareEvents);
     return out;

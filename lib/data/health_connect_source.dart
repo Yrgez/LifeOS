@@ -45,17 +45,20 @@ class HealthConnectSource implements HealthDataSource {
   Future<bool> requestPermission() async {
     await _ensureConfigured();
     final ok = await _health.requestAuthorization(_types, permissions: _access);
+    if (!ok) AppLog.w('health', 'activity permission (steps, calories) not granted by the user');
     if (ok) {
       // Второй запрос — доступ к питанию (белок). Результат не важен для подключения.
       try {
-        await _health.requestAuthorization(_nutrition, permissions: _nutritionAccess);
+        final n = await _health.requestAuthorization(_nutrition, permissions: _nutritionAccess);
+        if (!n) AppLog.w('health', 'nutrition permission (protein) not granted');
       } catch (e, st) {
-        AppLog.e('Health Connect: не удалось запросить доступ к питанию', e, st);
+        AppLog.e('health', 'nutrition permission request failed', e, st);
       }
       try {
-        await _health.requestAuthorization(_body, permissions: _bodyAccess);
+        final b = await _health.requestAuthorization(_body, permissions: _bodyAccess);
+        if (!b) AppLog.w('health', 'sleep and weight permission not granted');
       } catch (e, st) {
-        AppLog.e('Health Connect: не удалось запросить доступ ко сну и весу', e, st);
+        AppLog.e('health', 'sleep and weight permission request failed', e, st);
       }
     }
     return ok;
@@ -90,14 +93,13 @@ class HealthConnectSource implements HealthDataSource {
         }
         // Диагностика: видно, отдаёт ли источник активные калории вообще.
         if (points.isEmpty) {
-          AppLog.d('Диагностика Health Connect: записей активных калорий нет — источник (например, Samsung Health) '
-              'не передаёт их в Health Connect');
+          AppLog.w('health', 'no active calorie records — the source app (e.g. Samsung Health) does not share them with Health Connect',
+              {'days': days.length});
         } else {
-          final src = points.map((p) => p.sourceName).toSet().join(', ');
-          AppLog.d('Диагностика Health Connect: активных калорий — записей ${points.length}, источники: $src');
+          AppLog.i('health', 'active calories read', {'records': points.length, 'days': kcalByDay.length, 'sources': points.map((p) => p.sourceName).toSet()});
         }
       } catch (e, st) {
-        AppLog.e('Health Connect: не удалось прочитать активные калории', e, st);
+        AppLog.e('health', 'reading active calories failed', e, st);
       }
       return kcalByDay;
     }
@@ -107,6 +109,7 @@ class HealthConnectSource implements HealthDataSource {
       final proteinByDay = <DateTime, double>{};
       try {
         final granted = await _health.hasPermissions(_nutrition, permissions: _nutritionAccess) ?? false;
+        if (!granted) AppLog.i('health', 'protein skipped: no nutrition permission');
         if (granted) {
           var meals = await _health.getHealthDataFromTypes(
             types: const [HealthDataType.NUTRITION],
@@ -124,9 +127,10 @@ class HealthConnectSource implements HealthDataSource {
               }
             }
           }
+          AppLog.i('health', 'nutrition read', {'records': meals.length, 'daysWithProtein': proteinByDay.length});
         }
       } catch (e, st) {
-        AppLog.e('Health Connect: не удалось прочитать питание (белок)', e, st);
+        AppLog.e('health', 'reading nutrition (protein) failed', e, st);
       }
       return proteinByDay;
     }
@@ -137,6 +141,7 @@ class HealthConnectSource implements HealthDataSource {
       final weightByDay = <DateTime, ({DateTime at, double kg})>{};
       try {
         final granted = await _health.hasPermissions(_body, permissions: _bodyAccess) ?? false;
+        if (!granted) AppLog.i('health', 'sleep and weight skipped: no permission');
         if (granted) {
           var sleeps = await _health.getHealthDataFromTypes(
             types: const [HealthDataType.SLEEP_SESSION],
@@ -161,10 +166,10 @@ class HealthConnectSource implements HealthDataSource {
               if (prev == null || p.dateFrom.isAfter(prev.at)) weightByDay[key] = (at: p.dateFrom, kg: v.numericValue.toDouble());
             }
           }
-          AppLog.d('Health Connect: сон — сеансов ${sleeps.length}, вес — замеров ${ws.length}');
+          AppLog.i('health', 'sleep and weight read', {'sleepSessions': sleeps.length, 'sleepDays': sleepByDay.length, 'weightRecords': ws.length});
         }
       } catch (e, st) {
-        AppLog.e('Health Connect: не удалось прочитать сон и вес', e, st);
+        AppLog.e('health', 'reading sleep and weight failed', e, st);
       }
       return (sleep: sleepByDay, weight: weightByDay);
     }
@@ -175,7 +180,7 @@ class HealthConnectSource implements HealthDataSource {
       try {
         return await _health.getTotalStepsInInterval(interval.start, interval.end);
       } catch (e, st) {
-        AppLog.e('Health Connect: не удалось прочитать шаги за ${d.toIso8601String()}', e, st);
+        AppLog.e('health', 'reading steps failed', e, st, {'day': '${d.year}-${d.month}-${d.day}'});
         return null;
       }
     }
@@ -183,6 +188,8 @@ class HealthConnectSource implements HealthDataSource {
     final kcalF = readKcal(), proteinF = readProtein(), bodyF = readBody();
     final stepsF = Future.wait([for (final d in days) readSteps(d)]);
     final kcalByDay = await kcalF, proteinByDay = await proteinF, body = await bodyF, steps = await stepsF;
+    final missing = steps.where((x) => x == null).length;
+    AppLog.i('health', 'steps read', {'days': days.length, 'failedDays': missing, 'today': steps.last});
     if (kDebugMode) await _logStepsDiagnostics(days.last, now, steps.last);
     return [
       for (final (i, d) in days.indexed)
@@ -214,11 +221,10 @@ class HealthConnectSource implements HealthDataSource {
           bySource[p.sourceName] = (bySource[p.sourceName] ?? 0) + v.numericValue.toDouble();
         }
       }
-      final src = bySource.entries.map((e) => '${e.key}: ${e.value.round()}').join('; ');
-      AppLog.d('Диагностика Health Connect: шаги сегодня — агрегат $aggregate, сумма записей ${sum.round()} '
-          '(записей ${pts.length}; $src)');
+      AppLog.i('health', 'steps today: platform aggregate vs sum of records',
+          {'aggregate': aggregate, 'sum': sum.round(), 'records': pts.length, 'bySource': bySource.entries.map((e) => '${e.key}:${e.value.round()}')});
     } catch (e, st) {
-      AppLog.e('Health Connect: диагностика шагов не удалась', e, st);
+      AppLog.e('health', 'steps cross-check failed', e, st);
     }
   }
 }

@@ -15,7 +15,7 @@ class SchemaTooNewException implements Exception {
   final int version;
   const SchemaTooNewException(this.version);
   @override
-  String toString() => 'Данные сохранены более новой версией приложения (схема $version, поддерживается до $kSchemaVersion)';
+  String toString() => 'Data was written by a newer app version (schema $version, supported up to $kSchemaVersion)';
 }
 
 /// Репозиторий в памяти: для тестов и превью.

@@ -134,11 +134,11 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
     private void pickFolder(MethodChannel.Result result) {
         Activity activity = activityBinding == null ? null : activityBinding.getActivity();
         if (activity == null) {
-            result.error("no_activity", "Нет активного экрана для выбора папки", null);
+            result.error("no_activity", "No active screen to pick a folder", null);
             return;
         }
         if (pendingPick != null) {
-            result.error("busy", "Выбор папки уже открыт", null);
+            result.error("busy", "Folder picker is already open", null);
             return;
         }
         pendingPick = result;
@@ -152,11 +152,11 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
     private void saveAs(MethodChannel.Result result, String name, byte[] bytes, String mime) {
         Activity activity = activityBinding == null ? null : activityBinding.getActivity();
         if (activity == null) {
-            result.error("no_activity", "Нет активного экрана для сохранения файла", null);
+            result.error("no_activity", "No active screen to save a file", null);
             return;
         }
         if (pendingSave != null) {
-            result.error("busy", "Сохранение файла уже открыто", null);
+            result.error("busy", "File save dialog is already open", null);
             return;
         }
         pendingSave = result;
@@ -182,7 +182,7 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
         background(result, () -> {
             ContentResolver r = context.getContentResolver();
             try (OutputStream out = r.openOutputStream(doc, "w")) {
-                if (out == null) throw new IllegalStateException("Файл недоступен для записи");
+                if (out == null) throw new IllegalStateException("File is not writable");
                 out.write(bytes);
                 out.flush();
             } catch (Exception e) {
@@ -242,9 +242,9 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
     private String writeFile(Uri tree, String name, byte[] bytes, String mime) throws Exception {
         ContentResolver r = context.getContentResolver();
         Uri doc = DocumentsContract.createDocument(r, folderDoc(tree), mime == null ? "application/octet-stream" : mime, name);
-        if (doc == null) throw new IllegalStateException("Папка не дала создать файл");
+        if (doc == null) throw new IllegalStateException("The folder refused to create the file");
         try (OutputStream out = r.openOutputStream(doc, "w")) {
-            if (out == null) throw new IllegalStateException("Файл недоступен для записи");
+            if (out == null) throw new IllegalStateException("File is not writable");
             out.write(bytes);
             out.flush();
         } catch (Exception e) {

@@ -31,7 +31,7 @@ class SecuritySettings {
         prefs: p,
       );
     } catch (e, st) {
-      AppLog.e('Не удалось прочитать настройки защиты', e, st);
+      AppLog.e('lock', 'reading security settings failed — using defaults (lock off)', e, st);
       return SecuritySettings(prefs: prefs);
     }
   }
@@ -43,7 +43,7 @@ class SecuritySettings {
       await p.setInt(_kTimeout, lockTimeoutSec);
       await p.setBool(_kScreen, screenProtection);
     } catch (e, st) {
-      AppLog.e('Не удалось сохранить настройки защиты', e, st);
+      AppLog.e('lock', 'saving security settings failed', e, st);
     }
   }
 }

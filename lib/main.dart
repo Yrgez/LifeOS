@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:ui';
+
+import 'package:flutter/foundation.dart' show kProfileMode, kReleaseMode;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -7,6 +10,7 @@ import 'package:sqflite_sqlcipher/sqflite.dart' show getDatabasesPath;
 
 import 'app.dart';
 import 'core/app_log.dart';
+import 'core/app_version.dart';
 import 'data/app_data.dart';
 import 'data/folder_backup_storage.dart';
 import 'data/local_reminder_scheduler.dart';
@@ -27,19 +31,38 @@ import 'state/reminders.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final startup = Stopwatch()..start();
 
-  // Глобальный перехват ошибок: больше никаких тихих падений.
+  // Глобальный перехват ошибок: больше никаких тихих падений — каждое попадает в журнал со стеком.
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
-    AppLog.e('FlutterError', details.exception, details.stack);
+    AppLog.e('app', 'Flutter framework error', details.exception, details.stack, {
+      if (details.library != null) 'library': details.library,
+      if (details.context != null) 'context': details.context!.toDescription(),
+    });
   };
   PlatformDispatcher.instance.onError = (error, stack) {
-    AppLog.e('Необработанная ошибка', error, stack);
+    AppLog.e('app', 'uncaught error', error, stack);
     return true;
   };
 
+  // Журнал диагностики — файлом рядом с базой: переживает перезапуск и падение, наружу не уходит.
+  final dbDir = await getDatabasesPath();
+  AppLog.attachFile(p.join(dbDir, 'catenna-diagnostics.log'));
+  AppLog.i('app', 'session start', {
+    'version': kAppVersion.isEmpty ? 'dev' : kAppVersion,
+    'build': kAppBuild.isEmpty ? '-' : kAppBuild,
+    'commit': kAppCommit.isEmpty ? '-' : kAppCommit,
+    'mode': kReleaseMode ? 'release' : (kProfileMode ? 'profile' : 'debug'),
+    'os': '${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
+    'dart': Platform.version.split(' ').first,
+    'deviceLocale': Platform.localeName,
+    'schema': kSchemaVersion,
+    'db': kDbVersion,
+  });
+
   // ---- хранилище: SQLite (при включённом шифровании — SQLCipher с ключом из Keystore) ----
-  final dbPath = p.join(await getDatabasesPath(), 'catenna.db');
+  final dbPath = p.join(dbDir, 'catenna.db');
   final keys = SecureKeyStore();
   final encryption = DbEncryptionManager(open: openSqlCipher, keys: keys, path: dbPath, tables: SqliteAppRepository.tables);
   Object? recoveryError;
@@ -47,7 +70,7 @@ Future<void> main() async {
     await encryption.recover(); // доводит или откатывает прерванную смену шифрования — до открытия базы
   } catch (e, st) {
     recoveryError = e;
-    AppLog.e('Не удалось восстановить состояние шифрования', e, st);
+    AppLog.e('crypto', 'encryption state recovery failed — writes will be blocked', e, st);
   }
 
   final repository = SqliteAppRepository(
@@ -62,7 +85,7 @@ Future<void> main() async {
     initialData: (now) => AppData.blank(now: now),
   );
   if (recoveryError != null) {
-    controller.blockWrites('не удалось восстановить состояние шифрования: $recoveryError');
+    controller.blockWrites('encryption state recovery failed: ${AppLog.describeError(recoveryError)}');
   }
   await controller.load(); // при сбое загрузки или восстановления запись остаётся отключённой
 
@@ -94,6 +117,16 @@ Future<void> main() async {
   );
   await security.init();
 
+  AppLog.i('app', 'ready', {
+    'startupMs': startup.elapsedMilliseconds,
+    'loaded': controller.loaded,
+    'readOnly': controller.loadFailed,
+    'language': controller.language,
+    'encrypted': security.encrypted,
+    'lock': lock.enabled,
+    'health': controller.healthEnabled,
+    'onboarded': controller.onboardingDone,
+  });
   runApp(CatennaApp(controller: controller, security: security));
   unawaited(backup.maybeRun());
   unawaited(reminders.resync()); // не ждём: копия пишется в фоне, ошибка запоминается и видна на «Сегодня»

@@ -116,7 +116,7 @@ class SqliteAppRepository implements AppRepository {
 
   static Future<void> onUpgradeSchema(Database db, int oldVersion, int newVersion) async {
     // Шаги миграции: каждый — для перехода со своей версии; выполняются по порядку.
-    if (oldVersion < 4) throw StateError('база версии $oldVersion — не база Catenna'); // такие создавали только сборки LIFE OS
+    if (oldVersion < 4) throw StateError('database version $oldVersion is not a Catenna database'); // такие создавали только сборки LIFE OS
     if (oldVersion < 5) await _addTxHistColumn(db);
   }
 
@@ -156,22 +156,35 @@ class SqliteAppRepository implements AppRepository {
     final db = await _open();
     final init = await db.query('kv', where: 'k = ?', whereArgs: ['initialized']);
 
-    if (init.isEmpty) return null; // база пуста: первый запуск
+    if (init.isEmpty) {
+      AppLog.i('storage', 'database is empty: first launch');
+      return null;
+    }
 
     final j = await _readAll(db);
     final v = (j['schemaVersion'] as num?)?.toInt() ?? 0;
     if (v > kSchemaVersion) throw SchemaTooNewException(v);
-    if (v < kMinSchemaVersion) throw FormatException('SQLite: схема данных $v не поддерживается (с $kMinSchemaVersion)');
+    if (v < kMinSchemaVersion) throw FormatException('SQLite: data schema $v is not supported (minimum $kMinSchemaVersion)');
     final data = AppData.fromJson(j);
+    if (data.damaged.isNotEmpty) AppLog.e('storage', 'damaged data on load — writes will be blocked', null, null, {'damaged': data.damaged.take(20)});
     if (v < kSchemaVersion && data.damaged.isEmpty) {
       // Переход на новую схему: AppData уже перенесла данные — записываем всё целиком, упразднённое удаляем.
       _resetSnapshots();
       await save(data); // полная запись удаляет и упразднённые коллекции — в той же транзакции
-      AppLog.d('SQLite: данные переведены со схемы $v на $kSchemaVersion');
+      AppLog.i('storage', 'data migrated to the new schema and rewritten in full', {'from': v, 'to': kSchemaVersion});
     } else {
       _snapshotFrom(data.toJson(includeLogs: false));
     }
-    AppLog.d('SQLite: загрузка — ${data.workoutSets.length} подходов, ${data.transactions.length} операций, ${data.events.length} событий, ${sw.elapsedMilliseconds} мс');
+    AppLog.i('storage', 'loaded', {
+      'schema': v,
+      'events': data.events.length,
+      'transactions': data.transactions.length,
+      'sets': data.workoutSets.length,
+      'snapshots': data.snapshots.length,
+      'goals': data.goals.length,
+      'processes': data.processes.length,
+      'ms': sw.elapsedMilliseconds,
+    });
     return data;
   }
 
@@ -182,8 +195,9 @@ class SqliteAppRepository implements AppRepository {
       try {
         return jsonDecode(raw);
       } catch (e, st) {
-        AppLog.e('SQLite: повреждена запись «$what»; загрузка остановлена во избежание потери данных', e, st);
-        throw FormatException('SQLite: повреждена запись «$what»: $e', raw);
+        AppLog.e('storage', 'corrupt record — load stopped so that nothing is overwritten', e, st, {'record': what});
+        // без исходного текста записи: это данные человека
+        throw FormatException('SQLite: corrupt record "$what": ${e is FormatException ? e.message : e.runtimeType}');
       }
     }
 
@@ -343,7 +357,7 @@ class SqliteAppRepository implements AppRepository {
     _docSnap = {for (final e in docs.entries) e.key: e.value.fp};
 
     if (full || sw.elapsedMilliseconds >= 50) {
-      AppLog.d('SQLite: сохранение (${full ? 'полное' : 'точечное'}) — строк журналов: $logOps, ${sw.elapsedMilliseconds} мс');
+      AppLog.i('storage', full ? 'saved (full rewrite)' : 'saved (slow incremental)', {'logRows': logOps, 'ms': sw.elapsedMilliseconds});
     }
   }
 

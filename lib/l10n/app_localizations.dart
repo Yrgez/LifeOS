@@ -470,6 +470,12 @@ abstract class AppLocalizations {
   /// **'Backing up…'**
   String get backingUp;
 
+  /// No description provided for @backupBadHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup header is damaged'**
+  String get backupBadHeader;
+
   /// No description provided for @backupCaps.
   ///
   /// In en, this message translates to:
@@ -518,6 +524,12 @@ abstract class AppLocalizations {
   /// **'backup password not found — set it again'**
   String get backupNoPassword;
 
+  /// No description provided for @backupNotEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not an encrypted Catenna backup'**
+  String get backupNotEncrypted;
+
   /// No description provided for @backupNotWritten.
   ///
   /// In en, this message translates to:
@@ -529,6 +541,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back up now'**
   String get backupNow;
+
+  /// No description provided for @backupOtherVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup was created by another version of the app'**
+  String get backupOtherVersion;
 
   /// No description provided for @backupPartialData.
   ///
@@ -565,6 +583,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Backup written: {p0}'**
   String backupWritten(Object? p0);
+
+  /// No description provided for @backupWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password or the backup is damaged'**
+  String get backupWrongPassword;
 
   /// No description provided for @backupsFolderDefault.
   ///
@@ -1797,6 +1821,12 @@ abstract class AppLocalizations {
   /// **'statement rules'**
   String get damagedImportRules;
 
+  /// No description provided for @damagedProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged: {p0}. Changes are not saved so that the real data is not overwritten. Restore it from a backup (Settings).'**
+  String damagedProblem(Object? p0);
+
   /// No description provided for @damagedProcesses.
   ///
   /// In en, this message translates to:
@@ -1874,12 +1904,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Data restored'**
   String get dataRestored;
-
-  /// No description provided for @dataUnchangedSuffix.
-  ///
-  /// In en, this message translates to:
-  /// **'{p0}\nThe data was not changed.'**
-  String dataUnchangedSuffix(Object? p0);
 
   /// No description provided for @dateEllipsis.
   ///
@@ -2346,14 +2370,8 @@ abstract class AppLocalizations {
   /// No description provided for @diagnosticLogHint.
   ///
   /// In en, this message translates to:
-  /// **'Entries: {p0} • tap to copy'**
-  String diagnosticLogHint(Object? p0);
-
-  /// No description provided for @diagnosticsCopied.
-  ///
-  /// In en, this message translates to:
-  /// **'Diagnostic log copied'**
-  String get diagnosticsCopied;
+  /// **'Entries: {p0} · deviations {p1} · failures {p2}'**
+  String diagnosticLogHint(Object? p0, Object? p1, Object? p2);
 
   /// No description provided for @dimBody.
   ///
@@ -4173,6 +4191,24 @@ abstract class AppLocalizations {
   /// **'Unlock Catenna'**
   String get lockUnlockReason;
 
+  /// No description provided for @logActionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In English, without personal data: times, events, ids and counts. Kept on the phone across restarts.'**
+  String get logActionsHint;
+
+  /// No description provided for @logClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the log'**
+  String get logClear;
+
+  /// No description provided for @logCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostic log cleared'**
+  String get logCleared;
+
   /// No description provided for @logCpAdded.
   ///
   /// In en, this message translates to:
@@ -4196,12 +4232,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checkpoint no longer done: “{p0}”'**
   String logCpUndone(Object? p0);
-
-  /// No description provided for @logEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'(the log is empty)'**
-  String get logEmpty;
 
   /// No description provided for @logGoalAchieved.
   ///
@@ -4262,6 +4292,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wording: “{p0}” → “{p1}”'**
   String logGoalWording(Object? p0, Object? p1);
+
+  /// No description provided for @logSaveFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a file'**
+  String get logSaveFile;
 
   /// No description provided for @logSet.
   ///

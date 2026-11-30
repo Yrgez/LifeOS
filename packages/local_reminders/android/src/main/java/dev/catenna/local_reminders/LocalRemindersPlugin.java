@@ -118,7 +118,7 @@ public class LocalRemindersPlugin implements FlutterPlugin, MethodChannel.Method
             return;
         }
         if (pendingPermission != null) {
-            result.error("busy", "Запрос разрешения уже открыт", null);
+            result.error("busy", "Permission request is already open", null);
             return;
         }
         pendingPermission = result;

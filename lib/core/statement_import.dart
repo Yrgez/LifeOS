@@ -44,7 +44,10 @@ String statementFingerprint(DateTime at, int signed, String note) => '${dayKey(a
 class RejectedRow {
   final int line;
   final String reason;
-  const RejectedRow(this.line, this.reason);
+
+  /// Причина кодом для журнала диагностики (date / future / amount / zero): в [reason] бывает текст ячейки.
+  final String code;
+  const RejectedRow(this.line, this.reason, this.code);
 }
 
 class ParsedStatement {
@@ -227,11 +230,11 @@ ParsedStatement parseStatement(String text, ColumnMapping mapping, {required Dat
     final line = k < lines.length ? lines[k] : t.headerLine + k + 1;
     final at = parseStatementDate(cell(r, mapping.date));
     if (at == null) {
-      rejected.add(RejectedRow(line, tr.rejDate(cell(r, mapping.date).trim())));
+      rejected.add(RejectedRow(line, tr.rejDate(cell(r, mapping.date).trim()), 'date'));
       continue;
     }
     if (at.isAfter(now.add(const Duration(days: 1)))) {
-      rejected.add(RejectedRow(line, tr.rejFuture));
+      rejected.add(RejectedRow(line, tr.rejFuture, 'future'));
       continue;
     }
     int? signed;
@@ -243,11 +246,11 @@ ParsedStatement parseStatement(String text, ColumnMapping mapping, {required Dat
       if (inc != null || exp != null) signed = (inc?.abs() ?? 0) - (exp?.abs() ?? 0);
     }
     if (signed == null) {
-      rejected.add(RejectedRow(line, tr.rejAmount));
+      rejected.add(RejectedRow(line, tr.rejAmount, 'amount'));
       continue;
     }
     if (signed == 0) {
-      rejected.add(RejectedRow(line, tr.rejZero));
+      rejected.add(RejectedRow(line, tr.rejZero, 'zero'));
       continue;
     }
     final note = cell(r, mapping.note).trim();

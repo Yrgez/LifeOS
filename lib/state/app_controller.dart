@@ -99,6 +99,7 @@ class AppController extends ChangeNotifier {
   bool _loadFailed = false;
   bool _writesBlocked = false;
   bool _syncing = false;
+  bool _reportedUnsaved = false;
   String? _healthMessage;
   Timer? _saveTimer;
 
@@ -130,9 +131,37 @@ class AppController extends ChangeNotifier {
     _writesBlocked = true;
     _loadFailed = true;
     _storageProblem = problem ?? tr.storageCheckFailed;
-    AppLog.e('Запись отключена: $reason');
+    AppLog.e('storage', 'writes blocked: changes will not be saved', null, null, {'reason': reason});
     _notify();
   }
+
+  // ---------------- отказы операций ----------------
+  // Отказ — отклонение от сценария: человек нажал «Сохранить», а запись не сделана. В журнал — операция
+  // и не выполненное условие (код проверки, без личных данных), вызывающему — «нет».
+
+  void _logReject(String op, String reason) => AppLog.w('data', '$op rejected', {'check': reason});
+
+  bool _reject(String op, String reason) {
+    _logReject(op, reason);
+    return false;
+  }
+
+  Null _rejectNull(String op, String reason) {
+    _logReject(op, reason);
+    return null;
+  }
+
+  LogResult _rejectSet(String op, String reason) {
+    _logReject(op, reason);
+    return LogResult.rejected;
+  }
+
+  int _rejectZero(String op, String reason) {
+    _logReject(op, reason);
+    return 0;
+  }
+
+  void _rejectVoid(String op, String reason) => _logReject(op, reason);
 
   /// Названия повреждённых при загрузке данных для человека: «цели, события».
   static String _damagedLabel(List<String> damaged) {
@@ -270,9 +299,7 @@ class AppController extends ChangeNotifier {
       if (data != null) {
         _d = data;
         if (data.damaged.isNotEmpty) {
-          blockWrites('повреждены данные: ${data.damaged.take(5).join(', ')}',
-              problem: 'Повреждены: ${_damagedLabel(data.damaged)}. Изменения не сохраняются, чтобы не затереть настоящие данные. '
-                  'Восстановите их из резервной копии (Настройки).');
+          blockWrites('damaged data: ${data.damaged.take(5).join(', ')}', problem: tr.damagedProblem(_damagedLabel(data.damaged)));
         }
       } else {
         _pending.markFull(); // в хранилище ничего нет: стартовые данные пишем целиком
@@ -284,7 +311,7 @@ class AppController extends ChangeNotifier {
       _storageProblem = e is SchemaTooNewException
           ? tr.storageTooNew
           : tr.storageUnavailable;
-      AppLog.e('Не удалось загрузить данные — запись отключена, чтобы не затереть сохранённое', e, st);
+      AppLog.e('storage', e is SchemaTooNewException ? 'data written by a newer app version — read-only' : 'loading failed — read-only so that nothing is overwritten', e, st);
     }
     _rollOverDays();
     _generateRecurring();
@@ -342,7 +369,7 @@ class AppController extends ChangeNotifier {
       // Что именно не записалось — неизвестно, а параллельные записи могли уйти раньше: безопаснее
       // переписать журналы целиком при следующем сохранении.
       _pending.markFull();
-      AppLog.e('Не удалось сохранить данные', e, st);
+      AppLog.e('storage', 'saving failed — the next save rewrites the logs in full', e, st, {'full': changes.full});
     }
   }
 
@@ -372,6 +399,10 @@ class AppController extends ChangeNotifier {
     } finally {
       _committing = false;
     }
+    if ((!_loaded || _writesBlocked) && !_reportedUnsaved) {
+      _reportedUnsaved = true; // один раз за сеанс: дальше то же самое
+      AppLog.w('storage', 'a change was made but will not be saved: storage is read-only', {'loaded': _loaded, 'blocked': _writesBlocked});
+    }
     _syncDerived();
     _notify();
     _scheduleSave();
@@ -388,11 +419,14 @@ class AppController extends ChangeNotifier {
       final p = _d.lastDay.split('-').map(int.parse).toList();
       last = DateTime.utc(p[0], p[1], p[2]);
     } catch (_) {
+      AppLog.w('data', 'last day key is unreadable — reset to today', {'lastDay': _d.lastDay});
       _d.lastDay = dayKey(now);
       return;
     }
     final diff = today.difference(last).inDays;
+    if (diff < 0) AppLog.w('data', 'the device clock is behind the last recorded day — nothing is shifted', {'lastDay': _d.lastDay, 'days': diff});
     if (diff <= 0) return; // тот же день (или часы переведены назад) — ничего не трогаем
+    AppLog.i('data', 'new day', {'daysPassed': diff});
     // снимок прошедшего дня уже записан; пропущенные дни остаются без снимков — «нет данных»
     _d.dailySteps = 0;
     _d.activeCalories = 0;
@@ -424,7 +458,7 @@ class AppController extends ChangeNotifier {
   void _putSnapshot(DaySnapshot x, String? before) {
     if (before == x.signature) return;
     if (before == null && _d.snapshots.length >= kMaxSnapshots) {
-      AppLog.e('Дневных снимков больше $kMaxSnapshots — новый день не записан');
+      AppLog.w('data', 'day snapshot limit reached — the new day is not recorded', {'limit': kMaxSnapshots});
       return;
     }
     _d.snapshots[x.day] = x;
@@ -478,13 +512,16 @@ class AppController extends ChangeNotifier {
         if (done == cp.isCompleted) continue;
         cp.isCompleted = done;
         cp.at = done ? _clock() : null;
+        AppLog.i('data', done ? 'checkpoint reached by data' : 'checkpoint no longer reached', {'goal': g.id, 'checkpoint': g.checkpoints.indexOf(cp), 'metric': link.kind});
       }
       if (g.isComplete && !g.celebrated) {
         g.celebrated = true;
+        AppLog.i('data', 'goal achieved', {'goal': g.id});
         _addAutoMilestone(g);
         _logGoal(g, tr.logGoalAchieved);
       } else if (!g.isComplete && g.celebrated) {
         g.celebrated = false;
+        AppLog.w('data', 'goal no longer achieved: milestone voided', {'goal': g.id});
         _voidAutoMilestone(g);
         _logGoal(g, tr.logGoalUndone);
       }
@@ -494,7 +531,7 @@ class AppController extends ChangeNotifier {
   /// Веха «Достигнута цель» — событие журнала (источник — приложение), связанное с целью. Без _commit:
   /// вызывается из [_syncDerived], которое уже внутри изменения.
   void _addAutoMilestone(GlobalGoal g) {
-    if (_d.events.length >= _maxEvents) return;
+    if (_d.events.length >= _maxEvents) return AppLog.w('data', 'event log is full — goal milestone not recorded', {'goal': g.id});
     final now = _clock();
     final dims = goalFact(g.id, currentEvents(_d.events), _d.processes).dimensions;
     final title = tr.milestoneGoalAchieved(g.title);
@@ -508,7 +545,7 @@ class AppController extends ChangeNotifier {
       goalIds: [g.id],
       source: EventSource.auto,
     );
-    if (!e.isValid) return;
+    if (!e.isValid) return AppLog.w('data', 'goal milestone invalid — not recorded', {'goal': g.id});
     _d.events
       ..add(e)
       ..sort(compareEvents);
@@ -530,7 +567,7 @@ class AppController extends ChangeNotifier {
 
   bool addNode(String title, String category) {
     final t = title.trim();
-    if (t.isEmpty) return false;
+    if (t.isEmpty) return _reject('addNode', 't.isEmpty');
     _commit(() {
       _d.graphNodes.add(GraphNode(
         id: 'node_${_clock().microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
@@ -545,9 +582,12 @@ class AppController extends ChangeNotifier {
   }
 
   bool addEdge(String a, String b, {String kind = EdgeKind.related, int weight = 1}) {
-    if (a == b || nodeById(a) == null || nodeById(b) == null || !EdgeKind.isValid(kind)) return false;
+    if (a == b) return _reject('addEdge', 'a == b');
+    if (nodeById(a) == null) return _reject('addEdge', 'nodeById(a) == null');
+    if (nodeById(b) == null) return _reject('addEdge', 'nodeById(b) == null');
+    if (!EdgeKind.isValid(kind)) return _reject('addEdge', '!EdgeKind.isValid(kind)');
     final exists = _d.graphEdges.any((e) => (e.fromId == a && e.toId == b) || (e.fromId == b && e.toId == a));
-    if (exists) return false;
+    if (exists) return _reject('addEdge', 'exists');
     _commit(() => _d.graphEdges.add(GraphEdge(a, b, kind: kind, weight: clampI(weight, 1, 3))));
     return true;
   }
@@ -555,13 +595,14 @@ class AppController extends ChangeNotifier {
   /// Меняет тип и/или силу связи. Направление (from→to) не меняется.
   bool updateEdge(String key, {String? kind, int? weight}) {
     final i = _d.graphEdges.indexWhere((e) => e.key == key);
-    if (i < 0 || (kind != null && !EdgeKind.isValid(kind))) return false;
+    if (i < 0) return _reject('updateEdge', 'i < 0');
+    if ((kind != null && !EdgeKind.isValid(kind))) return _reject('updateEdge', '(kind != null && !EdgeKind.isValid(kind))');
     _commit(() => _d.graphEdges[i] = _d.graphEdges[i].copyWith(kind: kind, weight: weight == null ? null : clampI(weight, 1, 3)));
     return true;
   }
 
   bool removeEdge(String key) {
-    if (!_d.graphEdges.any((e) => e.key == key)) return false;
+    if (!_d.graphEdges.any((e) => e.key == key)) return _reject('removeEdge', '!_d.graphEdges.any((e) => e.key == key)');
     _commit(() => _d.graphEdges.removeWhere((e) => e.key == key));
     return true;
   }
@@ -569,9 +610,9 @@ class AppController extends ChangeNotifier {
   /// Переименовать узел / сменить сферу (цвет следует за сферой). Подпись связанного узла берётся из сущности.
   bool updateNode(String id, {String? label, String? category}) {
     final n = nodeById(id);
-    if (n == null) return false;
+    if (n == null) return _reject('updateNode', 'n == null');
     final newLabel = label?.trim();
-    if (newLabel != null && newLabel.isEmpty) return false;
+    if (newLabel != null && newLabel.isEmpty) return _reject('updateNode', 'newLabel != null && newLabel.isEmpty');
     _commit(() {
       // подпись связанного узла берётся из процесса или цели
       if (newLabel != null && !_refExists(n.ref)) n.label = newLabel;
@@ -611,11 +652,12 @@ class AppController extends ChangeNotifier {
   /// Связывает узел с процессом или целью ([ref] = null снимает связь).
   bool linkNode(String nodeId, NodeRef? ref) {
     final n = nodeById(nodeId);
-    if (n == null) return false;
+    if (n == null) return _reject('linkNode', 'n == null');
     if (ref != null) {
       final title = refTitle(ref);
       final taken = nodeForRef(ref);
-      if (title == null || (taken != null && taken.id != nodeId)) return false;
+      if (title == null) return _reject('linkNode', 'title == null');
+      if ((taken != null && taken.id != nodeId)) return _reject('linkNode', '(taken != null && taken.id != nodeId)');
     }
     _commit(() => n.ref = ref); // подпись подставит _syncDerived
     return true;
@@ -626,7 +668,8 @@ class AppController extends ChangeNotifier {
     final existing = nodeForRef(ref);
     if (existing != null) return existing.id;
     final title = refTitle(ref);
-    if (title == null || !addNode(title, _categoryFor(ref))) return null;
+    if (title == null) return _rejectNull('addNodeFor', 'title == null');
+    if (!addNode(title, _categoryFor(ref))) return _rejectNull('addNodeFor', '!addNode(title, _categoryFor(ref))');
     final n = _d.graphNodes.last;
     _commit(() => n.ref = ref);
     return n.id;
@@ -677,7 +720,7 @@ class AppController extends ChangeNotifier {
   /// Перетаскивание: без записи на диск на каждый кадр — вызывайте [endMove] по окончании жеста.
   void moveNode(String id, Offset fractionalPos) {
     final n = nodeById(id);
-    if (n == null) return;
+    if (n == null) return _rejectVoid('moveNode', 'n == null');
     n.position = Offset(clampD(fractionalPos.dx, 0.05, 0.95), clampD(fractionalPos.dy, 0.05, 0.95));
     _notify();
   }
@@ -700,17 +743,22 @@ class AppController extends ChangeNotifier {
   /// Запрашивает разрешения и включает автосинхронизацию.
   Future<HealthSyncStatus> connectHealth() async {
     final h = _health;
-    if (h == null || !h.isSupported) return HealthSyncStatus.unsupported;
+    if (h == null || !h.isSupported) {
+      AppLog.w('health', 'connect refused: Health Connect is not supported here');
+      return HealthSyncStatus.unsupported;
+    }
     if (_syncing) return HealthSyncStatus.busy;
     try {
+      AppLog.i('health', 'connect: requesting permissions');
       final granted = await h.requestPermission();
       if (!granted) {
+        AppLog.w('health', 'connect: permission denied by the user');
         _healthMessage = tr.healthDenied;
         _notify();
         return HealthSyncStatus.permissionDenied;
       }
     } catch (e, st) {
-      AppLog.e('Health Connect: запрос разрешений не удался', e, st);
+      AppLog.e('health', 'permission request failed (is Health Connect installed?)', e, st);
       _healthMessage = tr.healthRequestFailed;
       _notify();
       return HealthSyncStatus.failed;
@@ -721,6 +769,7 @@ class AppController extends ChangeNotifier {
 
   /// Выключает автосинхронизацию (разрешение в системе остаётся; отозвать — в настройках Health Connect).
   void disconnectHealth() {
+    AppLog.i('health', 'sync turned off by the user');
     _healthMessage = null;
     _commit(() => _d.healthEnabled = false);
   }
@@ -734,8 +783,10 @@ class AppController extends ChangeNotifier {
     _syncing = true;
     _healthMessage = null;
     _notify();
+    final sw = Stopwatch()..start();
     try {
       if (!await h.hasPermission()) {
+        AppLog.w('health', 'sync stopped: access was revoked — automatic sync turned off');
         _d.healthEnabled = false;
         _healthMessage = tr.healthNoAccess;
         _commit(() {});
@@ -764,9 +815,17 @@ class AppController extends ChangeNotifier {
         }
         _d.lastHealthSyncMs = now.millisecondsSinceEpoch;
       });
+      AppLog.i('health', 'sync done', {
+        'days': days.length,
+        'daysWithSteps': days.where((d) => d.steps != null).length,
+        'daysWithKcal': days.where((d) => d.activeCalories != null).length,
+        'daysWithSleep': days.where((d) => d.sleepMinutes != null).length,
+        'weights': days.where((d) => d.weightKg != null).length,
+        'ms': sw.elapsedMilliseconds,
+      });
       return HealthSyncStatus.ok;
     } catch (e, st) {
-      AppLog.e('Health Connect: синхронизация не удалась', e, st);
+      AppLog.e('health', 'sync failed', e, st);
       _healthMessage = tr.healthReadFailed;
       return HealthSyncStatus.failed;
     } finally {
@@ -798,22 +857,24 @@ class AppController extends ChangeNotifier {
 
   /// Выбрать язык интерфейса. Уже записанные тексты (журналы целей, правок) остаются на языке записи.
   bool setAppLanguage(String code) {
-    if (!kLanguages.contains(code)) return false;
+    if (!kLanguages.contains(code)) return _reject('setAppLanguage', '!kLanguages.contains(code)');
+    AppLog.i('data', 'language changed', {'from': language, 'to': code});
     _commit(() => _d.language = code);
     return true;
   }
 
   /// Меняет обозначение валюты. Суммы НЕ пересчитываются: курс неизвестен, а выдумывать его нельзя.
   bool setCurrency(String code) {
-    if (currencyByCode(code) == null) return false;
+    if (currencyByCode(code) == null) return _reject('setCurrency', 'currencyByCode(code) == null');
+    AppLog.i('data', 'currency changed (amounts not converted)', {'from': _d.currency, 'to': code});
     _commit(() => _d.currency = code);
     return true;
   }
 
   /// Меняет настройки. false — значение недопустимо (ничего не изменено).
   bool updateSettings({String? userName, int? stepsGoal, int? proteinGoal}) {
-    if (stepsGoal != null && (stepsGoal < 1 || stepsGoal > 100000)) return false;
-    if (proteinGoal != null && (proteinGoal < 1 || proteinGoal > 1000)) return false;
+    if (stepsGoal != null && (stepsGoal < 1 || stepsGoal > 100000)) return _reject('updateSettings', 'stepsGoal != null && (stepsGoal < 1 || stepsGoal > 100000)');
+    if (proteinGoal != null && (proteinGoal < 1 || proteinGoal > 1000)) return _reject('updateSettings', 'proteinGoal != null && (proteinGoal < 1 || proteinGoal > 1000)');
     _commit(() {
       if (userName != null) _d.userName = _cleanName(userName);
       if (stepsGoal != null) _d.stepsGoal = stepsGoal;
@@ -833,6 +894,15 @@ class AppController extends ChangeNotifier {
     int? expense,
     bool demo = false,
   }) {
+    final ignored = [
+      if (stepsGoal != null && (stepsGoal < 1 || stepsGoal > 100000)) 'stepsGoal',
+      if (proteinGoal != null && (proteinGoal < 1 || proteinGoal > 1000)) 'proteinGoal',
+      if (income != null && income < 0) 'income',
+      if (expense != null && expense < 0) 'expense',
+    ];
+    if (ignored.isNotEmpty) AppLog.w('data', 'onboarding values out of range — ignored', {'fields': ignored});
+    if (demo && !isBlank) AppLog.w('data', 'demo data not applied: the app already has data');
+    AppLog.i('data', 'onboarding completed', {'demo': demo && isBlank});
     _commit(() {
       if (demo && isBlank) _replaceKeepingSettings(AppData.defaults(now: _clock()));
       _d.userName = _cleanName(userName);
@@ -846,10 +916,14 @@ class AppController extends ChangeNotifier {
   }
 
   /// Показать знакомство снова (данные не затрагиваются).
-  void restartOnboarding() => _commit(() => _d.onboardingDone = false);
+  void restartOnboarding() {
+    AppLog.i('data', 'onboarding restarted');
+    _commit(() => _d.onboardingDone = false);
+  }
 
   /// Сбросить все данные: пустое состояние или примеры. Имя, цели дня и подключение Health Connect сохраняются.
   void resetAllData({bool demo = false}) {
+    AppLog.w('data', 'all data reset by the user', {'demo': demo, 'events': _d.events.length, 'transactions': _d.transactions.length, 'goals': _d.goals.length});
     _commit(() => _replaceKeepingSettings(demo ? AppData.defaults(now: _clock()) : AppData.blank(now: _clock())));
   }
 
@@ -900,14 +974,28 @@ class AppController extends ChangeNotifier {
   bool importBackup(String raw) {
     try {
       final j = jsonDecode(raw);
-      if (j is! Map<String, dynamic>) return false;
+      if (j is! Map<String, dynamic>) {
+        AppLog.w('import', 'backup rejected: not a JSON object', {'chars': raw.length});
+        return false;
+      }
       final v = j['schemaVersion'];
-      if (v is! int || v < kMinSchemaVersion || v > kSchemaVersion) return false; // старее — копии тестовых сборок LIFE OS
+      if (v is! int || v < kMinSchemaVersion || v > kSchemaVersion) {
+        // старее — копии тестовых сборок LIFE OS
+        AppLog.w('import', 'backup rejected: unsupported schema', {'schema': v, 'supported': '$kMinSchemaVersion..$kSchemaVersion'});
+        return false;
+      }
       _d = AppData.fromJson(j, now: _clock(), strict: true);
       _pending.markFull();
       _loaded = true; // пользователь явно задал данные — можно писать
+      AppLog.i('import', 'backup restored: all data replaced', {
+        'schema': v,
+        'events': _d.events.length,
+        'transactions': _d.transactions.length,
+        'sets': _d.workoutSets.length,
+        'goals': _d.goals.length,
+      });
     } catch (e, st) {
-      AppLog.e('Импорт резервной копии не удался', e, st);
+      AppLog.e('import', 'backup rejected: invalid data (nothing changed)', e, st);
       return false;
     }
     _rollOverDays();

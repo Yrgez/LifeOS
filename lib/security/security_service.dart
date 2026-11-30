@@ -70,7 +70,7 @@ class SecurityService extends ChangeNotifier {
     try {
       _encrypted = await encryption?.isEncrypted() ?? false;
     } catch (e, st) {
-      AppLog.e('Не удалось определить состояние шифрования', e, st);
+      AppLog.e('crypto', 'could not determine the encryption state', e, st);
     }
     notifyListeners();
   }
@@ -78,8 +78,14 @@ class SecurityService extends ChangeNotifier {
   /// Включает или выключает шифрование базы. Накопленные изменения сначала записываются, затем база закрывается,
   /// копируется в новую форму и открывается заново; сохранения, вызванные за это время, ждут своей очереди.
   Future<EncryptionResult> setEncryption(bool enable) async {
-    if (!encryptionSupported) return EncryptionResult.failure(tr.encUnavailable);
-    if (_busy) return EncryptionResult.failure(tr.operationInProgress);
+    if (!encryptionSupported) {
+      AppLog.w('crypto', 'encryption change refused: not supported on this device');
+      return EncryptionResult.failure(tr.encUnavailable);
+    }
+    if (_busy) {
+      AppLog.w('crypto', 'encryption change refused: another operation is in progress');
+      return EncryptionResult.failure(tr.operationInProgress);
+    }
     if (enable == _encrypted) return const EncryptionResult.success();
     _busy = true;
     notifyListeners();
@@ -88,10 +94,9 @@ class SecurityService extends ChangeNotifier {
       await exclusive!<void>(() => encryption!.setEncrypted(enable));
       _encrypted = enable;
       return const EncryptionResult.success();
-    } on EncryptionException catch (e) {
-      return EncryptionResult.failure(tr.dataUnchangedSuffix(e.message));
     } catch (e, st) {
-      AppLog.e('Смена шифрования завершилась ошибкой', e, st);
+      // подробности (файлы, WAL, число строк) — в журнал; человеку — что данные не изменены
+      AppLog.e('crypto', enable ? 'enabling encryption failed, the original database is kept' : 'disabling encryption failed, the original database is kept', e, st);
       return EncryptionResult.failure(tr.encChangeFailed);
     } finally {
       _busy = false;
@@ -104,16 +109,20 @@ class SecurityService extends ChangeNotifier {
     final enc = encryption;
     final run = exclusive;
     if (enc == null || run == null) return EncryptionResult.failure(tr.resetUnavailable);
-    if (_busy) return EncryptionResult.failure(tr.operationInProgress);
+    if (_busy) {
+      AppLog.w('storage', 'storage reset refused: another operation is in progress');
+      return EncryptionResult.failure(tr.operationInProgress);
+    }
     _busy = true;
     notifyListeners();
     try {
+      AppLog.w('storage', 'storage reset requested by the user: deleting the database and the key');
       await run<void>(() => enc.destroy());
       _encrypted = false;
       await onStorageReset?.call();
       return const EncryptionResult.success();
     } catch (e, st) {
-      AppLog.e('Сброс хранилища не удался', e, st);
+      AppLog.e('storage', 'storage reset failed', e, st);
       return EncryptionResult.failure(tr.resetFailed);
     } finally {
       _busy = false;

@@ -95,8 +95,16 @@ class AutoBackup extends ChangeNotifier {
       _lastFile = p.getString(_kLastFile);
       _error = p.getString(_kError);
       _hasPassword = (await keys.read(passKey))?.isNotEmpty ?? false;
+      AppLog.i('backup', 'auto backup state', {
+        'supported': supported,
+        'folder': _folder != null,
+        'password': _hasPassword,
+        'intervalDays': _intervalDays,
+        'lastAt': _lastAt,
+        'lastError': _error != null,
+      });
     } catch (e, st) {
-      AppLog.e('Автокопия: не удалось прочитать настройки', e, st);
+      AppLog.e('backup', 'reading auto backup settings failed', e, st);
     }
     notifyListeners();
   }
@@ -105,7 +113,10 @@ class AutoBackup extends ChangeNotifier {
   Future<bool> chooseFolder() async {
     try {
       final f = await storage.pickFolder();
-      if (f == null) return false;
+      if (f == null) {
+        AppLog.i('backup', 'folder choice cancelled');
+        return false;
+      }
       _folder = f;
       _folderName = await storage.folderName(f);
       _error = null;
@@ -113,19 +124,24 @@ class AutoBackup extends ChangeNotifier {
       await p.setString(_kFolder, f);
       if (_folderName != null) await p.setString(_kFolderName, _folderName!);
       await p.remove(_kError);
+      AppLog.i('backup', 'backup folder chosen');
       notifyListeners();
       return true;
     } catch (e, st) {
-      AppLog.e('Автокопия: папка не выбрана', e, st);
+      AppLog.e('backup', 'choosing the backup folder failed', e, st);
       return false;
     }
   }
 
   /// Пароль копий. Хранится в защищённом хранилище устройства; нужен, чтобы восстановить копию на другом телефоне.
   Future<bool> setPassword(String passphrase) async {
-    if (passphrase.length < BackupCipher.minPassphraseLength) return false;
+    if (passphrase.length < BackupCipher.minPassphraseLength) {
+      AppLog.w('backup', 'backup password rejected: too short', {'min': BackupCipher.minPassphraseLength});
+      return false;
+    }
     await keys.write(passKey, passphrase);
     _hasPassword = true;
+    AppLog.i('backup', 'backup password set');
     notifyListeners();
     return true;
   }
@@ -146,22 +162,34 @@ class AutoBackup extends ChangeNotifier {
     await keys.delete(passKey);
     _folder = _folderName = _error = null;
     _hasPassword = false;
+    AppLog.i('backup', 'auto backup turned off by the user');
     notifyListeners();
   }
 
   /// Копия, если пора (вызывается при запуске и возвращении в приложение). Ошибки не всплывают — запоминаются.
   Future<BackupOutcome?> maybeRun() async {
-    if (!supported || !configured || _running || !controller.loaded) return null;
+    if (!supported || !configured || _running || !controller.loaded) {
+      if (supported && !configured) AppLog.i('backup', 'auto backup skipped: not configured', {'folder': _folder != null, 'password': _hasPassword});
+      if (supported && !controller.loaded) AppLog.w('backup', 'auto backup skipped: data not loaded');
+      return null;
+    }
     if (!backupDue(_lastAt, _clock(), _intervalDays)) return null;
     return runNow();
   }
 
   /// Сделать копию сейчас. Старые копии удаляются только после того, как новая записана.
   Future<BackupOutcome> runNow() async {
-    if (!configured) return BackupOutcome.notConfigured;
-    if (_running) return BackupOutcome.failed;
+    if (!configured) {
+      AppLog.w('backup', 'backup refused: folder or password missing', {'folder': _folder != null, 'password': _hasPassword});
+      return BackupOutcome.notConfigured;
+    }
+    if (_running) {
+      AppLog.w('backup', 'backup refused: another backup is running');
+      return BackupOutcome.failed;
+    }
     if (controller.loadFailed) {
       // данные прочитаны не полностью: такая копия вытеснила бы из папки прежние, целые
+      AppLog.w('backup', 'backup refused: data was not read completely, earlier backups are kept');
       await _fail(await _p, tr.backupPartialData);
       notifyListeners();
       return BackupOutcome.failed;
@@ -171,12 +199,15 @@ class AutoBackup extends ChangeNotifier {
     final p = await _p;
     try {
       final folder = _folder!;
+      final sw = Stopwatch()..start();
       if (!await storage.hasAccess(folder)) {
+        AppLog.w('backup', 'backup failed: no access to the folder (permission revoked or folder deleted)');
         await _fail(p, tr.backupNoFolderAccess(_folderName ?? tr.backupsFolderDefault));
         return BackupOutcome.noAccess;
       }
       final pass = await keys.read(passKey);
       if (pass == null || pass.isEmpty) {
+        AppLog.w('backup', 'backup failed: the password is missing from secure storage');
         _hasPassword = false;
         await _fail(p, tr.backupNoPassword);
         return BackupOutcome.notConfigured;
@@ -186,7 +217,8 @@ class AutoBackup extends ChangeNotifier {
       var name = backupFileName(now);
       final existing = await storage.list(folder);
       if (existing.any((f) => f.name == name)) name = name.replaceFirst(backupFileExtension, '-2$backupFileExtension');
-      await storage.write(folder, name, Uint8List.fromList(utf8.encode(encrypted)));
+      final bytes = Uint8List.fromList(utf8.encode(encrypted));
+      await storage.write(folder, name, bytes);
       _lastAt = now;
       _lastFile = name;
       _error = null;
@@ -200,12 +232,13 @@ class AutoBackup extends ChangeNotifier {
         for (final f in all) {
           if (drop.contains(f.name)) await storage.delete(folder, f.id);
         }
+        AppLog.i('backup', 'backup written', {'file': name, 'bytes': bytes.length, 'ms': sw.elapsedMilliseconds, 'kept': all.length - drop.length, 'deleted': drop.length});
       } catch (e, st) {
-        AppLog.e('Автокопия: старые копии не удалены', e, st);
+        AppLog.e('backup', 'backup written, but old backups were not removed', e, st, {'file': name});
       }
       return BackupOutcome.done;
     } catch (e, st) {
-      AppLog.e('Автокопия не удалась', e, st);
+      AppLog.e('backup', 'backup failed', e, st);
       await _fail(p, tr.backupWriteFailed(e));
       return BackupOutcome.failed;
     } finally {

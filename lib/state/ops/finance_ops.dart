@@ -12,7 +12,10 @@ extension FinanceOps on AppController {
     final n = name.trim();
     final now = _clock();
     final when = at ?? now;
-    if (n.isEmpty || n.length > Account.maxName || when.isAfter(now.add(const Duration(minutes: 5))) || _d.accounts.length >= 200) return null;
+    if (n.isEmpty) return _rejectNull('addAccount', 'n.isEmpty');
+    if (n.length > Account.maxName) return _rejectNull('addAccount', 'n.length > Account.maxName');
+    if (when.isAfter(now.add(const Duration(minutes: 5)))) return _rejectNull('addAccount', 'when.isAfter(now.add(const Duration(minutes: 5)))');
+    if (_d.accounts.length >= 200) return _rejectNull('addAccount', '_d.accounts.length >= 200');
     final a = Account(id: 'acc_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}', name: n, history: [BalanceSnapshot(when, balance)]);
     _commit(() => _d.accounts.add(a));
     return a.id;
@@ -23,9 +26,11 @@ extension FinanceOps on AppController {
     final i = _d.accounts.indexWhere((a) => a.id == id);
     final now = _clock();
     final when = at ?? now;
-    if (i < 0 || when.isAfter(now.add(const Duration(minutes: 5)))) return false;
+    if (i < 0) return _reject('setAccountBalance', 'i < 0');
+    if (when.isAfter(now.add(const Duration(minutes: 5)))) return _reject('setAccountBalance', 'when.isAfter(now.add(const Duration(minutes: 5)))');
     final a = _d.accounts[i];
-    if (when.isBefore(a.latest.at) || a.history.length >= Account.maxHistory) return false;
+    if (when.isBefore(a.latest.at)) return _reject('setAccountBalance', 'when.isBefore(a.latest.at)');
+    if (a.history.length >= Account.maxHistory) return _reject('setAccountBalance', 'a.history.length >= Account.maxHistory');
     _commit(() => a.history.add(BalanceSnapshot(when, balance)));
     return true;
   }
@@ -33,7 +38,9 @@ extension FinanceOps on AppController {
   bool renameAccount(String id, String name) {
     final n = name.trim();
     final i = _d.accounts.indexWhere((a) => a.id == id);
-    if (i < 0 || n.isEmpty || n.length > Account.maxName) return false;
+    if (i < 0) return _reject('renameAccount', 'i < 0');
+    if (n.isEmpty) return _reject('renameAccount', 'n.isEmpty');
+    if (n.length > Account.maxName) return _reject('renameAccount', 'n.length > Account.maxName');
     _commit(() => _d.accounts[i].name = n);
     return true;
   }
@@ -41,7 +48,8 @@ extension FinanceOps on AppController {
   /// Удаляет счёт вместе с историей (явное действие с подтверждением в интерфейсе).
   bool removeAccount(String id) {
     final i = _d.accounts.indexWhere((a) => a.id == id);
-    if (i < 0) return false;
+    if (i < 0) return _reject('removeAccount', 'i < 0');
+    AppLog.i('data', 'account deleted by the user', {'id': id, 'balances': _d.accounts[i].history.length, 'lastAccount': _d.accounts.length == 1});
     _commit(() => _d.accounts.removeAt(i));
     return true;
   }
@@ -56,22 +64,28 @@ extension FinanceOps on AppController {
       });
 
   bool addSalaryStep(String year, String role, int salary) {
-    if (year.trim().isEmpty || salary <= 0) return false;
+    if (year.trim().isEmpty) return _reject('addSalaryStep', 'year.trim().isEmpty');
+    if (salary <= 0) return _reject('addSalaryStep', 'salary <= 0');
     _commit(() => _d.salaryHistory.add(SalaryStep(year: year.trim(), role: role.trim(), salary: salary)));
     return true;
   }
 
   bool updateSalaryStep(int index, String year, String role, int salary) {
-    if (index < 0 || index >= _d.salaryHistory.length || year.trim().isEmpty || salary <= 0) return false;
+    if (index < 0) return _reject('updateSalaryStep', 'index < 0');
+    if (index >= _d.salaryHistory.length) return _reject('updateSalaryStep', 'index >= _d.salaryHistory.length');
+    if (year.trim().isEmpty) return _reject('updateSalaryStep', 'year.trim().isEmpty');
+    if (salary <= 0) return _reject('updateSalaryStep', 'salary <= 0');
     _commit(() => _d.salaryHistory[index] = SalaryStep(year: year.trim(), role: role.trim(), salary: salary));
     return true;
   }
 
   /// Удаляет точку и возвращает её (для «Отменить»).
   SalaryStep? removeSalaryStep(int index) {
-    if (index < 0 || index >= _d.salaryHistory.length) return null;
+    if (index < 0) return _rejectNull('removeSalaryStep', 'index < 0');
+    if (index >= _d.salaryHistory.length) return _rejectNull('removeSalaryStep', 'index >= _d.salaryHistory.length');
     late SalaryStep removed;
     _commit(() => removed = _d.salaryHistory.removeAt(index));
+    AppLog.i('data', 'salary point deleted (undo offered)', {'index': index});
     return removed;
   }
 
@@ -97,7 +111,9 @@ extension FinanceOps on AppController {
     bool affectsNetWorth = true,
   }) {
     final cat = finCategory(categoryId);
-    if (cat == null || amount <= 0 || transactionsFull) return false;
+    if (cat == null) return _reject('addTransaction', 'cat == null');
+    if (amount <= 0) return _reject('addTransaction', 'amount <= 0');
+    if (transactionsFull) return _reject('addTransaction', 'transactionsFull');
     final tx = MoneyTx(
       id: 'tx_${_clock().microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
       at: at ?? _clock(),
@@ -114,18 +130,20 @@ extension FinanceOps on AppController {
   /// Удаляет операцию и откатывает её влияние на капитал. Возвращает удалённую запись (для «Отменить»).
   MoneyTx? deleteTransaction(String id) {
     final i = _d.transactions.indexWhere((t) => t.id == id);
-    if (i < 0) return null;
+    if (i < 0) return _rejectNull('deleteTransaction', 'i < 0');
     late MoneyTx removed;
     _commit(() {
       removed = _d.transactions.removeAt(i);
       _pending.deleteTx(removed.id);
       if (removed.affectsNetWorth) _d.netWorth -= removed.signed;
     });
+    AppLog.i('data', 'transaction deleted (undo offered)', {'id': id, 'fromImport': removed.importId != null, 'recurring': removed.recurringId != null});
     return removed;
   }
 
   void restoreTransaction(MoneyTx tx) {
-    if (transactionsFull || _d.transactions.any((t) => t.id == tx.id)) return;
+    if (transactionsFull) return _rejectVoid('restoreTransaction', 'transactionsFull');
+    if (_d.transactions.any((t) => t.id == tx.id)) return _rejectVoid('restoreTransaction', '_d.transactions.any((t) => t.id == tx.id)');
     _commit(() => _insertTx(tx, applyNetWorth: true));
   }
 
@@ -142,7 +160,9 @@ extension FinanceOps on AppController {
   }) {
     final i = _d.transactions.indexWhere((t) => t.id == id);
     final cat = finCategory(categoryId);
-    if (i < 0 || cat == null || amount <= 0) return false;
+    if (i < 0) return _reject('updateTransaction', 'i < 0');
+    if (cat == null) return _reject('updateTransaction', 'cat == null');
+    if (amount <= 0) return _reject('updateTransaction', 'amount <= 0');
     final old = _d.transactions[i];
     final n = note.trim();
     // при счетах ручной капитал скрыт: отметка «учитывать в капитале» у операции не меняется
@@ -241,9 +261,16 @@ extension FinanceOps on AppController {
   }) {
     final exp = finCategory(expenseCategory), inc = finCategory(incomeCategory);
     final n = name.trim();
-    if (exp == null || exp.isIncome || inc == null || !inc.isIncome || n.isEmpty || n.length > StatementImport.maxName) return null;
+    if (exp == null) return _rejectNull('importStatement', 'exp == null');
+    if (exp.isIncome) return _rejectNull('importStatement', 'exp.isIncome');
+    if (inc == null) return _rejectNull('importStatement', 'inc == null');
+    if (!inc.isIncome) return _rejectNull('importStatement', '!inc.isIncome');
+    if (n.isEmpty) return _rejectNull('importStatement', 'n.isEmpty');
+    if (n.length > StatementImport.maxName) return _rejectNull('importStatement', 'n.length > StatementImport.maxName');
     final p = previewStatement(text, mapping);
-    if (p.fresh.isEmpty || p.fresh.length > transactionCapacityLeft || _d.imports.length >= 5000) return null;
+    if (p.fresh.isEmpty) return _rejectNull('importStatement', 'p.fresh.isEmpty');
+    if (p.fresh.length > transactionCapacityLeft) return _rejectNull('importStatement', 'p.fresh.length > transactionCapacityLeft');
+    if (_d.imports.length >= 5000) return _rejectNull('importStatement', '_d.imports.length >= 5000');
     final now = _clock();
     final id = 'imp_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}';
     _commit(() {
@@ -268,6 +295,14 @@ extension FinanceOps on AppController {
       _sortTransactions(); // один раз на весь импорт, а не на каждую строку
       _d.imports.add(StatementImport(id: id, at: now, name: n, added: p.fresh.length, duplicates: p.duplicates.length, rejected: p.parsed.rejected.length));
     });
+    // отброшенные строки — отклонение: импорт прошёл, но не весь файл
+    (p.parsed.rejected.isEmpty ? AppLog.i : AppLog.w)('import', 'statement imported', {
+      'id': id,
+      'added': p.fresh.length,
+      'duplicates': p.duplicates.length,
+      'rejectedRows': p.parsed.rejected.length,
+      for (final code in {for (final r in p.parsed.rejected) r.code}) 'rejected.$code': p.parsed.rejected.where((r) => r.code == code).length,
+    });
     return id;
   }
 
@@ -275,7 +310,8 @@ extension FinanceOps on AppController {
   /// с пометкой времени отмены. Явное действие с подтверждением в интерфейсе.
   int? undoImport(String importId) {
     final imp = _d.imports.where((x) => x.id == importId).firstOrNull;
-    if (imp == null || imp.undoneAt != null) return null;
+    if (imp == null) return _rejectNull('undoImport', 'imp == null');
+    if (imp.undoneAt != null) return _rejectNull('undoImport', 'imp.undoneAt != null');
     var removed = 0;
     _commit(() {
       _d.transactions.removeWhere((t) {
@@ -287,6 +323,7 @@ extension FinanceOps on AppController {
       });
       imp.undoneAt = _clock();
     });
+    AppLog.i('import', 'statement import undone', {'id': importId, 'removed': removed});
     return removed;
   }
 
@@ -297,7 +334,8 @@ extension FinanceOps on AppController {
   /// Лимит расходов на месяц по категории; [limit] ≤ 0 снимает лимит. Только для категорий расходов.
   bool setBudget(String categoryId, int limit) {
     final cat = finCategory(categoryId);
-    if (cat == null || cat.isIncome) return false;
+    if (cat == null) return _reject('setBudget', 'cat == null');
+    if (cat.isIncome) return _reject('setBudget', 'cat.isIncome');
     _commit(() {
       if (limit > 0) {
         _d.budgets[categoryId] = limit;
@@ -320,7 +358,10 @@ extension FinanceOps on AppController {
     String note = '',
     bool affectsNetWorth = true,
   }) {
-    if (finCategory(categoryId) == null || amount <= 0 || dayOfMonth < 1 || dayOfMonth > 31) return false;
+    if (finCategory(categoryId) == null) return _reject('addRecurring', 'finCategory(categoryId) == null');
+    if (amount <= 0) return _reject('addRecurring', 'amount <= 0');
+    if (dayOfMonth < 1) return _reject('addRecurring', 'dayOfMonth < 1');
+    if (dayOfMonth > 31) return _reject('addRecurring', 'dayOfMonth > 31');
     _commit(() {
       _d.recurring.add(RecurringTx(
         id: 'rec_${_clock().microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
@@ -347,7 +388,11 @@ extension FinanceOps on AppController {
     required bool affectsNetWorth,
   }) {
     final i = _d.recurring.indexWhere((r) => r.id == id);
-    if (i < 0 || finCategory(categoryId) == null || amount <= 0 || dayOfMonth < 1 || dayOfMonth > 31) return false;
+    if (i < 0) return _reject('updateRecurring', 'i < 0');
+    if (finCategory(categoryId) == null) return _reject('updateRecurring', 'finCategory(categoryId) == null');
+    if (amount <= 0) return _reject('updateRecurring', 'amount <= 0');
+    if (dayOfMonth < 1) return _reject('updateRecurring', 'dayOfMonth < 1');
+    if (dayOfMonth > 31) return _reject('updateRecurring', 'dayOfMonth > 31');
     final old = _d.recurring[i];
     _commit(() {
       _d.recurring[i] = RecurringTx(
@@ -366,16 +411,23 @@ extension FinanceOps on AppController {
   }
 
   /// Удаляет правило; уже созданные им операции остаются.
-  void removeRecurring(String id) => _commit(() => _d.recurring.removeWhere((r) => r.id == id));
+  void removeRecurring(String id) {
+    AppLog.i('data', 'recurring rule deleted', {'id': id});
+    _commit(() => _d.recurring.removeWhere((r) => r.id == id));
+  }
 
   /// Создаёт наступившие операции по правилам. Идемпотентно: месяц, уже обработанный правилом
   /// (`lastMonth`), повторно не создаётся — даже если операцию потом удалили вручную.
   void _generateRecurring() {
     final today = dateOnly(_clock());
     final thisMonth = DateTime(today.year, today.month, 1);
+    var created = 0;
     for (final r in _d.recurring) {
       final cat = finCategory(r.categoryId);
-      if (cat == null) continue;
+      if (cat == null) {
+        AppLog.w('data', 'recurring rule skipped: its category no longer exists', {'rule': r.id, 'category': r.categoryId});
+        continue;
+      }
       var month = parseYm(r.lastMonth) == null ? DateTime(r.start.year, r.start.month, 1) : addMonths(parseYm(r.lastMonth)!, 1);
       int guard = 0;
       while (!month.isAfter(thisMonth) && guard++ < 60) {
@@ -384,7 +436,7 @@ extension FinanceOps on AppController {
         final id = 'rec_${r.id}_${ymKey(month)}';
         if (!due.isBefore(r.start) && !_d.transactions.any((t) => t.id == id)) {
           if (transactionsFull) {
-            AppLog.e('Журнал операций заполнен — повторяющаяся операция ${r.id} за ${ymKey(month)} не создана');
+            AppLog.w('data', 'transaction log is full — recurring transaction not created', {'rule': r.id, 'month': ymKey(month), 'createdBefore': created});
             return; // месяц не отмечен обработанным: операция появится, когда в журнале освободится место
           }
           _insertTx(
@@ -400,16 +452,19 @@ extension FinanceOps on AppController {
             ),
             applyNetWorth: true,
           );
+          created++;
         }
         r.lastMonth = ymKey(month);
         month = addMonths(month, 1);
       }
+      if (guard > 60) AppLog.w('data', 'recurring rule: more than 60 months due at once — the rest is postponed', {'rule': r.id});
     }
+    if (created > 0) AppLog.i('data', 'recurring transactions created', {'count': created});
   }
 
   /// Вызывающий заранее проверяет [transactionsFull]: сверх предела запись не делается.
   void _insertTx(MoneyTx tx, {required bool applyNetWorth, bool sort = true}) {
-    assert(!transactionsFull, 'журнал операций заполнен');
+    assert(!transactionsFull, 'transaction log is full');
     _d.transactions.add(tx);
     if (sort) _sortTransactions();
     _pending.upsertTx(tx);
