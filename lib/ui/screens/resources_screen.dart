@@ -10,6 +10,7 @@ import '../../state/app_controller.dart';
 import '../widgets/event_dialog.dart';
 import '../widgets/process_ui.dart';
 import 'events_screen.dart';
+import '../../l10n/l10n.dart';
 
 /// Ресурсы: куда за период ушли время, деньги и энергия — по измерениям и процессам.
 /// Без единого индекса и без «оценок»: только суммы указанного и честный счёт неуказанного.
@@ -30,7 +31,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ресурсы'),
+        title: Text(tr.resources),
         backgroundColor: AppColors.panel,
         elevation: 0,
       ),
@@ -56,18 +57,18 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
         const SizedBox(height: 12),
         if (b.total.events == 0)
           _Card(
-            title: 'ЗА ПЕРИОД СОБЫТИЙ НЕТ',
+            title: tr.noEventsInPeriodCaps,
             children: [
-              const Text(
-                'Ресурсы считаются по событиям: отмечайте в них время, деньги и энергию — и здесь будет видно, куда они уходят.',
-                style: TextStyle(color: AppColors.muted, fontSize: 13),
+              Text(
+                tr.resourcesEmptyBody,
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton(
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventsScreen(controller: c))),
-                  child: const Text('К событиям'),
+                  child: Text(tr.goToEvents),
                 ),
               ),
             ],
@@ -81,16 +82,16 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
         ],
         const SizedBox(height: 12),
         _Card(
-          title: 'РАСХОДЫ ПО ЖУРНАЛУ ОПЕРАЦИЙ',
+          title: tr.expensesFromLogCaps,
           children: [
             Text(
-              b.financeExpenseCount == 0 ? 'Операций расхода за период нет' : '${fmtCur(b.financeExpense)} · операций: ${b.financeExpenseCount}',
+              b.financeExpenseCount == 0 ? tr.noExpensesInPeriod : tr.expensesWithCount(fmtCur(b.financeExpense), b.financeExpenseCount),
               style: const TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Отдельный источник: деньги в событиях и операции финансов не складываются друг с другом.',
-              style: TextStyle(color: AppColors.muted, fontSize: 11),
+            Text(
+              tr.separateSource,
+              style: const TextStyle(color: AppColors.muted, fontSize: 11),
             ),
           ],
         ),
@@ -103,22 +104,20 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
     final p = b.previous;
     final hours = b.elapsedMinutes ~/ 60;
     return _Card(
-      title: 'УЧТЕНО: событий ${t.events}',
+      title: tr.countedEventsCaps(t.events),
       children: [
         for (final line in resourceLines(t)) Text(line, style: const TextStyle(fontSize: 13)),
         if (t.minutesKnown > 0)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              'Записано ${fmtMinutes(t.minutes)} из $hours ч, прошедших с начала периода. Остальное время не отмечено — это не «потеря», а просто не записано.',
+              tr.recordedHoursOf(fmtMinutes(t.minutes), hours),
               style: const TextStyle(color: AppColors.muted, fontSize: 11),
             ),
           ),
         const SizedBox(height: 8),
         Text(
-          'Предыдущие ${period.label.toLowerCase()}: событий ${p.events}'
-          '${p.minutesKnown > 0 ? ' · время ${fmtMinutes(p.minutes)}' : ''}'
-          '${p.moneyKnown > 0 ? ' · деньги ${fmtCur(p.money)}' : ''}',
+          tr.previousPeriod(period.label.toLowerCase(), p.events, p.minutesKnown > 0 ? tr.timeSuffix(fmtMinutes(p.minutes)) : '', p.moneyKnown > 0 ? tr.moneySuffix(fmtCur(p.money)) : ''),
           style: const TextStyle(color: AppColors.muted, fontSize: 11),
         ),
       ],
@@ -129,10 +128,10 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
     final total = b.total;
     final multi = b.byDimension.values.fold(0, (a, s) => a + s.events) > total.events;
     return _Card(
-      title: 'ПО ИЗМЕРЕНИЯМ',
+      title: tr.byDimensionCaps,
       children: [
         if (total.minutes > 0) ...[
-          const _Sub('Время'),
+          _Sub(tr.time),
           for (final d in LifeDimension.all)
             _Bar(
               label: LifeDimension.labels[d]!,
@@ -143,7 +142,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
             ),
         ],
         if (total.money > 0) ...[
-          const _Sub('Деньги'),
+          _Sub(tr.money),
           for (final d in LifeDimension.all)
             _Bar(
               label: LifeDimension.labels[d]!,
@@ -153,22 +152,21 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
               text: _known(b.byDimension[d]!, b.byDimension[d]!.moneyKnown, fmtCur(b.byDimension[d]!.money)),
             ),
         ],
-        const _Sub('События и энергия'),
+        _Sub(tr.eventsAndEnergy),
         for (final d in LifeDimension.all)
           Padding(
             padding: const EdgeInsets.only(bottom: 2),
             child: Text(
-              '${LifeDimension.labels[d]}: событий ${b.byDimension[d]!.events}'
-              '${b.byDimension[d]!.energyKnown == 0 ? '' : ' · энергия ${_energy(b.byDimension[d]!)}'}',
+              tr.dimEventsLine(LifeDimension.labels[d], b.byDimension[d]!.events, b.byDimension[d]!.energyKnown == 0 ? '' : tr.energySuffix(_energy(b.byDimension[d]!))),
               style: const TextStyle(fontSize: 13),
             ),
           ),
         if (multi)
-          const Padding(
-            padding: EdgeInsets.only(top: 6),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
             child: Text(
-              'Событие нескольких измерений учтено в каждом из них, поэтому по измерениям суммы больше общего итога.',
-              style: TextStyle(color: AppColors.muted, fontSize: 11),
+              tr.multiDimNote,
+              style: const TextStyle(color: AppColors.muted, fontSize: 11),
             ),
           ),
       ],
@@ -179,22 +177,22 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
     final titles = {for (final p in c.processes) p.id: p.title};
     final maxMin = [for (final s in b.byProcess) s.summary.minutes, b.withoutProcess.minutes].fold(0, (a, v) => v > a ? v : a);
     String detail(ResourceSummary s) => [
-          'событий ${s.events}',
+          tr.eventsN(s.events),
           if (s.minutesKnown > 0) fmtMinutes(s.minutes),
           if (s.moneyKnown > 0) fmtCur(s.money),
         ].join(' · ');
     return _Card(
-      title: 'ПО ПРОЦЕССАМ',
+      title: tr.byProcessCaps,
       children: [
         if (b.byProcess.isEmpty)
-          const Text('События периода не отнесены ни к одному процессу.', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+          Text(tr.noProcessEvents, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
         for (final s in b.byProcess)
           InkWell(
             onTap: titles.containsKey(s.processId)
                 ? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventsScreen(controller: c, processId: s.processId)))
                 : null,
             child: _Bar(
-              label: titles[s.processId] ?? 'процесс удалён',
+              label: titles[s.processId] ?? tr.processDeleted,
               value: s.summary.minutes,
               max: maxMin,
               color: AppColors.muted, // одна нейтральная заливка: процесс опознаётся подписью, а не цветом
@@ -202,18 +200,18 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
             ),
           ),
         if (b.withoutProcess.events > 0 && b.byProcess.isNotEmpty)
-          _Bar(label: 'Вне процессов', value: b.withoutProcess.minutes, max: maxMin, color: const Color(0xFF4C4C52), text: detail(b.withoutProcess)),
+          _Bar(label: tr.outsideProcesses, value: b.withoutProcess.minutes, max: maxMin, color: const Color(0xFF4C4C52), text: detail(b.withoutProcess)),
         if (b.byProcess.isNotEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 6),
-            child: Text('Длина полосы — указанное время.', style: TextStyle(color: AppColors.muted, fontSize: 11)),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(tr.barLengthTime, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
           ),
       ],
     );
   }
 
   static String _known(ResourceSummary s, int known, String value) =>
-      known == 0 ? '—' : known == s.events ? value : '$value · указано в $known из ${s.events}';
+      known == 0 ? '—' : known == s.events ? value : tr.valueSpecifiedIn(value, known, s.events);
 
   static String _energy(ResourceSummary s) => [for (var i = 1; i <= 5; i++) if (s.energy[i] != null) '$i×${s.energy[i]}'].join(', ');
 }

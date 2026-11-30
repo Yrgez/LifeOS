@@ -31,6 +31,9 @@ final languageListenable = ValueNotifier<String>('en');
 
 bool get isRussian => _language == 'ru';
 
+/// Текст в кавычках языка: «…» / “…”.
+String quoted(Object? s) => isRussian ? '«$s»' : '“$s”';
+
 /// [code] = null — язык не выбран: [defaultLanguage]. Неизвестный код — тоже язык по умолчанию.
 void setLanguage(String? code) {
   final c = kLanguages.contains(code) ? code! : defaultLanguage;

@@ -18,31 +18,32 @@ import 'statement_import_screen.dart';
 import '../widgets/adaptive_pair.dart';
 import '../widgets/stat_tile.dart';
 import '../widgets/toast.dart';
+import '../../l10n/l10n.dart';
 
 /// Категории для выбора: встроенные и свои; архивная остаётся, только если её уже выбрала правимая запись.
 Map<String, String> _allCategoryOptions({String? keep}) =>
-    {for (final k in pickableFinCategories(keep: keep)) k.id: '${k.isIncome ? 'Доход' : 'Расход'} • ${k.name}'};
+    {for (final k in pickableFinCategories(keep: keep)) k.id: '${k.isIncome ? tr.income : tr.expense} • ${k.name}'};
 
-const _capitalOptions = {'1': 'Да', '0': 'Нет, только учёт'};
+Map<String, String> get _capitalOptions => {'1': tr.yes, '0': tr.noJustTracking};
 
 /// Диалог добавления (или правки, если задан [existing]) операции. Тип определяется категорией.
 Future<void> showTransactionDialog(BuildContext context, AppController c, {MoneyTx? existing}) async {
   final r = await showFormDialog(
     context,
-    title: existing == null ? 'Новая операция' : 'Изменить операцию',
-    actionLabel: 'Сохранить',
+    title: existing == null ? tr.txNew : tr.txEdit,
+    actionLabel: tr.save,
     accent: AppColors.material,
     footer: existing == null || existing.history.isEmpty
         ? null
-        : 'Правки:\n${existing.history.reversed.map((h) => '${fmtDate(h.at)} — ${h.text}').join('\n')}',
+        : tr.editsList(existing.history.reversed.map((h) => '${fmtDate(h.at)} — ${h.text}').join('\n')),
     fields: [
-      FieldSpec('c', 'Категория', initial: existing?.categoryId ?? 'food', options: _allCategoryOptions(keep: existing?.categoryId)),
-      FieldSpec('a', 'Сумма ($cur)', numeric: true, initial: existing == null ? '' : '${existing.amount}'),
-      FieldSpec('d', 'Дата (дд.мм.гггг)', initial: fmtDate(existing?.at ?? c.now)),
-      FieldSpec('n', 'Заметка', help: 'Необязательно', initial: existing?.note ?? ''),
+      FieldSpec('c', tr.category, initial: existing?.categoryId ?? 'food', options: _allCategoryOptions(keep: existing?.categoryId)),
+      FieldSpec('a', tr.amountParen(cur), numeric: true, initial: existing == null ? '' : '${existing.amount}'),
+      FieldSpec('d', tr.dateField, initial: fmtDate(existing?.at ?? c.now)),
+      FieldSpec('n', tr.note, help: tr.optional, initial: existing?.note ?? ''),
       // при счетах капитал — их остатки: операции его не меняют, и спрашивать не о чем
       if (!c.netWorthFromAccounts)
-        FieldSpec('w', 'Учитывать в капитале', initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
+        FieldSpec('w', tr.countInNetWorth, initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
     ],
     validate: (v) => (parseNum(v['a']!) ?? 0) > 0 && parseDate(v['d']!) != null,
   );
@@ -64,9 +65,9 @@ Future<void> showTransactionDialog(BuildContext context, AppController c, {Money
       ? c.addTransaction(categoryId: r['c']!, amount: amount, at: at, note: r['n']!, affectsNetWorth: r['w'] != '0')
       : c.updateTransaction(existing.id, categoryId: r['c']!, amount: amount, at: at, note: r['n']!, affectsNetWorth: r['w'] == null ? existing.affectsNetWorth : r['w'] == '1');
   if (ok) {
-    showToast(context, existing == null ? 'Операция добавлена' : 'Операция изменена');
+    showToast(context, existing == null ? tr.txAdded : tr.txChanged);
   } else if (existing == null && c.transactionsFull) {
-    showToast(context, 'Журнал операций заполнен — новые операции не принимаются');
+    showToast(context, tr.txJournalFull);
   }
 }
 
@@ -77,12 +78,12 @@ Future<void> showBudgetDialog(BuildContext context, AppController c, {String? ca
   final current = c.budgets[cat];
   final r = await showFormDialog(
     context,
-    title: 'Лимит на месяц',
-    actionLabel: 'Сохранить',
+    title: tr.monthlyLimit,
+    actionLabel: tr.save,
     accent: AppColors.material,
     fields: [
-      FieldSpec('c', 'Категория расходов', initial: cat, options: expenseOptions),
-      FieldSpec('l', 'Лимит в месяц, $cur', help: 'Пусто — без лимита', numeric: true, initial: current == null ? '' : '$current'),
+      FieldSpec('c', tr.expenseCategoryPl, initial: cat, options: expenseOptions),
+      FieldSpec('l', tr.limitPerMonth(cur), help: tr.emptyNoLimit, numeric: true, initial: current == null ? '' : '$current'),
     ],
     validate: (v) => v['l']!.isEmpty || (parseNum(v['l']!) ?? -1) >= 0,
   );
@@ -94,16 +95,16 @@ Future<void> showBudgetDialog(BuildContext context, AppController c, {String? ca
 Future<void> showRecurringDialog(BuildContext context, AppController c, {RecurringTx? existing}) async {
   final r = await showFormDialog(
     context,
-    title: existing == null ? 'Повторяющаяся операция' : 'Изменить правило',
-    actionLabel: existing == null ? 'Создать' : 'Сохранить',
+    title: existing == null ? tr.recurringTx : tr.ruleEdit,
+    actionLabel: existing == null ? tr.create : tr.save,
     accent: AppColors.material,
     fields: [
-      FieldSpec('c', 'Категория', initial: existing?.categoryId ?? 'housing', options: _allCategoryOptions(keep: existing?.categoryId)),
-      FieldSpec('a', 'Сумма ($cur)', numeric: true, initial: existing == null ? '' : '${existing.amount}'),
-      FieldSpec('d', 'Число месяца (1–31)', numeric: true, initial: '${existing?.dayOfMonth ?? c.now.day}'),
-      FieldSpec('n', 'Заметка', help: 'Необязательно', initial: existing?.note ?? ''),
+      FieldSpec('c', tr.category, initial: existing?.categoryId ?? 'housing', options: _allCategoryOptions(keep: existing?.categoryId)),
+      FieldSpec('a', tr.amountParen(cur), numeric: true, initial: existing == null ? '' : '${existing.amount}'),
+      FieldSpec('d', tr.dayOfMonth, numeric: true, initial: '${existing?.dayOfMonth ?? c.now.day}'),
+      FieldSpec('n', tr.note, help: tr.optional, initial: existing?.note ?? ''),
       if (!c.netWorthFromAccounts)
-        FieldSpec('w', 'Учитывать в капитале', initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
+        FieldSpec('w', tr.countInNetWorth, initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
     ],
     validate: (v) => (parseNum(v['a']!) ?? 0) > 0 && (parseInt(v['d']!) ?? 0) >= 1 && (parseInt(v['d']!) ?? 0) <= 31,
   );
@@ -138,20 +139,20 @@ Future<void> showRecurringSheet(BuildContext context, AppController c) {
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text('ПОВТОРЯЮЩИЕСЯ ОПЕРАЦИИ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, letterSpacing: 0.6)),
+                    Text(tr.recurringCaption, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, letterSpacing: 0.6)),
                     TextButton.icon(
                       onPressed: () => showRecurringDialog(sheetContext, c),
                       icon: const Icon(Icons.add, size: 16, color: AppColors.material),
-                      label: const Text('Добавить', style: TextStyle(color: AppColors.material, fontSize: 13)),
+                      label: Text(tr.add, style: const TextStyle(color: AppColors.material, fontSize: 13)),
                     ),
                   ],
                 ),
-                const Text('Нажмите на правило, чтобы изменить. Изменения касаются будущих операций — созданные не меняются.', style: TextStyle(color: AppColors.muted, fontSize: 11)),
+                Text(tr.recurringHelp, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
                 const SizedBox(height: 4),
                 if (rules.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Text('Правил нет. Создайте правило (аренда, подписка, зарплата) — операция будет появляться сама каждый месяц.', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: Text(tr.recurringEmpty, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                   )
                 else
                         for (final r in rules)
@@ -165,12 +166,12 @@ Future<void> showRecurringSheet(BuildContext context, AppController c) {
                             ),
                             title: Text('${finCategory(r.categoryId)?.name ?? r.categoryId}${r.note.isEmpty ? '' : ' • ${r.note}'}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                             subtitle: Text(
-                              'каждое ${r.dayOfMonth}-е • ${finCategory(r.categoryId)?.isIncome == true ? '+' : '−'}${fmtCur(r.amount)}${r.affectsNetWorth || c.netWorthFromAccounts ? '' : ' • вне капитала'}',
+                              tr.recurringLine(r.dayOfMonth, finCategory(r.categoryId)?.isIncome == true ? '+' : '−', fmtCur(r.amount), r.affectsNetWorth || c.netWorthFromAccounts ? '' : tr.outOfNetWorthSuffix),
                               style: const TextStyle(color: AppColors.muted, fontSize: 11),
                             ),
                             trailing: IconButton(
                               icon: const Icon(Icons.delete_outline, color: AppColors.muted, size: 18),
-                              tooltip: 'Удалить правило (созданные операции останутся)',
+                              tooltip: tr.recurringDelete,
                               onPressed: () => c.removeRecurring(r.id),
                             ),
                           ),
@@ -199,25 +200,25 @@ class _FinanceScreenState extends State<FinanceScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Учёт финансов'),
+        title: Text(tr.financeTitle),
         backgroundColor: AppColors.panel,
         elevation: 0,
         actions: [
           IconButton(
             key: const ValueKey('open_categories'),
             icon: const Icon(Icons.category_outlined),
-            tooltip: 'Категории и правила',
+            tooltip: tr.categoriesAndRules,
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CategoriesScreen(controller: c))),
           ),
           IconButton(
             key: const ValueKey('open_import'),
             icon: const Icon(Icons.file_download_outlined),
-            tooltip: 'Импорт выписки (CSV)',
+            tooltip: tr.statementImportCsv,
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatementImportScreen(controller: c))),
           ),
           IconButton(
             icon: const Icon(Icons.autorenew),
-            tooltip: 'Повторяющиеся операции',
+            tooltip: tr.recurringTitle,
             onPressed: () => showRecurringSheet(context, c),
           ),
         ],
@@ -226,7 +227,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
         backgroundColor: AppColors.material,
         foregroundColor: Colors.black,
         icon: const Icon(Icons.add),
-        label: const Text('Операция', style: TextStyle(fontWeight: FontWeight.bold)),
+        label: Text(tr.kindTransactionLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
         onPressed: () => showTransactionDialog(context, c),
       ),
       body: ListenableBuilder(listenable: c, builder: (context, _) => _content()),
@@ -249,23 +250,23 @@ class _FinanceScreenState extends State<FinanceScreen> {
         AdaptivePair(
           spacing: 8,
           children: [
-            StatTile('ДОХОД', '${totals.income > 0 ? '+' : ''}${fmtCur(totals.income)}', valueColor: AppColors.green),
-            StatTile('РАСХОД', '${totals.expense > 0 ? '−' : ''}${fmtCur(totals.expense)}', valueColor: AppColors.red),
+            StatTile(tr.incomeCaps, '${totals.income > 0 ? '+' : ''}${fmtCur(totals.income)}', valueColor: AppColors.green),
+            StatTile(tr.expenseCaps, '${totals.expense > 0 ? '−' : ''}${fmtCur(totals.expense)}', valueColor: AppColors.red),
           ],
         ),
         const SizedBox(height: 8),
         StatTile(
-          'БАЛАНС',
+          tr.balanceCaps,
           '${totals.saldo >= 0 ? '+' : '−'}${fmtCur(totals.saldo.abs())}',
           valueColor: totals.saldo >= 0 ? AppColors.material : AppColors.red,
-          sub: totals.savingsRate == null ? 'нет дохода' : 'сбережения ${totals.savingsRate!.round()}%',
+          sub: totals.savingsRate == null ? tr.noIncome : tr.savingsPercent(totals.savingsRate!.round()),
         ),
         const SizedBox(height: 12),
         _trendCard(),
         const SizedBox(height: 12),
         _categoriesCard(totals),
         const SizedBox(height: 16),
-        const Text('ОПЕРАЦИИ', style: AppText.caption),
+        Text(tr.transactionsCaps, style: AppText.caption),
         const SizedBox(height: 8),
         ..._list(monthTxs),
       ],
@@ -276,10 +277,10 @@ class _FinanceScreenState extends State<FinanceScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        IconButton(tooltip: 'Предыдущий месяц', icon: const Icon(Icons.chevron_left), onPressed: () => setState(() => _month = addMonths(_month, -1))),
+        IconButton(tooltip: tr.prevMonth, icon: const Icon(Icons.chevron_left), onPressed: () => setState(() => _month = addMonths(_month, -1))),
         SizedBox(width: 170, child: Text(monthYear(_month), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
         IconButton(
-          tooltip: 'Следующий месяц',
+          tooltip: tr.nextMonth,
           icon: const Icon(Icons.chevron_right),
           onPressed: _isCurrentMonth ? null : () => setState(() => _month = addMonths(_month, 1)),
         ),
@@ -297,28 +298,27 @@ class _FinanceScreenState extends State<FinanceScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Wrap: при крупном шрифте легенда уходит под заголовок
-          const Wrap(
+          Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
             runSpacing: 4,
             children: [
-              Text('ДИНАМИКА ЗА 6 МЕСЯЦЕВ', style: AppText.caption),
+              Text(tr.sixMonthTrend, style: AppText.caption),
               Row(mainAxisSize: MainAxisSize.min, children: [
-                CircleAvatar(radius: 4, backgroundColor: AppColors.green),
-                SizedBox(width: 4),
-                Text('доход', style: TextStyle(color: AppColors.muted, fontSize: 11)),
-                SizedBox(width: 8),
-                CircleAvatar(radius: 4, backgroundColor: AppColors.red),
-                SizedBox(width: 4),
-                Text('расход', style: TextStyle(color: AppColors.muted, fontSize: 11)),
+                const CircleAvatar(radius: 4, backgroundColor: AppColors.green),
+                const SizedBox(width: 4),
+                Text(tr.incomeShort, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                const SizedBox(width: 8),
+                const CircleAvatar(radius: 4, backgroundColor: AppColors.red),
+                const SizedBox(width: 4),
+                Text(tr.expenseShort, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
               ]),
             ],
           ),
           const SizedBox(height: 10),
           ChartSemantics(
-            label: 'Доход и расход за 6 месяцев: '
-                '${[for (var i = 0; i < months.length; i++) '${labels[i]} — доход ${fmtCur(months[i].income)}, расход ${fmtCur(months[i].expense)}'].join('; ')}',
+            label: tr.sixMonthChart([for (var i = 0; i < months.length; i++) tr.monthIncomeExpense(labels[i], fmtCur(months[i].income), fmtCur(months[i].expense))].join('; ')),
             child: SizedBox(
               height: 110,
               width: double.infinity,
@@ -352,23 +352,23 @@ class _FinanceScreenState extends State<FinanceScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // на узком экране заголовок переносится, а не выталкивает соседей за край
-              const Flexible(child: Text('РАСХОДЫ ПО КАТЕГОРИЯМ', style: AppText.caption)),
+              Flexible(child: Text(tr.spendingByCategory, style: AppText.caption)),
               TextButton.icon(
                 onPressed: () => showBudgetDialog(context, c),
                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 24)),
                 icon: const Icon(Icons.speed, size: 14, color: AppColors.material),
-                label: const Text('Лимиты', style: TextStyle(color: AppColors.material, fontSize: 11)),
+                label: Text(tr.limits, style: const TextStyle(color: AppColors.material, fontSize: 11)),
               ),
             ],
           ),
           if (exceeded > 0)
             Padding(
               padding: const EdgeInsets.only(top: 2, bottom: 4),
-              child: Text('Превышено лимитов: $exceeded', style: const TextStyle(color: AppColors.red, fontSize: 11, fontWeight: FontWeight.bold)),
+              child: Text(tr.limitsExceeded(exceeded), style: const TextStyle(color: AppColors.red, fontSize: 11, fontWeight: FontWeight.bold)),
             ),
           const SizedBox(height: 8),
           if (statuses.isEmpty)
-            const Text('В этом месяце расходов и лимитов нет', style: TextStyle(color: AppColors.muted, fontSize: 13))
+            Text(tr.noSpendingThisMonth, style: const TextStyle(color: AppColors.muted, fontSize: 13))
           else
             for (final st in statuses)
               Padding(
@@ -420,10 +420,10 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
   List<Widget> _list(List<MoneyTx> txs) {
     if (txs.isEmpty) {
-      return const [
+      return [
         Padding(
-          padding: EdgeInsets.symmetric(vertical: 24),
-          child: Center(child: Text('В этом месяце операций нет.\nНажмите «+ Операция», чтобы добавить.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 13))),
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Center(child: Text(tr.noTxThisMonth, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
         ),
       ];
     }
@@ -466,7 +466,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
             final id = c.eventFromTransaction(t.id);
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(id == null ? 'Не удалось записать событие' : 'Операция отмечена событием — оно в журнале событий')));
+              ..showSnackBar(SnackBar(content: Text(id == null ? tr.eventNotRecorded : tr.txMarkedAsEvent)));
           },
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
@@ -482,11 +482,11 @@ class _FinanceScreenState extends State<FinanceScreen> {
                 if (t.note.isNotEmpty || (!t.affectsNetWorth && !c.netWorthFromAccounts) || t.recurringId != null || t.importId != null || t.history.isNotEmpty)
                   Text(
                     [
-                      if (t.recurringId != null) '↻ повтор',
-                      if (t.importId != null) 'из выписки',
-                      if (t.history.isNotEmpty) 'изменена ${fmtDate(t.history.last.at)}',
+                      if (t.recurringId != null) tr.recurringMark,
+                      if (t.importId != null) tr.fromStatement,
+                      if (t.history.isNotEmpty) tr.editedOn(fmtDate(t.history.last.at)),
                       if (t.note.isNotEmpty) t.note,
-                      if (!t.affectsNetWorth && !c.netWorthFromAccounts) 'вне капитала',
+                      if (!t.affectsNetWorth && !c.netWorthFromAccounts) tr.outOfNetWorth,
                     ].join(' • '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -501,15 +501,15 @@ class _FinanceScreenState extends State<FinanceScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline, color: AppColors.muted, size: 18),
-            tooltip: 'Удалить операцию',
+            tooltip: tr.txDelete,
             onPressed: () {
               final removed = c.deleteTransaction(t.id);
               if (removed == null) return;
               ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
                 ..showSnackBar(SnackBar(
-                  content: const Text('Операция удалена'),
-                  action: SnackBarAction(label: 'Отменить', onPressed: () => c.restoreTransaction(removed)),
+                  content: Text(tr.txDeleted),
+                  action: SnackBarAction(label: tr.undo, onPressed: () => c.restoreTransaction(removed)),
                 ));
             },
           ),

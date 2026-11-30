@@ -11,6 +11,7 @@ import '../../state/app_controller.dart';
 import '../widgets/event_dialog.dart';
 import '../widgets/process_ui.dart';
 import '../widgets/toast.dart';
+import '../../l10n/l10n.dart';
 
 /// Обзор недели: факты за 7 дней, решения по процессам и три вопроса. Приложение ничего не оценивает —
 /// выводы делает человек, а обзор сохраняется событием и виден в хронике.
@@ -38,11 +39,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
   void _save() {
     final id = c.saveWeekReview([for (final a in _answers) a.text], processDecisions: _decisions);
     if (id == null) {
-      showToast(context, 'Нечего сохранять: ответьте хотя бы на один вопрос или примите решение по процессу');
+      showToast(context, tr.reviewNothingToSave);
       return;
     }
     Navigator.of(context).pop();
-    showToast(context, 'Обзор сохранён — он в хронике');
+    showToast(context, tr.reviewSaved);
   }
 
   @override
@@ -54,7 +55,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final prev = f.previous;
     final prevChange = prev == null ? '' : parseReviewNote(prev.note)[2];
     return Scaffold(
-      appBar: AppBar(title: const Text('Обзор недели')),
+      appBar: AppBar(title: Text(tr.weekReview)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
@@ -62,10 +63,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
           const SizedBox(height: 16),
           if (prev != null) ...[
             _Tile(
-              title: 'В прошлый раз · ${fmtDate(prev.at)}',
+              title: tr.lastTime(fmtDate(prev.at)),
               children: [
                 Text(
-                  prevChange.isEmpty ? 'Решений о переменах не записано.' : 'Вы решили: $prevChange',
+                  prevChange.isEmpty ? tr.noChangeDecisions : tr.youDecided(prevChange),
                   style: const TextStyle(fontSize: 16),
                 ),
               ],
@@ -73,9 +74,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
             const SizedBox(height: 12),
           ],
           _Tile(
-            title: 'Факты · событий ${b.total.events}',
+            title: tr.factsEvents(b.total.events),
             children: [
-              if (b.total.events == 0) const Text('За неделю событий не записано.', style: _sub),
+              if (b.total.events == 0) Text(tr.noEventsThisWeek, style: _sub),
               if (b.total.events > 0) ...[
                 for (final line in resourceLines(b.total)) Text(line, style: const TextStyle(fontSize: 13)),
                 const SizedBox(height: 8),
@@ -86,14 +87,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
                     for (final d in LifeDimension.all)
                       _Chip(
                         color: dimensionChartColor(d),
-                        text: '${LifeDimension.labels[d]} · ${b.byDimension[d]!.minutesKnown > 0 ? fmtMinutes(b.byDimension[d]!.minutes) : 'событий ${b.byDimension[d]!.events}'}',
+                        text: '${LifeDimension.labels[d]} · ${b.byDimension[d]!.minutesKnown > 0 ? fmtMinutes(b.byDimension[d]!.minutes) : tr.eventsN(b.byDimension[d]!.events)}',
                       ),
                   ],
                 ),
               ],
               const SizedBox(height: 8),
               Text(
-                'Неделей раньше: событий ${b.previous.events}${b.previous.minutesKnown > 0 ? ' · ${fmtMinutes(b.previous.minutes)}' : ''}',
+                tr.weekBefore(b.previous.events, b.previous.minutesKnown > 0 ? ' · ${fmtMinutes(b.previous.minutes)}' : ''),
                 style: _sub,
               ),
             ],
@@ -102,18 +103,18 @@ class _ReviewScreenState extends State<ReviewScreen> {
             const SizedBox(height: 12),
             _Tile(
               key: const ValueKey('review_checkins'),
-              title: 'Отметки дня · ${checks.checked} из ${checks.days}',
+              title: tr.checkinsOf(checks.checked, checks.days),
               children: [
-                if (checks.rated > 0) Text('Оценки: ${ratingDistribution(checks.ratings)}', style: const TextStyle(fontSize: 13)),
+                if (checks.rated > 0) Text(tr.ratingsLine(ratingDistribution(checks.ratings)), style: const TextStyle(fontSize: 13)),
                 if (checks.tags.isNotEmpty)
-                  Text('Метки: ${[for (final t in checks.tags.take(6)) '${t.$1} (${t.$2})'].join(', ')}', style: const TextStyle(fontSize: 13)),
+                  Text(tr.tagsLine([for (final t in checks.tags.take(6)) '${t.$1} (${t.$2})'].join(', ')), style: const TextStyle(fontSize: 13)),
               ],
             ),
           ],
           if (f.processes.isNotEmpty) ...[
             const SizedBox(height: 12),
             _Tile(
-              title: 'Процессы',
+              title: tr.processes,
               children: [
                 for (final line in f.processes) ...[
                   const SizedBox(height: 6),
@@ -121,7 +122,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   Text(
                     '${ProcessStatus.labels[line.process.status]}'
                     '${line.process.rhythm == null ? '' : ' · ${rhythmNowLabel(line.process.rhythm!, c.rhythmOf(line.process.id, count: 1).first)}'}'
-                    ' · ${line.week.events == 0 ? 'за неделю событий нет' : 'событий ${line.week.events}${line.week.minutesKnown > 0 ? ' · ${fmtMinutes(line.week.minutes)}' : ''}'}',
+                    ' · ${line.week.events == 0 ? tr.noEventsWeek : tr.eventsNWithTime(line.week.events, line.week.minutesKnown > 0 ? ' · ${fmtMinutes(line.week.minutes)}' : '')}',
                     style: _sub,
                   ),
                   const SizedBox(height: 6),
@@ -159,7 +160,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
               minLines: 2,
               maxLines: 6,
               maxLength: 1200,
-              decoration: const InputDecoration(hintText: 'Своими словами'),
+              decoration: InputDecoration(hintText: tr.inYourWords),
             ),
             const SizedBox(height: 8),
           ],
@@ -168,7 +169,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             key: const ValueKey('review_save'),
             style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
             onPressed: _save,
-            child: const Text('Сохранить обзор', style: TextStyle(fontSize: 16)),
+            child: Text(tr.saveReview, style: const TextStyle(fontSize: 16)),
           ),
         ],
       ),
@@ -177,11 +178,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   /// Варианты решения: «оставить» (без записи) и смены статуса, уместные для текущего.
   static List<({String label, String? status})> _options(LifeProcess p) => [
-        (label: 'Оставить', status: null),
-        if (p.status == ProcessStatus.paused) (label: 'Возобновить', status: ProcessStatus.active),
-        if (p.status == ProcessStatus.active) (label: 'На паузу', status: ProcessStatus.paused),
-        (label: 'Завершить', status: ProcessStatus.completed),
-        (label: 'Прекратить', status: ProcessStatus.stopped),
+        (label: tr.keep, status: null),
+        if (p.status == ProcessStatus.paused) (label: tr.resume, status: ProcessStatus.active),
+        if (p.status == ProcessStatus.active) (label: tr.pause, status: ProcessStatus.paused),
+        (label: tr.complete, status: ProcessStatus.completed),
+        (label: tr.stop, status: ProcessStatus.stopped),
       ];
 }
 

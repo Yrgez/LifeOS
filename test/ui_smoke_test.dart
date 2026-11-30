@@ -452,12 +452,16 @@ void main() {
       await tester.pumpAndSettle();
       await openSettings(tester);
 
+      await tester.ensureVisible(find.text('Загрузить примеры данных')); // в настройках появился пункт «Язык»
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Загрузить примеры данных'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Отмена'));
       await tester.pumpAndSettle();
       expect(c.goals, isEmpty);
 
+      await tester.ensureVisible(find.text('Загрузить примеры данных'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Загрузить примеры данных'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Заменить'));

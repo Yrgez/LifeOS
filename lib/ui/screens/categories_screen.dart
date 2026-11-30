@@ -7,20 +7,21 @@ import '../../state/app_controller.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/form_dialog.dart';
 import '../widgets/toast.dart';
+import '../../l10n/l10n.dart';
 
-const _iconNames = {
-  'tag': 'Метка',
-  'school': 'Учёба',
-  'child': 'Дети',
-  'pets': 'Животные',
-  'gift': 'Подарки',
-  'travel': 'Поездки',
-  'cafe': 'Кафе',
-  'sport': 'Спорт',
-  'book': 'Книги',
-  'phone': 'Связь',
-  'beauty': 'Уход',
-  'work': 'Работа',
+Map<String, String> get _iconNames => {
+  'tag': tr.iconTag,
+  'school': tr.iconStudy,
+  'child': tr.iconKids,
+  'pets': tr.iconPets,
+  'gift': tr.iconGifts,
+  'travel': tr.iconTravel,
+  'cafe': tr.iconCafe,
+  'sport': tr.iconSport,
+  'book': tr.iconBooks,
+  'phone': tr.iconPhone,
+  'beauty': tr.iconBeauty,
+  'work': tr.iconWork,
 };
 
 /// Свои категории операций и правила разбора выписки.
@@ -30,55 +31,55 @@ class CategoriesScreen extends StatelessWidget {
 
   AppController get c => controller;
 
-  static Map<String, String> _categoryOptions() => {for (final x in pickableFinCategories()) x.id: '${x.isIncome ? 'Доход' : 'Расход'} • ${x.name}'};
+  static Map<String, String> _categoryOptions() => {for (final x in pickableFinCategories()) x.id: '${x.isIncome ? tr.income : tr.expense} • ${x.name}'};
 
   Future<void> _editCategory(BuildContext context, [CustomCategory? cat]) async {
     final r = await showFormDialog(
       context,
-      title: cat == null ? 'Новая категория' : 'Категория',
-      actionLabel: 'Сохранить',
+      title: cat == null ? tr.categoryNew : tr.category,
+      actionLabel: tr.save,
       accent: AppColors.accent,
       fields: [
-        FieldSpec('n', 'Название', initial: cat?.name ?? ''),
-        if (cat == null) const FieldSpec('t', 'Тип', initial: 'exp', options: {'exp': 'Расход', 'inc': 'Доход'}),
-        FieldSpec('i', 'Значок', initial: cat?.icon ?? 'tag', options: _iconNames),
+        FieldSpec('n', tr.name, initial: cat?.name ?? ''),
+        if (cat == null) FieldSpec('t', tr.type, initial: 'exp', options: {'exp': tr.expense, 'inc': tr.income}),
+        FieldSpec('i', tr.icon, initial: cat?.icon ?? 'tag', options: _iconNames),
       ],
       validate: (v) => v['n']!.trim().isNotEmpty && v['n']!.trim().length <= CustomCategory.maxName,
     );
     if (r == null || !context.mounted) return;
     final ok = cat == null ? c.addCategory(r['n']!, isIncome: r['t'] == 'inc', icon: r['i']!) != null : c.updateCategory(cat.id, name: r['n']!, icon: r['i']);
-    if (!ok) showToast(context, 'Не сохранено: такая категория уже есть');
+    if (!ok) showToast(context, tr.categoryExists);
   }
 
   Future<void> _addRule(BuildContext context) async {
     final r = await showFormDialog(
       context,
-      title: 'Правило разбора',
-      actionLabel: 'Сохранить',
+      title: tr.ruleTitle,
+      actionLabel: tr.save,
       accent: AppColors.accent,
       fields: [
-        const FieldSpec('p', 'Если описание содержит', help: 'Например, «Пятёрочка»'),
-        FieldSpec('c', 'Категория', initial: 'food', options: _categoryOptions()),
+        FieldSpec('p', tr.ruleIfContains, help: tr.ruleExample),
+        FieldSpec('c', tr.category, initial: 'food', options: _categoryOptions()),
       ],
       validate: (v) => v['p']!.trim().length >= 2,
     );
     if (r == null || !context.mounted) return;
-    if (c.addImportRule(r['p']!, r['c']!) == null) showToast(context, 'Правило не сохранено');
+    if (c.addImportRule(r['p']!, r['c']!) == null) showToast(context, tr.ruleNotSaved);
   }
 
   Future<void> _apply(BuildContext context, int n) async {
     final ok = await confirmDialog(context,
-        title: 'Применить правила?',
-        message: 'Категория изменится у $n операций из выписки, которые сейчас в «Прочем». Операции, где категорию вы выбрали сами, не меняются.',
-        confirmLabel: 'Применить');
+        title: tr.rulesApplyQ,
+        message: tr.rulesApplyMsg(n),
+        confirmLabel: tr.apply);
     if (!ok || !context.mounted) return;
-    showToast(context, 'Изменено операций: ${c.applyRulesToImported()}');
+    showToast(context, tr.rulesApplied(c.applyRulesToImported()));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Категории и правила'), backgroundColor: AppColors.panel, elevation: 0),
+      appBar: AppBar(title: Text(tr.categoriesAndRules), backgroundColor: AppColors.panel, elevation: 0),
       body: ListenableBuilder(
         listenable: c,
         builder: (context, _) {
@@ -90,33 +91,32 @@ class CategoriesScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Expanded(child: Text('СВОИ КАТЕГОРИИ', style: AppText.caption)),
+                  Expanded(child: Text(tr.ownCategoriesCaption, style: AppText.caption)),
                   TextButton.icon(
                       key: const ValueKey('add_category'),
                       onPressed: () => _editCategory(context),
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Добавить')),
+                      label: Text(tr.add)),
                 ],
               ),
               if (cats.isEmpty)
-                const Text('Встроенных категорий не хватает? Добавьте свои: «Образование», «Дети», «Животные».',
-                    style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                Text(tr.ownCategoriesEmpty,
+                    style: const TextStyle(color: AppColors.muted, fontSize: 13)),
               for (final x in cats) _categoryTile(context, x),
               const SizedBox(height: 20),
               Row(
                 children: [
-                  const Expanded(child: Text('ПРАВИЛА РАЗБОРА ВЫПИСКИ', style: AppText.caption)),
+                  Expanded(child: Text(tr.rulesCaption, style: AppText.caption)),
                   TextButton.icon(
                       key: const ValueKey('add_rule'),
                       onPressed: () => _addRule(context),
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Добавить')),
+                      label: Text(tr.add)),
                 ],
               ),
-              const Text(
-                'При импорте выписки описание сверяется с правилами по порядку: первое подходящее задаёт категорию. '
-                'Не подошло ни одно — операция идёт в категорию по умолчанию.',
-                style: TextStyle(color: AppColors.muted, fontSize: 13),
+              Text(
+                tr.rulesHelp,
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
               const SizedBox(height: 8),
               for (final r in rules)
@@ -128,11 +128,11 @@ class CategoriesScreen extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text('«${r.pattern}» → ${finCategory(r.categoryId)?.name ?? 'категория удалена'}',
+                        child: Text('${quoted(r.pattern)} → ${finCategory(r.categoryId)?.name ?? tr.categoryDeleted}',
                             maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
                       ),
                       IconButton(
-                        tooltip: 'Удалить правило',
+                        tooltip: tr.ruleDelete,
                         icon: const Icon(Icons.close, size: 18, color: AppColors.muted),
                         onPressed: () => c.removeImportRule(r.id),
                       ),
@@ -144,7 +144,7 @@ class CategoriesScreen extends StatelessWidget {
                 OutlinedButton(
                   key: const ValueKey('apply_rules'),
                   onPressed: () => _apply(context, pending),
-                  child: Text('Применить к загруженным: $pending'),
+                  child: Text(tr.rulesApplyToLoaded(pending)),
                 ),
               ],
             ],
@@ -167,12 +167,12 @@ class CategoriesScreen extends StatelessWidget {
         child: ListTile(
           leading: Icon(customCategoryIcons[x.icon] ?? Icons.sell_outlined, color: archived ? AppColors.muted : AppColors.text),
           title: Text(x.name, style: TextStyle(color: archived ? AppColors.muted : AppColors.text)),
-          subtitle: Text('${x.isIncome ? 'доход' : 'расход'} · операций $n${archived ? ' · в архиве' : ''}',
+          subtitle: Text(tr.categoryLine(x.isIncome ? tr.incomeShort : tr.expenseShort, n, archived ? tr.archivedSuffix : ''),
               style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           onTap: () => _editCategory(context, x),
           trailing: TextButton(
             onPressed: () => c.archiveCategory(x.id, archived: !archived),
-            child: Text(archived ? 'Вернуть' : 'В архив'),
+            child: Text(archived ? tr.restore : tr.archive),
           ),
         ),
       ),

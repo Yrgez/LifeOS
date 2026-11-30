@@ -8,6 +8,7 @@ import '../widgets/event_dialog.dart';
 import '../widgets/process_ui.dart';
 import '../widgets/toast.dart';
 import 'events_screen.dart';
+import '../../l10n/l10n.dart';
 
 /// Процессы жизни: идущие и на паузе сверху, завершённые и прекращённые — ниже (история не прячется).
 class ProcessesScreen extends StatefulWidget {
@@ -34,7 +35,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
       defaultMinutes: d.defaultMinutes,
       rhythm: d.rhythm,
     );
-    if (id == null) showToast(context, 'Процесс не сохранён: проверьте данные');
+    if (id == null) showToast(context, tr.processNotSaved);
   }
 
   void _open(LifeProcess p) =>
@@ -44,7 +45,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Процессы'),
+        title: Text(tr.processes),
         backgroundColor: AppColors.panel,
         elevation: 0,
       ),
@@ -52,7 +53,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
         key: const ValueKey('add_process'),
         foregroundColor: Colors.black,
         icon: const Icon(Icons.add),
-        label: const Text('Процесс', style: TextStyle(fontWeight: FontWeight.bold)),
+        label: Text(tr.process, style: const TextStyle(fontWeight: FontWeight.bold)),
         onPressed: _add,
       ),
       body: ListenableBuilder(listenable: c, builder: (context, _) => _content()),
@@ -74,7 +75,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
         Wrap(
           spacing: 8,
           children: [
-            ChoiceChip(label: const Text('Все'), selected: _dimension == null, onSelected: (_) => setState(() => _dimension = null)),
+            ChoiceChip(label: Text(tr.all), selected: _dimension == null, onSelected: (_) => setState(() => _dimension = null)),
             for (final d in LifeDimension.all)
               ChoiceChip(
                 label: Text(LifeDimension.labels[d]!),
@@ -85,17 +86,16 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
           ],
         ),
         if (list.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 32),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
             child: Text(
-              'Процессов пока нет. Процесс — длительное направление: изучение языка, тренировочный цикл, '
-              'накопление на цель. Отмечайте события процесса — и будет видно, сколько в него вложено.',
+              tr.processesEmpty,
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted, fontSize: 13),
+              style: const TextStyle(color: AppColors.muted, fontSize: 13),
             ),
           ),
-        if (open.isNotEmpty) ...[section('ИДУТ И НА ПАУЗЕ'), for (final p in open) card(p)],
-        if (closed.isNotEmpty) ...[section('ЗАВЕРШЁННЫЕ И ПРЕКРАЩЁННЫЕ'), for (final p in closed) card(p)],
+        if (open.isNotEmpty) ...[section(tr.activeAndPausedCaps), for (final p in open) card(p)],
+        if (closed.isNotEmpty) ...[section(tr.finishedCaps), for (final p in closed) card(p)],
       ],
     );
   }

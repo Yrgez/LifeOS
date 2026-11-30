@@ -12,6 +12,7 @@ import '../widgets/event_dialog.dart';
 import '../widgets/process_ui.dart';
 import 'events_screen.dart';
 import 'search_screen.dart';
+import '../../l10n/l10n.dart';
 
 /// Хроника (PAST): лента жизни по месяцам и дням — события, процессы, достижения и состояние дня.
 class ChronicleScreen extends StatefulWidget {
@@ -34,7 +35,7 @@ class _ChronicleScreenState extends State<ChronicleScreen> {
     if (widget.embedded) return ListenableBuilder(listenable: c, builder: (context, _) => _content());
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Хроника'),
+        title: Text(tr.chronicle),
         backgroundColor: AppColors.panel,
         elevation: 0,
       ),
@@ -52,10 +53,10 @@ class _ChronicleScreenState extends State<ChronicleScreen> {
             padding: const EdgeInsets.only(top: 8, bottom: 16),
             child: Row(
               children: [
-                const Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Хроника', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8)))),
+                Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(tr.chronicle, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8)))),
                 IconButton(
                   key: const ValueKey('chronicle_search'),
-                  tooltip: 'Поиск',
+                  tooltip: tr.search,
                   icon: const Icon(Icons.search),
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SearchScreen(controller: c))),
                 ),
@@ -66,7 +67,7 @@ class _ChronicleScreenState extends State<ChronicleScreen> {
           spacing: 8,
           runSpacing: 4,
           children: [
-            ChoiceChip(label: const Text('Все'), selected: _dimension == null, onSelected: (_) => setState(() => _dimension = null)),
+            ChoiceChip(label: Text(tr.all), selected: _dimension == null, onSelected: (_) => setState(() => _dimension = null)),
             for (final d in LifeDimension.all)
               ChoiceChip(
                 label: Text(LifeDimension.labels[d]!),
@@ -77,7 +78,7 @@ class _ChronicleScreenState extends State<ChronicleScreen> {
             if (_dimension == null)
               FilterChip(
                 key: const ValueKey('quiet_days'),
-                label: const Text('Дни без записей'),
+                label: Text(tr.quietDays),
                 selected: _quietDays,
                 onSelected: (v) => setState(() => _quietDays = v),
               ),
@@ -85,18 +86,18 @@ class _ChronicleScreenState extends State<ChronicleScreen> {
         ),
         const SizedBox(height: 8),
         if (months.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 32),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
             child: Text(
-              'Хроника пока пуста. Она складывается сама: из событий, процессов, целей и состояния каждого дня.',
+              tr.chronicleEmpty,
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted, fontSize: 13),
+              style: const TextStyle(color: AppColors.muted, fontSize: 13),
             ),
           ),
         // каждый день — отдельный элемент списка: строятся только видимые, а не все дни показанных месяцев
         for (final m in months.take(_months)) ..._MonthSection.children(m, c),
         if (months.length > _months)
-          TextButton(onPressed: () => setState(() => _months += 6), child: Text('Ранее (ещё месяцев: ${months.length - _months})')),
+          TextButton(onPressed: () => setState(() => _months += 6), child: Text(tr.earlierMonths(months.length - _months))),
       ],
     );
   }
@@ -179,10 +180,10 @@ class _DayTile extends StatelessWidget {
           children: [
             if (ch.rating != null || ch.tags.isNotEmpty)
               Text(
-                [if (ch.rating != null) 'день ${ch.rating} из ${DayCheckIn.maxRating}', ...ch.tags].join(' · '),
+                [if (ch.rating != null) tr.dayRatingOf(ch.rating, DayCheckIn.maxRating), ...ch.tags].join(' · '),
                 style: const TextStyle(fontSize: 13),
               ),
-            if (ch.note.isNotEmpty) Text('«${ch.note}»', style: const TextStyle(color: AppColors.muted, fontSize: 13, fontStyle: FontStyle.italic)),
+            if (ch.note.isNotEmpty) Text(quoted(ch.note), style: const TextStyle(color: AppColors.muted, fontSize: 13, fontStyle: FontStyle.italic)),
           ],
         ),
       );
@@ -194,11 +195,11 @@ class _DayTile extends StatelessWidget {
 
   /// Состояние дня: только известные значения.
   static String _snapshotLine(DaySnapshot s) => [
-        if (s.steps != null) 'шаги ${fmtMoney(s.steps!)}',
-        if (s.activeCalories != null) '${s.activeCalories} ккал',
-        if (s.protein != null) 'белок ${s.protein} г',
-        if (s.sleepMinutes != null) 'сон ${fmtMinutes(s.sleepMinutes!)}',
-        if (s.netWorth != null) 'капитал ${fmtCur(s.netWorth!)}',
+        if (s.steps != null) tr.mdSteps(fmtMoney(s.steps!)),
+        if (s.activeCalories != null) tr.kcalValue(s.activeCalories),
+        if (s.protein != null) tr.proteinGrams(s.protein),
+        if (s.sleepMinutes != null) tr.sleepValue(fmtMinutes(s.sleepMinutes!)),
+        if (s.netWorth != null) tr.mdNetWorth(fmtCur(s.netWorth!)),
       ].join(' · ');
 }
 

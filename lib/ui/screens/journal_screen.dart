@@ -12,6 +12,7 @@ import '../widgets/log_set_dialog.dart';
 import '../widgets/segment_pill.dart';
 import '../widgets/adaptive_pair.dart';
 import '../widgets/stat_tile.dart';
+import '../../l10n/l10n.dart';
 
 /// Журнал тренировок: история подходов, прогрессия и объём нагрузки.
 /// Без упражнений, шаблонов и таймеров — только то, что нужно для отслеживания прогресса.
@@ -34,14 +35,14 @@ class _JournalScreenState extends State<JournalScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Журнал тренировок'),
+        title: Text(tr.workoutLog),
         backgroundColor: AppColors.panel,
         elevation: 0,
       ),
       floatingActionButton: FloatingActionButton.extended(
         foregroundColor: Colors.black,
         icon: const Icon(Icons.add),
-        label: const Text('Подход', style: TextStyle(fontWeight: FontWeight.bold)),
+        label: Text(tr.setWord, style: const TextStyle(fontWeight: FontWeight.bold)),
         onPressed: () => showLogSetDialog(context, c, muscleId: _muscleFilter == 'all' ? null : _muscleFilter),
       ),
       body: ListenableBuilder(listenable: c, builder: (context, _) => _content()),
@@ -68,13 +69,13 @@ class _JournalScreenState extends State<JournalScreen> {
           spacing: 8,
           children: [
             StatTile(
-              'ОБЪЁМ / 7',
-              '${fmtVolume(vol7)} кг',
+              tr.volume7,
+              tr.kgValue(fmtVolume(vol7)),
               // абсолютные числа обеих недель, без процента: «−80 %» после разгрузочной недели — не вывод
-              sub: volPrev7 <= 0 ? 'прошлая неделя: нет подходов' : 'прошлая: ${fmtVolume(volPrev7)} кг',
+              sub: volPrev7 <= 0 ? tr.lastWeekNoSets : tr.lastWeekKg(fmtVolume(volPrev7)),
             ),
-            StatTile('ПОДХОДЫ / 7', '${setsInWindow(sets, now, 7)}', sub: 'всего: ${sets.length}'),
-            StatTile('ДНЕЙ / 28', '${trainingDaysInWindow(sets, now, 28)}', sub: 'с подходами'),
+            StatTile(tr.sets7, '${setsInWindow(sets, now, 7)}', sub: tr.totalN(sets.length)),
+            StatTile(tr.days28, '${trainingDaysInWindow(sets, now, 28)}', sub: tr.withSets),
           ],
         ),
         const SizedBox(height: 12),
@@ -82,7 +83,7 @@ class _JournalScreenState extends State<JournalScreen> {
         const SizedBox(height: 12),
         if (filter == 'all') _distributionCard(sets, now) else _progressionCard(filter, sets),
         const SizedBox(height: 16),
-        const Text('ИСТОРИЯ ПОДХОДОВ', style: AppText.caption),
+        Text(tr.setHistoryCaps, style: AppText.caption),
         const SizedBox(height: 8),
         ..._history(sets),
       ],
@@ -96,7 +97,7 @@ class _JournalScreenState extends State<JournalScreen> {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          _chip('all', 'Все', filter),
+          _chip('all', tr.all, filter),
           for (final e in present) _chip(e.key, e.value.name, filter),
         ],
       ),
@@ -162,10 +163,10 @@ class _JournalScreenState extends State<JournalScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Flexible(child: Text('ОБЪЁМ НАГРУЗКИ (вес × повторы, кг)', style: AppText.caption)),
+              Flexible(child: Text(tr.volumeCaps, style: AppText.caption)),
               const SizedBox(width: 8),
               SegmentPill<bool>(
-                options: const {false: '7 дн', true: '8 нед'},
+                options: {false: tr.days7Short, true: tr.weeks8Short},
                 value: _weekly,
                 onChanged: (v) => setState(() => _weekly = v),
                 activeColor: AppColors.accent,
@@ -176,7 +177,7 @@ class _JournalScreenState extends State<JournalScreen> {
           ),
           const SizedBox(height: 10),
           ChartSemantics(
-            label: 'Объём нагрузки по ${_weekly ? 'неделям' : 'дням'}, кг: ${describeSeries(values, labels: labels)}',
+            label: tr.volumeChart(_weekly ? tr.byWeeks : tr.byDays, describeSeries(values, labels: labels)),
             child: SizedBox(
               height: 130,
               width: double.infinity,
@@ -197,17 +198,17 @@ class _JournalScreenState extends State<JournalScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('РАСПРЕДЕЛЕНИЕ ОБЪЁМА ЗА 7 ДНЕЙ', style: AppText.caption),
+          Text(tr.volumeSplit7, style: AppText.caption),
           const SizedBox(height: 10),
           if (byMuscle.isEmpty)
-            const Text('За последние 7 дней подходов нет', style: TextStyle(color: AppColors.muted, fontSize: 13))
+            Text(tr.noSets7, style: const TextStyle(color: AppColors.muted, fontSize: 13))
           else
             for (final e in byMuscle)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: _volumeRow(
                   c.muscles[e.key]?.name ?? e.key,
-                  '${fmtVolume(e.value)} кг',
+                  tr.kgValue(fmtVolume(e.value)),
                   total <= 0 ? 0 : e.value / byMuscle.first.value,
                 ),
               ),
@@ -231,20 +232,18 @@ class _JournalScreenState extends State<JournalScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(child: Text('РАСЧЁТНЫЙ 1RM • ${(m?.name ?? '').toUpperCase()}', style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold))),
-              Text('${delta >= 0 ? '+' : '−'}${trimNum(round1(delta.abs()))} кг', style: TextStyle(color: delta >= 0 ? AppColors.green : AppColors.red, fontSize: 11, fontWeight: FontWeight.bold)),
+              Flexible(child: Text(tr.est1rmCaps((m?.name ?? '').toUpperCase()), style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold))),
+              Text(tr.signedKg(delta >= 0 ? '+' : '−', trimNum(round1(delta.abs()))), style: TextStyle(color: delta >= 0 ? AppColors.green : AppColors.red, fontSize: 11, fontWeight: FontWeight.bold)),
             ],
           ),
           const SizedBox(height: 8),
           ChartSemantics(
-            label: 'Расчётный 1RM, кг: ${describeSeries(series)}',
+            label: tr.est1rmChart(describeSeries(series)),
             child: SizedBox(height: 70, width: double.infinity, child: CustomPaint(painter: MiniSparklinePainter(data: series, color: AppColors.bodyChart))),
           ),
           const SizedBox(height: 8),
           Text(
-            'Рекорд: ${trimNum(m?.maxWeight ?? 0)} кг'
-            '${bestDay == null ? '' : '  •  лучший день по объёму: ${fmtVolume(bestDay.volume)} кг (${shortDate(bestDay.day)})'}\n'
-            'Оценка по формуле из веса и повторов; подходы всех упражнений на эту мышцу считаются вместе.',
+            tr.recordWithNote(trimNum(m?.maxWeight ?? 0), bestDay == null ? '' : tr.bestVolumeDay(fmtVolume(bestDay.volume), shortDate(bestDay.day))),
             style: const TextStyle(color: AppColors.muted, fontSize: 11),
           ),
         ],
@@ -254,10 +253,10 @@ class _JournalScreenState extends State<JournalScreen> {
 
   List<Widget> _history(List<WorkoutSet> sets) {
     if (sets.isEmpty) {
-      return const [
+      return [
         Padding(
-          padding: EdgeInsets.symmetric(vertical: 24),
-          child: Center(child: Text('Пока нет записей.\nНажмите «+ Подход», чтобы начать журнал.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 13))),
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Center(child: Text(tr.journalEmpty, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
         ),
       ];
     }
@@ -277,7 +276,7 @@ class _JournalScreenState extends State<JournalScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(shortDate(st.day), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-              Text('${st.sets} подх. • ${fmtVolume(st.volume)} кг', style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+              Text(tr.setsKgLine(st.sets, fmtVolume(st.volume)), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
             ],
           ),
         ));
@@ -285,7 +284,7 @@ class _JournalScreenState extends State<JournalScreen> {
       out.add(_setTile(s));
     }
     if (sets.length > _shown) {
-      out.add(TextButton(onPressed: () => setState(() => _shown += 40), child: Text('Показать ещё (${sets.length - _shown})')));
+      out.add(TextButton(onPressed: () => setState(() => _shown += 40), child: Text(tr.showMore(sets.length - _shown))));
     }
     return out;
   }
@@ -306,7 +305,7 @@ class _JournalScreenState extends State<JournalScreen> {
               children: [
                 Text(m?.name ?? s.muscleId, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                 Text(
-                  '${trimNum(s.weight)} кг × ${s.reps}  •  объём ${fmtVolume(s.volume)}  •  1RM ${trimNum(s.estimated1RM)}',
+                  tr.setRow(trimNum(s.weight), s.reps, fmtVolume(s.volume), trimNum(s.estimated1RM)),
                   style: const TextStyle(color: AppColors.muted, fontSize: 11),
                 ),
               ],
@@ -314,15 +313,15 @@ class _JournalScreenState extends State<JournalScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline, color: AppColors.muted, size: 18),
-            tooltip: 'Удалить подход',
+            tooltip: tr.setDelete,
             onPressed: () {
               final removed = c.deleteSet(s.id);
               if (removed == null) return;
               ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
                 ..showSnackBar(SnackBar(
-                  content: const Text('Подход удалён'),
-                  action: SnackBarAction(label: 'Отменить', onPressed: () => c.restoreSet(removed)),
+                  content: Text(tr.setDeleted),
+                  action: SnackBarAction(label: tr.undo, onPressed: () => c.restoreSet(removed)),
                 ));
             },
           ),

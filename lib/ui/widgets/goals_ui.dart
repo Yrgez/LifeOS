@@ -11,20 +11,21 @@ import '../screens/events_screen.dart';
 import 'confirm_dialog.dart';
 import 'form_dialog.dart';
 import 'process_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// Диалог создания цели.
 Future<void> showNewGoalDialog(BuildContext context, AppController c) async {
   final r = await showFormDialog(
     context,
-    title: 'Новая глобальная цель (OKR)',
-    actionLabel: 'Создать',
+    title: tr.goalNewOkr,
+    actionLabel: tr.create,
     accent: AppColors.accent,
     actionTextColor: Colors.black,
-    fields: const [
-      FieldSpec('t', 'Формулировка цели'),
-      FieldSpec('c', 'Категория', initial: 'Стратегия'),
-      FieldSpec('dl', 'Срок (дд.мм.гггг)', help: 'Можно оставить пустым'),
-      FieldSpec('cp', 'Чекпоинты', help: 'Каждый с новой строки', lines: 4),
+    fields: [
+      FieldSpec('t', tr.goalWording),
+      FieldSpec('c', tr.category, initial: tr.goalCategoryDefault),
+      FieldSpec('dl', tr.deadlineField, help: tr.canBeEmpty),
+      FieldSpec('cp', tr.checkpoints, help: tr.eachOnNewLine, lines: 4),
     ],
     validate: (v) => v['t']!.isNotEmpty && (v['dl']!.isEmpty || parseDate(v['dl']!) != null),
   );
@@ -35,14 +36,14 @@ Future<void> showNewGoalDialog(BuildContext context, AppController c) async {
 Future<void> showEditGoalDialog(BuildContext context, AppController c, GlobalGoal g) async {
   final r = await showFormDialog(
     context,
-    title: 'Изменить цель',
-    actionLabel: 'Сохранить',
+    title: tr.goalEdit,
+    actionLabel: tr.save,
     accent: AppColors.accent,
     actionTextColor: Colors.black,
     fields: [
-      FieldSpec('t', 'Формулировка цели', initial: g.title),
-      FieldSpec('c', 'Категория', initial: g.category),
-      FieldSpec('dl', 'Срок (дд.мм.гггг)', help: 'Пусто — без срока', initial: g.deadline == null ? '' : fmtDate(g.deadline!)),
+      FieldSpec('t', tr.goalWording, initial: g.title),
+      FieldSpec('c', tr.category, initial: g.category),
+      FieldSpec('dl', tr.deadlineField, help: tr.emptyNoDeadline, initial: g.deadline == null ? '' : fmtDate(g.deadline!)),
     ],
     validate: (v) => v['t']!.isNotEmpty && (v['dl']!.isEmpty || parseDate(v['dl']!) != null),
   );
@@ -56,13 +57,13 @@ Future<void> showGoalPlanDialog(BuildContext context, AppController c, GlobalGoa
   bool ok(String s) => s.trim().isEmpty || (parseNum(s) ?? -1) > 0;
   final r = await showFormDialog(
     context,
-    title: 'План ресурсов цели',
-    actionLabel: 'Сохранить',
+    title: tr.goalPlan,
+    actionLabel: tr.save,
     accent: AppColors.accent,
     actionTextColor: Colors.black,
     fields: [
-      FieldSpec('h', 'Время, часов', help: 'Пусто — не задано', numeric: true, initial: p?.minutes == null ? '' : trimNum(p!.minutes! / 60)),
-      FieldSpec('m', 'Деньги, $cur', help: 'Пусто — не задано', numeric: true, initial: p?.money?.toString() ?? ''),
+      FieldSpec('h', tr.timeHours, help: tr.emptyNotSet, numeric: true, initial: p?.minutes == null ? '' : trimNum(p!.minutes! / 60)),
+      FieldSpec('m', tr.moneyCur(cur), help: tr.emptyNotSet, numeric: true, initial: p?.money?.toString() ?? ''),
     ],
     validate: (v) => ok(v['h']!) && ok(v['m']!),
   );
@@ -76,20 +77,20 @@ Future<void> showAddCheckpointDialog(BuildContext context, AppController c, Glob
   final muscleOptions = {for (final e in c.muscles.entries) e.key: e.value.name};
   final r = await showFormDialog(
     context,
-    title: 'Новый чекпоинт',
-    actionLabel: 'Добавить',
+    title: tr.checkpointNew,
+    actionLabel: tr.add,
     accent: AppColors.accent,
     actionTextColor: Colors.black,
     fields: [
-      const FieldSpec('k', 'Тип', initial: 'manual', options: {
-        'manual': 'Вручную',
-        MetricLink.oneRM: 'Авто: расчётный 1RM ≥',
-        MetricLink.netWorth: 'Авто: капитал ≥',
-        MetricLink.income: 'Авто: доход в месяц ≥',
+      FieldSpec('k', tr.type, initial: 'manual', options: {
+        'manual': tr.manually,
+        MetricLink.oneRM: tr.autoOneRm,
+        MetricLink.netWorth: tr.autoNetWorth,
+        MetricLink.income: tr.autoIncome,
       }),
-      const FieldSpec('t', 'Название', help: 'Для автоматического можно оставить пустым'),
-      FieldSpec('m', 'Мышца', help: 'Только для 1RM', initial: muscleOptions.keys.contains('chest') ? 'chest' : muscleOptions.keys.first, options: muscleOptions),
-      FieldSpec('v', 'Целевое значение', help: 'Кг для 1RM, $cur для денег', numeric: true),
+      FieldSpec('t', tr.name, help: tr.autoCanBeEmpty),
+      FieldSpec('m', tr.muscle, help: tr.onlyFor1rm, initial: muscleOptions.keys.contains('chest') ? 'chest' : muscleOptions.keys.first, options: muscleOptions),
+      FieldSpec('v', tr.targetValue, help: tr.targetValueHelp(cur), numeric: true),
     ],
     validate: (v) => v['k'] == 'manual' ? v['t']!.isNotEmpty : (parseNum(v['v']!) ?? 0) > 0,
   );
@@ -108,11 +109,11 @@ Future<void> showAddCheckpointDialog(BuildContext context, AppController c, Glob
 Future<void> showCloseGoalDialog(BuildContext context, AppController c, GlobalGoal g) async {
   final r = await showFormDialog(
     context,
-    title: 'Закрыть цель',
-    actionLabel: 'Закрыть',
+    title: tr.goalClose,
+    actionLabel: tr.close,
     accent: AppColors.accent,
     actionTextColor: Colors.black,
-    fields: const [FieldSpec('n', 'Почему', help: 'Необязательно: достигнута, не актуальна, оставлена…')],
+    fields: [FieldSpec('n', tr.why, help: tr.whyCloseHelp)],
   );
   if (r == null) return;
   c.closeGoal(g.id, note: r['n']!);
@@ -122,10 +123,9 @@ Future<void> showCloseGoalDialog(BuildContext context, AppController c, GlobalGo
 Future<void> confirmRemoveGoal(BuildContext context, AppController c, GlobalGoal g) async {
   final ok = await confirmDialog(
     context,
-    title: 'Удалить цель навсегда?',
-    message: 'Цель «${g.title}» и журнал её изменений будут удалены. События останутся (с пометкой «цель удалена»). '
-        'Чтобы просто перестать её вести, выберите «Закрыть цель».',
-    confirmLabel: 'Удалить',
+    title: tr.goalDeleteForeverQ,
+    message: tr.goalDeleteMsg(g.title),
+    confirmLabel: tr.delete,
     danger: true,
   );
   if (ok) c.removeGoal(g.id);
@@ -163,7 +163,7 @@ class GoalCard extends StatelessWidget {
                     children: [
                       // счёт, а не процент: «2 из 5» не прячет, из чего сложился прогресс
                       Text(
-                        goal.checkpoints.isEmpty ? '—' : '${goal.checkpoints.where((x) => x.isCompleted).length} из ${goal.checkpoints.length}',
+                        goal.checkpoints.isEmpty ? '—' : tr.ofCount(goal.checkpoints.where((x) => x.isCompleted).length, goal.checkpoints.length),
                         style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w600),
                       ),
                       PopupMenuButton<String>(
@@ -183,12 +183,12 @@ class GoalCard extends StatelessWidget {
                               confirmRemoveGoal(context, c, goal);
                           }
                         },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'edit', child: Text('Изменить цель / срок')),
-                          PopupMenuItem(value: 'add', child: Text('Добавить чекпоинт')),
-                          PopupMenuItem(value: 'plan', child: Text('План ресурсов')),
-                          PopupMenuItem(value: 'close', child: Text('Закрыть цель')),
-                          PopupMenuItem(value: 'delete', child: Text('Удалить навсегда', style: TextStyle(color: AppColors.red))),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(value: 'edit', child: Text(tr.goalEditDeadline)),
+                          PopupMenuItem(value: 'add', child: Text(tr.checkpointAdd)),
+                          PopupMenuItem(value: 'plan', child: Text(tr.resourcePlan)),
+                          PopupMenuItem(value: 'close', child: Text(tr.goalClose)),
+                          PopupMenuItem(value: 'delete', child: Text(tr.deleteForever, style: const TextStyle(color: AppColors.red))),
                         ],
                       ),
                     ],
@@ -213,9 +213,9 @@ class GoalCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               if (goal.checkpoints.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('Чекпоинтов нет — добавьте через меню ⋮', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(tr.noCheckpoints, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                 ),
               for (int i = 0; i < goal.checkpoints.length; i++) _checkpointRow(i, goal.checkpoints[i]),
               GoalResources(controller: c, goal: goal),
@@ -230,12 +230,12 @@ class GoalCard extends StatelessWidget {
     final d = goal.deadline!;
     final left = dayIndex(d) - dayIndex(c.now);
     final text = goal.isComplete
-        ? 'Срок: ${fmtDate(d)}'
+        ? tr.deadlineOn(fmtDate(d))
         : left < 0
-            ? 'Просрочено на ${-left} дн. • ${fmtDate(d)}'
+            ? tr.overdueByDaysDate(-left, fmtDate(d))
             : left == 0
-                ? 'Срок — сегодня'
-                : 'Осталось $left дн. • ${fmtDate(d)}';
+                ? tr.deadlineToday
+                : tr.daysLeftDate(left, fmtDate(d));
     // близкий или прошедший срок — белым, остальное серым: смысл несут слова, а не цвет
     final color = !goal.isComplete && left <= 7 ? AppColors.text : AppColors.muted;
     return Padding(
@@ -259,7 +259,7 @@ class GoalCard extends StatelessWidget {
         // название этапа — подпись галочки для программы чтения экрана
         Semantics(
           label: cp.title,
-          hint: link == null ? null : 'отмечается сам по метрике',
+          hint: link == null ? null : tr.autoByMetric,
           child: Checkbox(
             value: cp.isCompleted,
             activeColor: AppColors.text,
@@ -282,7 +282,7 @@ class GoalCard extends StatelessWidget {
                     color: cp.isCompleted ? AppColors.muted : Colors.white,
                   ),
                 ),
-                if (cp.isCompleted && cp.at != null) Text('выполнено ${fmtDate(cp.at!)}', style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                if (cp.isCompleted && cp.at != null) Text(tr.doneOn(fmtDate(cp.at!)), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
                 if (link != null) ...[
                   const SizedBox(height: 3),
                   Row(
@@ -291,7 +291,7 @@ class GoalCard extends StatelessWidget {
                       const SizedBox(width: 3),
                       Flexible(
                         child: Text(
-                          current == null ? 'метрика недоступна' : '${_best(link)} ${_fmt(link, current)} / ${_fmt(link, link.target)} ${link.unit}',
+                          current == null ? tr.metricUnavailable : '${_best(link)} ${_fmt(link, current)} / ${_fmt(link, link.target)} ${link.unit}',
                           style: const TextStyle(color: AppColors.muted, fontSize: 11),
                         ),
                       ),
@@ -314,7 +314,7 @@ class GoalCard extends StatelessWidget {
         ),
         IconButton(
           icon: const Icon(Icons.close, color: AppColors.muted, size: 16),
-          tooltip: 'Удалить чекпоинт',
+          tooltip: tr.checkpointDelete,
           onPressed: () => c.removeCheckpoint(goal.id, index),
         ),
       ],
@@ -325,9 +325,9 @@ class GoalCard extends StatelessWidget {
 
   /// Чекпоинт сверяется с лучшим значением в журналах, и подпись так и говорит.
   static String _best(MetricLink l) => switch (l.kind) {
-        MetricLink.oneRM => 'рекорд',
-        MetricLink.netWorth => 'наибольший',
-        _ => 'лучший месяц',
+        MetricLink.oneRM => tr.bestRecord,
+        MetricLink.netWorth => tr.bestHighest,
+        _ => tr.bestMonth,
       };
 }
 
@@ -344,7 +344,7 @@ class ClosedGoals extends StatelessWidget {
       child: ExpansionTile(
         key: const ValueKey('closed_goals'),
         tilePadding: EdgeInsets.zero,
-        title: Text('Закрытые цели (${closed.length})', style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+        title: Text(tr.closedGoals(closed.length), style: const TextStyle(fontSize: 13, color: AppColors.muted)),
         children: [
           for (final g in closed)
             Container(
@@ -360,9 +360,9 @@ class ClosedGoals extends StatelessWidget {
                         Text(g.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                         Text(
                           [
-                            'закрыта ${fmtDate(g.closedAt!)}',
-                            if (g.checkpoints.isNotEmpty) 'чекпоинтов ${g.checkpoints.where((x) => x.isCompleted).length} из ${g.checkpoints.length}',
-                            if (g.history.isNotEmpty && g.history.last.text.startsWith('Цель закрыта: ')) g.history.last.text.substring('Цель закрыта: '.length),
+                            tr.closedOn(fmtDate(g.closedAt!)),
+                            if (g.checkpoints.isNotEmpty) tr.checkpointsOf(g.checkpoints.where((x) => x.isCompleted).length, g.checkpoints.length),
+                            if (g.history.isNotEmpty) g.history.last.text, // запись о закрытии — с причиной, на языке записи
                           ].join(' · '),
                           style: const TextStyle(color: AppColors.muted, fontSize: 11),
                         ),
@@ -370,13 +370,13 @@ class ClosedGoals extends StatelessWidget {
                     ),
                   ),
                   PopupMenuButton<String>(
-                    tooltip: 'Действия с целью',
+                    tooltip: tr.goalActions,
                     icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 20),
                     color: AppColors.field,
                     onSelected: (v) => v == 'open' ? controller.reopenGoal(g.id) : confirmRemoveGoal(context, controller, g),
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'open', child: Text('Открыть снова')),
-                      PopupMenuItem(value: 'delete', child: Text('Удалить навсегда', style: TextStyle(color: AppColors.red))),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: 'open', child: Text(tr.reopen)),
+                      PopupMenuItem(value: 'delete', child: Text(tr.deleteForever, style: const TextStyle(color: AppColors.red))),
                     ],
                   ),
                 ],
@@ -402,7 +402,7 @@ class GoalResources extends StatelessWidget {
     final plan = goal.plan;
     if (r.events == 0 && plan == null && f.processIds.isEmpty) return const SizedBox.shrink();
     final titles = {for (final p in controller.processes) p.id: p.title};
-    String known(int k, String v) => k == r.events ? v : '$v · указано в $k из ${r.events}';
+    String known(int k, String v) => k == r.events ? v : tr.valueSpecifiedIn(v, k, r.events);
     return Padding(
       padding: const EdgeInsets.only(top: 8, right: 12),
       child: Column(
@@ -410,25 +410,24 @@ class GoalResources extends StatelessWidget {
         children: [
           const Divider(color: Colors.white10, height: 12),
           Text(
-            'ВЛОЖЕНО: событий ${r.events}'
-            '${r.events > 0 && f.viaProcess > 0 ? ' (напрямую ${f.direct}, через процессы ${f.viaProcess})' : ''}',
+            tr.investedLine(r.events, r.events > 0 && f.viaProcess > 0 ? tr.directViaProcesses(f.direct, f.viaProcess) : ''),
             style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.6),
           ),
           if (f.dimensions.isNotEmpty)
-            Text('Затрагивает: ${f.dimensions.map((d) => LifeDimension.labels[d]).join(' + ')}', style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+            Text(tr.touches(f.dimensions.map((d) => LifeDimension.labels[d]).join(' + ')), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
           if (f.processIds.isNotEmpty)
-            Text('Процессы: ${f.processIds.map((id) => titles[id]).join(', ')}', style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+            Text(tr.processesList(f.processIds.map((id) => titles[id]).join(', ')), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
           if (plan?.minutes != null || r.minutesKnown > 0)
             _PlanRow(
-              label: 'Время',
-              fact: r.minutesKnown == 0 ? 'не указано' : known(r.minutesKnown, fmtMinutes(r.minutes)),
+              label: tr.time,
+              fact: r.minutesKnown == 0 ? tr.notSpecified : known(r.minutesKnown, fmtMinutes(r.minutes)),
               plan: plan?.minutes == null ? null : fmtMinutes(plan!.minutes!),
               ratio: plan?.minutes == null ? null : r.minutes / plan!.minutes!,
             ),
           if (plan?.money != null || r.moneyKnown > 0)
             _PlanRow(
-              label: 'Деньги',
-              fact: r.moneyKnown == 0 ? 'не указано' : known(r.moneyKnown, fmtCur(r.money)),
+              label: tr.money,
+              fact: r.moneyKnown == 0 ? tr.notSpecified : known(r.moneyKnown, fmtCur(r.money)),
               plan: plan?.money == null ? null : fmtCur(plan!.money!),
               ratio: plan?.money == null ? null : r.money / plan!.money!,
             ),
@@ -439,7 +438,7 @@ class GoalResources extends StatelessWidget {
                 key: ValueKey('goal_events_${goal.id}'),
                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32)),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventsScreen(controller: controller, goalId: goal.id))),
-                child: Text('События цели (${r.events})', style: const TextStyle(fontSize: 13)),
+                child: Text(tr.goalEvents(r.events), style: const TextStyle(fontSize: 13)),
               ),
             ),
         ],
@@ -464,7 +463,7 @@ class _PlanRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            plan == null ? '$label: $fact' : '$label: $fact из $plan по плану${over ? ' — больше плана' : ''}',
+            plan == null ? '$label: $fact' : tr.planRow(label, fact, plan, over ? tr.morePlan : ''),
             style: const TextStyle(fontSize: 13),
           ),
           if (ratio != null)

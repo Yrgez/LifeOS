@@ -5,13 +5,14 @@ import '../../core/utils.dart';
 import '../../models/day_checkin.dart';
 import '../../state/app_controller.dart';
 import '../widgets/toast.dart';
+import '../../l10n/l10n.dart';
 
 /// «Сегодня», «Вчера» или дата — о каком дне отметка.
 String checkInDayLabel(DateTime day, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
   final d = DateTime(day.year, day.month, day.day);
-  if (d == today) return 'Сегодня';
-  if (d == DateTime(today.year, today.month, today.day - 1)) return 'Вчера';
+  if (d == today) return tr.tabToday;
+  if (d == DateTime(today.year, today.month, today.day - 1)) return tr.yesterday;
   return shortDate(d);
 }
 
@@ -33,7 +34,7 @@ class RatingPicker extends StatelessWidget {
                 button: true,
                 selected: value == r,
                 inMutuallyExclusiveGroup: true,
-                label: 'Оценка $r из ${DayCheckIn.maxRating}',
+                label: tr.ratingOf(r, DayCheckIn.maxRating),
                 onTap: () => onSelected(r),
                 excludeSemantics: true,
                 child: Material(
@@ -105,7 +106,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
     if (_newTag.text.trim().isNotEmpty) _addTag(_newTag.text);
     final id = c.setCheckIn(widget.day, rating: _rating, tags: _tags, note: _note.text);
     if (id == null) {
-      showToast(context, 'Отметка не сохранена: проверьте метки и дату');
+      showToast(context, tr.checkinNotSaved);
       return;
     }
     Navigator.of(context).pop();
@@ -120,15 +121,15 @@ class _CheckInScreenState extends State<CheckInScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          const Text('Как прошёл день?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+          Text(tr.remCheckinTitle, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           RatingPicker(value: _rating, onSelected: (r) => setState(() => _rating = _rating == r ? null : r)),
           const SizedBox(height: 6),
           Text(DayCheckIn.ratingHint, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 24),
-          const Text('МЕТКИ', style: AppText.caption),
+          Text(tr.tagsCaption, style: AppText.caption),
           const SizedBox(height: 4),
-          const Text('Что было в этот день: «кофе после обеда», «прогулка», «плохо спал»', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+          Text(tr.tagsHelp, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 6,
@@ -145,30 +146,28 @@ class _CheckInScreenState extends State<CheckInScreen> {
             maxLength: DayCheckIn.maxTagLength,
             textInputAction: TextInputAction.done,
             decoration: InputDecoration(
-              hintText: 'Новая метка',
+              hintText: tr.tagNew,
               counterText: '',
-              suffixIcon: IconButton(icon: const Icon(Icons.add), tooltip: 'Добавить метку', onPressed: () => _addTag(_newTag.text)),
+              suffixIcon: IconButton(icon: const Icon(Icons.add), tooltip: tr.tagAdd, onPressed: () => _addTag(_newTag.text)),
             ),
             onSubmitted: _addTag,
           ),
           const SizedBox(height: 12),
-          const Text('ЗАМЕТКА', style: AppText.caption),
+          Text(tr.noteCaption, style: AppText.caption),
           TextField(
             key: const ValueKey('checkin_note'),
             controller: _note,
             maxLines: 3,
             minLines: 1,
             maxLength: DayCheckIn.maxNote,
-            decoration: const InputDecoration(hintText: 'Одна строка о дне — необязательно', counterText: ''),
+            decoration: InputDecoration(hintText: tr.checkinNoteHint, counterText: ''),
             onChanged: (_) => setState(() {}),
           ),
           if (versions.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'Записано ${fmtDate(versions.first.recordedAt)} ${fmtTime(versions.first.recordedAt)}'
-                '${versions.length > 1 ? ' · правок: ${versions.length - 1}, последняя ${fmtTime(versions.last.recordedAt)}' : ''}. '
-                'Правка сохранится новой версией.',
+                tr.checkinRecorded(fmtDate(versions.first.recordedAt), fmtTime(versions.first.recordedAt), versions.length > 1 ? tr.checkinEditsSuffix(versions.length - 1, fmtTime(versions.last.recordedAt)) : ''),
                 style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
             ),
@@ -177,7 +176,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
             key: const ValueKey('checkin_save'),
             style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.black, minimumSize: const Size.fromHeight(48)),
             onPressed: _canSave ? _save : null,
-            child: const Text('Сохранить'),
+            child: Text(tr.save),
           ),
         ],
       ),

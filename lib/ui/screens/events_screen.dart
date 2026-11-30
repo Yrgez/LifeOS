@@ -11,6 +11,7 @@ import '../widgets/event_dialog.dart';
 import '../widgets/process_ui.dart';
 import '../widgets/toast.dart';
 import '../widgets/task_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// Журнал событий жизни: факты по измерениям BODY / MIND / MATERIAL, их ресурсы и версии.
 /// С [processId] — экран процесса: шапка процесса и только его события.
@@ -34,7 +35,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
   Future<void> _add() async {
     if (c.eventsFull) {
-      showToast(context, 'Журнал событий заполнен — новые события не принимаются');
+      showToast(context, tr.eventsFull);
       return;
     }
     final d = await showEventDialog(
@@ -58,7 +59,7 @@ class _EventsScreenState extends State<EventsScreen> {
       goalIds: d.goalIds,
       processIds: d.processIds,
     );
-    showToast(context, id == null ? 'Событие не сохранено: проверьте данные' : 'Событие зафиксировано');
+    showToast(context, id == null ? tr.eventNotSaved : tr.eventSaved);
   }
 
   Future<void> _revise(LifeEvent e) async {
@@ -75,19 +76,19 @@ class _EventsScreenState extends State<EventsScreen> {
       goalIds: d.goalIds,
       processIds: d.processIds,
     );
-    showToast(context, id == null ? 'Не удалось сохранить новую версию' : 'Сохранена новая версия');
+    showToast(context, id == null ? tr.versionNotSaved : tr.versionSaved);
   }
 
   void _repeat(LifeEvent e) {
     final id = c.repeatEvent(e.id);
-    showToast(context, id == null ? 'Не удалось повторить событие' : 'Записано такое же событие сегодня');
+    showToast(context, id == null ? tr.repeatFailed : tr.repeatDone);
   }
 
   void _void(LifeEvent e) {
     if (!c.voidEvent(e.id)) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Text('Событие отменено и осталось в истории'),
-      action: SnackBarAction(label: 'Вернуть', onPressed: () => c.unvoidEvent(e.id)),
+      content: Text(tr.eventVoided),
+      action: SnackBarAction(label: tr.restore, onPressed: () => c.unvoidEvent(e.id)),
     ));
   }
 
@@ -95,10 +96,9 @@ class _EventsScreenState extends State<EventsScreen> {
     final versions = c.eventRevisions(e.id).length;
     final ok = await confirmDialog(
       context,
-      title: 'Удалить навсегда?',
-      message: 'Событие «${e.title}»${versions > 1 ? ' и все его версии ($versions)' : ''} будет удалено без возможности '
-          'восстановления. Чтобы просто убрать его из текущей картины, используйте «Отменить».',
-      confirmLabel: 'Удалить',
+      title: tr.deleteForeverQ,
+      message: tr.eventDeleteMsg(e.title, versions > 1 ? tr.andAllVersions(versions) : ''),
+      confirmLabel: tr.delete,
       danger: true,
     );
     if (ok && mounted) c.purgeEvent(e.id);
@@ -110,7 +110,7 @@ class _EventsScreenState extends State<EventsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.card,
-        title: const Text('История версий', style: TextStyle(fontSize: 16)),
+        title: Text(tr.versionHistory, style: const TextStyle(fontSize: 16)),
         content: SizedBox(
           width: 420,
           child: ListView(
@@ -122,15 +122,14 @@ class _EventsScreenState extends State<EventsScreen> {
                   contentPadding: EdgeInsets.zero,
                   title: Text('${i + 1}. ${chain[i].title}', style: const TextStyle(fontSize: 13)),
                   subtitle: Text(
-                    'событие: ${_fmt(chain[i].at)} · записано: ${_fmt(chain[i].recordedAt)}'
-                    '${chain[i].isVoided ? ' · отменено ${_fmt(chain[i].voidedAt!)}' : ''}',
+                    tr.versionLine(_fmt(chain[i].at), _fmt(chain[i].recordedAt), chain[i].isVoided ? tr.voidedSuffix(_fmt(chain[i].voidedAt!)) : ''),
                     style: const TextStyle(color: AppColors.muted, fontSize: 11),
                   ),
                 ),
             ],
           ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Закрыть'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr.close))],
       ),
     );
   }
@@ -145,12 +144,12 @@ class _EventsScreenState extends State<EventsScreen> {
           listenable: c,
           builder: (context, _) => Text(
             widget.processId != null
-                ? (c.processById(widget.processId!)?.title ?? 'Процесс')
+                ? (c.processById(widget.processId!)?.title ?? tr.process)
                 : widget.goalId != null
-                    ? (c.goals.where((g) => g.id == widget.goalId).firstOrNull?.title ?? 'Цель')
+                    ? (c.goals.where((g) => g.id == widget.goalId).firstOrNull?.title ?? tr.goal)
                     : widget.kind != null
-                        ? (LifeEventKind.labels[widget.kind] == null ? 'События' : 'Вид: ${LifeEventKind.labels[widget.kind]}')
-                        : 'События',
+                        ? (LifeEventKind.labels[widget.kind] == null ? tr.events : tr.kindTitle(LifeEventKind.labels[widget.kind]))
+                        : tr.events,
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1),
           ),
         ),
@@ -161,7 +160,7 @@ class _EventsScreenState extends State<EventsScreen> {
         key: const ValueKey('add_event'),
         foregroundColor: Colors.black,
         icon: const Icon(Icons.add),
-        label: const Text('Событие', style: TextStyle(fontWeight: FontWeight.bold)),
+        label: Text(tr.event, style: const TextStyle(fontWeight: FontWeight.bold)),
         onPressed: _add,
       ),
       body: ListenableBuilder(listenable: c, builder: (context, _) => _content()),
@@ -192,7 +191,7 @@ class _EventsScreenState extends State<EventsScreen> {
         Wrap(
           spacing: 8,
           children: [
-            ChoiceChip(label: const Text('Все'), selected: _dimension == null, onSelected: (_) => setState(() => _dimension = null)),
+            ChoiceChip(label: Text(tr.all), selected: _dimension == null, onSelected: (_) => setState(() => _dimension = null)),
             for (final d in LifeDimension.all)
               ChoiceChip(
                 label: Text(LifeDimension.labels[d]!),
@@ -205,18 +204,17 @@ class _EventsScreenState extends State<EventsScreen> {
         const SizedBox(height: 12),
         if (widget.kind == null) ...[_WeekCard(summary: week), const SizedBox(height: 12)],
         if (all.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 32),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
             child: Text(
-              'Событий пока нет. Фиксируйте то, что происходит: тренировку, занятие, покупку, решение — '
-              'так складывается объективная история вашего пути.',
+              tr.eventsEmpty,
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted, fontSize: 13),
+              style: const TextStyle(color: AppColors.muted, fontSize: 13),
             ),
           ),
         for (final e in all.take(_shown)) _EventTile(event: e, controller: c, onRevise: _revise, onVoid: _void, onPurge: _purge, onHistory: _showHistory, onRepeat: _repeat),
         if (all.length > _shown)
-          TextButton(onPressed: () => setState(() => _shown += 50), child: Text('Показать ещё (${all.length - _shown})')),
+          TextButton(onPressed: () => setState(() => _shown += 50), child: Text(tr.showMore(all.length - _shown))),
       ],
     );
   }
@@ -234,7 +232,7 @@ class _WeekCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('ЗА 7 ДНЕЙ: ${summary.events} событий', style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold)),
+          Text(tr.last7DaysEvents(summary.events), style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold)),
           if (summary.events > 0) ...[
             const SizedBox(height: 6),
             for (final line in resourceLines(summary)) Text(line, style: const TextStyle(fontSize: 13)),
@@ -270,9 +268,9 @@ class _EventTile extends StatelessWidget {
     final processTitles = {for (final p in controller.processes) p.id: p.title};
     final versions = e.supersedesId == null ? 1 : controller.eventRevisions(e.id).length;
     final cost = [
-      if (e.cost.minutes != null) '${e.cost.minutes} мин',
+      if (e.cost.minutes != null) tr.minutesValue(e.cost.minutes),
       if (e.cost.money != null) fmtCur(e.cost.money!),
-      if (e.cost.energy != null) 'энергия ${e.cost.energy}/5',
+      if (e.cost.energy != null) tr.energyValue(e.cost.energy),
     ];
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -293,18 +291,18 @@ class _EventTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   '${LifeEventKind.labels[e.kind]} · ${e.dimensions.map((d) => LifeDimension.labels[d]).join(' + ')} · ${fmtDate(e.at)}'
-                  '${versions > 1 ? ' · версий: $versions' : ''}',
+                  '${versions > 1 ? tr.versionsSuffix(versions) : ''}',
                   style: const TextStyle(color: AppColors.muted, fontSize: 11),
                 ),
                 if (cost.isNotEmpty) Text(cost.join(' · '), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
                 if (e.goalIds.isNotEmpty)
                   Text(
-                    '→ ${e.goalIds.map((id) => goalTitles[id] ?? 'цель удалена').join(', ')}',
+                    '→ ${e.goalIds.map((id) => goalTitles[id] ?? tr.goalDeleted).join(', ')}',
                     style: const TextStyle(color: AppColors.text, fontSize: 11),
                   ),
                 if (e.processIds.isNotEmpty)
                   Text(
-                    '⟳ ${e.processIds.map((id) => processTitles[id] ?? 'процесс удалён').join(', ')}',
+                    '⟳ ${e.processIds.map((id) => processTitles[id] ?? tr.processDeleted).join(', ')}',
                     style: const TextStyle(color: AppColors.muted, fontSize: 11),
                   ),
                 if (e.note.isNotEmpty)
@@ -325,11 +323,11 @@ class _EventTile extends StatelessWidget {
               _ => onPurge(e),
             },
             itemBuilder: (_) => [
-              if (e.kind != LifeEventKind.review) const PopupMenuItem(value: 'repeat', child: Text('Повторить сегодня')),
-              const PopupMenuItem(value: 'edit', child: Text('Исправить (новая версия)')),
-              if (versions > 1) const PopupMenuItem(value: 'history', child: Text('История версий')),
-              const PopupMenuItem(value: 'void', child: Text('Отменить')),
-              const PopupMenuItem(value: 'purge', child: Text('Удалить навсегда', style: TextStyle(color: AppColors.red))),
+              if (e.kind != LifeEventKind.review) PopupMenuItem(value: 'repeat', child: Text(tr.repeatToday)),
+              PopupMenuItem(value: 'edit', child: Text(tr.correctNewVersion)),
+              if (versions > 1) PopupMenuItem(value: 'history', child: Text(tr.versionHistory)),
+              PopupMenuItem(value: 'void', child: Text(tr.voidAction)),
+              PopupMenuItem(value: 'purge', child: Text(tr.deleteForever, style: const TextStyle(color: AppColors.red))),
             ],
           ),
         ],
@@ -357,12 +355,12 @@ class _TasksBlock extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(list.isEmpty ? 'Задач нет' : 'Задачи · ${list.length}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500))),
+              Expanded(child: Text(list.isEmpty ? tr.noTasks : tr.tasksCount(list.length), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500))),
               TextButton.icon(
                 key: const ValueKey('block_add_task'),
                 onPressed: () => showTaskSheet(context, controller, presetProcessId: processId, presetGoalId: goalId),
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('Задача'),
+                label: Text(tr.task),
               ),
             ],
           ),

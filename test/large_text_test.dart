@@ -8,6 +8,7 @@ import 'package:catenna/app.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/models/experiment.dart';
 import 'package:catenna/data/app_data.dart';
+import 'package:catenna/l10n/l10n.dart';
 import 'package:catenna/models/life_event.dart';
 import 'package:catenna/security/app_lock.dart';
 import 'package:catenna/security/biometric_authenticator.dart';
@@ -47,9 +48,13 @@ void main() {
   for (final scale in [1.0, 1.15, 1.3, 1.5, 1.8, 2.0]) {
     group('шрифт ${(scale * 100).round()} %', () => _suite(scale));
   }
+  // английский — основной язык: строки длиннее русских бывают редко, но переносы и ширина кнопок другие
+  for (final scale in [1.0, 1.5, 2.0]) {
+    group('English, font ${(scale * 100).round()} %', () => _suite(scale, language: 'en'));
+  }
 }
 
-void _suite(double scale) {
+void _suite(double scale, {String language = 'ru'}) {
   late List<String> problems;
 
   // настоящий шрифт приложения: с тестовым (каждая буква — квадрат) переносы были бы не те, что на телефоне
@@ -99,6 +104,12 @@ void _suite(double scale) {
     };
 
     await loadInter(tester);
+    defaultLanguage = language;
+    setLanguage(null);
+    addTearDown(() {
+      defaultLanguage = 'ru';
+      setLanguage(null);
+    });
     final c = AppController(MemoryAppRepository(), saveDelay: Duration.zero, clock: clock, initialData: (n) => AppData.defaults(now: n));
     await c.load();
     // данные, при которых экраны показывают свои блоки, а не пустые состояния
@@ -267,7 +278,7 @@ void _suite(double scale) {
     await tester.pumpAndSettle();
     await tester.tap(menu);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Отменить задачу').last);
+    await tester.tap(find.text(tr.taskCancel).last);
     await tester.pumpAndSettle();
     final dialogs = find.byType(AlertDialog).evaluate().length;
     expectClean('меню и подтверждение');

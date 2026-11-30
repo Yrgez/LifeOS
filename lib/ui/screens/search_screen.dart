@@ -11,6 +11,7 @@ import 'bills_screen.dart';
 import 'checkin_screen.dart';
 import 'events_screen.dart';
 import 'finance_screen.dart';
+import '../../l10n/l10n.dart';
 
 /// Поиск по всем записям: «когда я последний раз был у стоматолога?». Найденное ведёт к самой записи.
 class SearchScreen extends StatefulWidget {
@@ -42,7 +43,7 @@ class _SearchScreenState extends State<SearchScreen> {
         if (d == null || !mounted) return;
         final id = c.reviseEvent(e.id,
             title: d.title, dimensions: d.dimensions, kind: d.kind, at: d.at, note: d.note, cost: d.cost, goalIds: d.goalIds, processIds: d.processIds);
-        showToast(context, id == null ? 'Не удалось сохранить новую версию' : 'Сохранена новая версия');
+        showToast(context, id == null ? tr.versionNotSaved : tr.versionSaved);
       case SearchKind.transaction:
         final t = c.transactions.where((x) => x.id == h.refId).firstOrNull;
         if (t != null) await showTransactionDialog(context, c, existing: t);
@@ -73,13 +74,13 @@ class _SearchScreenState extends State<SearchScreen> {
           autofocus: true,
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
-            hintText: 'Поиск по записям',
+            hintText: tr.searchRecords,
             border: InputBorder.none,
             filled: false,
             suffixIcon: _query.text.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'Очистить',
+                    tooltip: tr.clear,
                     icon: const Icon(Icons.close),
                     onPressed: () => setState(() {
                       _query.clear();
@@ -97,12 +98,11 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _results() {
     final q = _query.text;
     if (searchTokens(q).isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(24),
+      return Padding(
+        padding: const EdgeInsets.all(24),
         child: Text(
-          'Ищутся слова в событиях и их заметках, операциях, отметках дня и метках, процессах, целях, достижениях и счетах. '
-          'Несколько слов — должны встретиться все. Число ищет ещё и суммы.',
-          style: TextStyle(color: AppColors.muted, fontSize: 13),
+          tr.searchHelp,
+          style: const TextStyle(color: AppColors.muted, fontSize: 13),
         ),
       );
     }
@@ -118,7 +118,7 @@ class _SearchScreenState extends State<SearchScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
         Text(
-          all.isEmpty ? 'Ничего не нашлось' : 'Найдено: ${all.length}${all.length >= searchLimit ? ' (показаны первые $searchLimit)' : ''}',
+          all.isEmpty ? tr.nothingFound : tr.foundN(all.length, all.length >= searchLimit ? tr.firstNShown(searchLimit) : ''),
           key: const ValueKey('search_count'),
           style: const TextStyle(color: AppColors.muted, fontSize: 13),
         ),
@@ -128,7 +128,7 @@ class _SearchScreenState extends State<SearchScreen> {
             spacing: 6,
             runSpacing: 4,
             children: [
-              ChoiceChip(label: const Text('Всё'), selected: kind == null, onSelected: (_) => setState(() => _kind = null)),
+              ChoiceChip(label: Text(tr.everything), selected: kind == null, onSelected: (_) => setState(() => _kind = null)),
               for (final k in SearchKind.labels.keys)
                 if (counts[k] != null)
                   ChoiceChip(
@@ -147,7 +147,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _tile(SearchHit h, List<String> tokens) {
-    final meta = [SearchKind.labels[h.kind]!, if (h.at != null) fmtDate(h.at!), if (h.voided) 'отменено'].join(' · ');
+    final meta = [SearchKind.labels[h.kind]!, if (h.at != null) fmtDate(h.at!), if (h.voided) tr.voidedShort].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(

@@ -4,6 +4,7 @@ import '../../core/utils.dart';
 import '../../state/app_controller.dart';
 import 'form_dialog.dart';
 import 'toast.dart';
+import '../../l10n/l10n.dart';
 
 /// Диалог записи подхода. Если [muscleId] задан — мышца фиксирована, а вес и повторы
 /// подставляются из последнего подхода (быстро записать «ещё один такой же»).
@@ -13,20 +14,20 @@ Future<void> showLogSetDialog(BuildContext context, AppController c, {String? mu
 
   final r = await showFormDialog(
     context,
-    title: muscleId == null ? 'Записать подход' : 'Подход: ${c.muscles[muscleId]?.name ?? ''}',
-    actionLabel: 'Сохранить',
+    title: muscleId == null ? tr.logSet : tr.setFor(c.muscles[muscleId]?.name ?? ''),
+    actionLabel: tr.save,
     fields: [
-      if (muscleId == null) FieldSpec('m', 'Мышечная группа', initial: muscleOptions.keys.first, options: muscleOptions),
-      FieldSpec('w', 'Вес снаряда (кг)', numeric: true, initial: last == null ? '' : trimNum(last.weight)),
-      FieldSpec('r', 'Количество повторений', numeric: true, initial: last == null ? '' : '${last.reps}'),
-      const FieldSpec('d', 'Когда', initial: '0', options: {
-        '0': 'Сегодня',
-        '1': 'Вчера',
-        '2': '2 дня назад',
-        '3': '3 дня назад',
-        '4': '4 дня назад',
-        '5': '5 дней назад',
-        '6': '6 дней назад',
+      if (muscleId == null) FieldSpec('m', tr.muscleGroup, initial: muscleOptions.keys.first, options: muscleOptions),
+      FieldSpec('w', tr.weightKgParen, numeric: true, initial: last == null ? '' : trimNum(last.weight)),
+      FieldSpec('r', tr.reps, numeric: true, initial: last == null ? '' : '${last.reps}'),
+      FieldSpec('d', tr.when, initial: '0', options: {
+        '0': tr.tabToday,
+        '1': tr.yesterday,
+        '2': tr.days2Ago,
+        '3': tr.days3Ago,
+        '4': tr.days4Ago,
+        '5': tr.days5Ago,
+        '6': tr.days6Ago,
       }),
     ],
     validate: (v) => (parseNum(v['w']!) ?? 0) > 0 && (parseInt(v['r']!) ?? 0) > 0,
@@ -40,11 +41,11 @@ Future<void> showLogSetDialog(BuildContext context, AppController c, {String? mu
     daysAgo: parseInt(r['d']!) ?? 0,
   );
   if (!res.ok) {
-    if (c.setsFull) showToast(context, 'Журнал подходов заполнен — новые подходы не принимаются');
+    if (c.setsFull) showToast(context, tr.setsFull);
     return;
   }
 
-  final text = res.isRecord ? 'Новый рекорд! Расчётный 1RM: ${trimNum(res.oneRm)} кг' : 'Подход записан • 1RM ≈ ${trimNum(res.oneRm)} кг';
+  final text = res.isRecord ? tr.newRecord(trimNum(res.oneRm)) : tr.setLogged(trimNum(res.oneRm));
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(

@@ -72,7 +72,7 @@ List<ChronicleEntry> chronicleEntries({
       out.add(ChronicleEntry(
         kind: ChronicleKind.process,
         at: c.at,
-        title: '$what «${p.title}»',
+        title: '$what ${quoted(p.title)}',
         detail: c.note,
         dimensions: p.dimensions,
         refId: p.id,

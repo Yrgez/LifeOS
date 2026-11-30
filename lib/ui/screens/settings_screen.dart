@@ -28,6 +28,7 @@ import '../widgets/health_actions.dart';
 import '../widgets/progress_dialog.dart';
 import '../widgets/toast.dart';
 import 'statement_import_screen.dart';
+import '../../l10n/l10n.dart';
 
 /// Настройки: профиль, цели дня, Health Connect, данные (резервная копия, примеры, сброс), о приложении.
 class SettingsScreen extends StatefulWidget {
@@ -49,26 +50,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _editName() async {
     final r = await showFormDialog(
       context,
-      title: 'Как к вам обращаться',
-      actionLabel: 'Сохранить',
-      fields: [FieldSpec('n', 'Имя', help: 'Можно оставить пустым', initial: c.userName)],
+      title: tr.howToAddressYouTitle,
+      actionLabel: tr.save,
+      fields: [FieldSpec('n', tr.personName, help: tr.canBeEmpty, initial: c.userName)],
     );
     if (r == null || !mounted) return;
     c.updateSettings(userName: r['n']);
   }
 
+  /// Язык интерфейса: английский (по умолчанию) или русский. Записанное раньше остаётся на языке записи.
+  Future<void> _editLanguage() async {
+    final r = await showFormDialog(
+      context,
+      title: tr.language,
+      actionLabel: tr.save,
+      fields: [FieldSpec('l', tr.language, help: tr.languageHint, initial: c.language, options: kLanguageNames)],
+    );
+    if (r == null || !mounted || r['l'] == c.language) return;
+    c.setAppLanguage(r['l']!);
+  }
+
   Future<void> _editCurrency() async {
     final r = await showFormDialog(
       context,
-      title: 'Основная валюта',
-      actionLabel: 'Сохранить',
+      title: tr.mainCurrency,
+      actionLabel: tr.save,
       fields: [
-        FieldSpec('c', 'Валюта', initial: c.currency, options: {for (final x in currencies) x.code: '${x.symbol} — ${x.name}'}),
+        FieldSpec('c', tr.currency, initial: c.currency, options: {for (final x in currencies) x.code: '${x.symbol} — ${x.name}'}),
       ],
     );
     if (r == null || !mounted || r['c'] == c.currency) return;
     c.setCurrency(r['c']!);
-    showToast(context, 'Обозначение сменилось на $cur. Суммы не пересчитываются — курс приложению неизвестен.');
+    showToast(context, tr.currencyChanged(cur));
   }
 
   /// Буфер обмена Android не принимает больше ~1 МБ за раз — он только запасной путь, где нет сохранения файлом.
@@ -82,18 +95,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     String? message;
     if (storage != null && storage is! UnsupportedBackupStorage) {
       try {
-        if (await storage.saveAs(name, exportFileBytes(name, text), exportMime(name))) message = '$what — файл «$name» сохранён';
+        if (await storage.saveAs(name, exportFileBytes(name, text), exportMime(name))) message = tr.fileSaved(what, name);
       } catch (_) {
-        message = 'Не удалось сохранить файл «$name»';
+        message = tr.fileSaveFailed(name);
       }
     } else if (text.length > _clipboardLimit) {
-      message = '$what не помещается в буфер обмена, а сохранение файлом здесь недоступно';
+      message = tr.tooBigForClipboard(what);
     } else {
       try {
         await Clipboard.setData(ClipboardData(text: text));
-        message = '$what — в буфере обмена. Вставьте в файл или таблицу';
+        message = tr.copiedToClipboard(what);
       } catch (_) {
-        message = 'Не удалось скопировать $what в буфер обмена';
+        message = tr.copyFailed(what);
       }
     }
     if (message != null && mounted) showToast(context, message);
@@ -102,9 +115,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _editStepsGoal() async {
     final r = await showFormDialog(
       context,
-      title: 'Цель по шагам на день',
-      actionLabel: 'Сохранить',
-      fields: [FieldSpec('v', 'Шагов в день', initial: '${c.stepsGoal}', numeric: true)],
+      title: tr.stepsGoalTitle,
+      actionLabel: tr.save,
+      fields: [FieldSpec('v', tr.stepsPerDay, initial: '${c.stepsGoal}', numeric: true)],
       validate: (v) => (parseInt(v['v']!) ?? 0) >= 1 && (parseInt(v['v']!) ?? 0) <= 100000,
     );
     if (r == null || !mounted) return;
@@ -114,9 +127,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _editProteinGoal() async {
     final r = await showFormDialog(
       context,
-      title: 'Норма белка на день',
-      actionLabel: 'Сохранить',
-      fields: [FieldSpec('v', 'Граммов в день', initial: '${c.proteinGoal}', numeric: true)],
+      title: tr.proteinGoalTitle,
+      actionLabel: tr.save,
+      fields: [FieldSpec('v', tr.gramsPerDay, initial: '${c.proteinGoal}', numeric: true)],
       validate: (v) => (parseInt(v['v']!) ?? 0) >= 1 && (parseInt(v['v']!) ?? 0) <= 1000,
     );
     if (r == null || !mounted) return;
@@ -154,7 +167,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 final t = await _pickTime(time);
                 if (t != null) await r.update(build(on, t));
               },
-              child: Text('в ${time.label}'),
+              child: Text(tr.atTime(time.label)),
             ),
         ],
       ),
@@ -165,29 +178,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final p = r.prefs;
     final next = r.scheduled.isEmpty ? null : r.scheduled.first;
     return [
-      const Padding(
-        padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Text('Приглашения, а не оценки: о том, что уже сделано, не напомним. Всё работает на телефоне, без сети.',
-            style: TextStyle(color: AppColors.muted, fontSize: 13)),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Text(tr.remindersIntro,
+            style: const TextStyle(color: AppColors.muted, fontSize: 13)),
       ),
       _reminderRow(r,
           id: 'checkin',
-          title: 'Отметка дня',
-          hint: 'вечером, если день не отмечен',
+          title: tr.checkIn,
+          hint: tr.remCheckinWhen,
           on: p.checkIn,
           time: p.checkInTime,
           build: (on, t) => ReminderPrefs(checkIn: on, checkInTime: t, bills: p.bills, billsTime: p.billsTime, review: p.review, reviewTime: p.reviewTime)),
       _reminderRow(r,
           id: 'bills',
-          title: 'Сроки счетов',
-          hint: 'накануне и в день оплаты',
+          title: tr.billDeadlines,
+          hint: tr.remBillsWhen,
           on: p.bills,
           time: p.billsTime,
           build: (on, t) => ReminderPrefs(checkIn: p.checkIn, checkInTime: p.checkInTime, bills: on, billsTime: t, review: p.review, reviewTime: p.reviewTime)),
       _reminderRow(r,
           id: 'review',
-          title: 'Обзор недели',
-          hint: 'когда пора',
+          title: tr.weekReview,
+          hint: tr.remReviewWhen,
           on: p.review,
           time: p.reviewTime,
           build: (on, t) => ReminderPrefs(checkIn: p.checkIn, checkInTime: p.checkInTime, bills: p.bills, billsTime: p.billsTime, review: on, reviewTime: t)),
@@ -195,69 +208,69 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ListTile(
           key: const ValueKey('reminders_denied'),
           leading: const Icon(Icons.notifications_off_outlined, color: AppColors.text, size: 20),
-          title: const Text('Уведомления запрещены', style: TextStyle(fontSize: 13, color: AppColors.text)),
-          subtitle: const Text('Разрешите их — или в настройках Android для Catenna', style: TextStyle(color: AppColors.muted, fontSize: 11)),
-          trailing: TextButton(onPressed: r.requestPermission, child: const Text('Разрешить')),
+          title: Text(tr.notificationsDenied, style: const TextStyle(fontSize: 13, color: AppColors.text)),
+          subtitle: Text(tr.allowNotificationsHint, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+          trailing: TextButton(onPressed: r.requestPermission, child: Text(tr.allow)),
         )
       else if (next != null)
         Padding(
           key: const ValueKey('reminders_next'),
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: Text('Ближайшее: ${fmtDate(next.at)} ${fmtTime(next.at)} — ${next.title}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+          child: Text(tr.nextReminder(fmtDate(next.at), fmtTime(next.at), next.title), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
         ),
     ];
   }
 
   // ---------------- автоматическая резервная копия ----------------
 
-  static const _intervalLabels = {1: 'ежедневно', 7: 'еженедельно', 30: 'ежемесячно'};
+  static Map<int, String> get _intervalLabels => {1: tr.daily, 7: tr.weekly, 30: tr.monthly};
 
   Future<void> _backupPassword(AutoBackup b) async {
     final r = await showFormDialog(
       context,
-      title: 'Пароль резервных копий',
-      actionLabel: 'Сохранить',
+      title: tr.backupPassword,
+      actionLabel: tr.save,
       accent: AppColors.accent,
-      fields: const [
-        FieldSpec('p', 'Пароль', help: 'Не короче ${BackupCipher.minPassphraseLength} символов', obscure: true),
-        FieldSpec('p2', 'Повторите пароль', obscure: true),
+      fields: [
+        FieldSpec('p', tr.password, help: tr.atLeastChars(BackupCipher.minPassphraseLength), obscure: true),
+        FieldSpec('p2', tr.repeatPassword, obscure: true),
       ],
       validate: (v) => v['p']!.length >= BackupCipher.minPassphraseLength && v['p'] == v['p2'],
     );
     if (r == null || !mounted) return;
     await b.setPassword(r['p']!);
-    if (mounted) showToast(context, 'Пароль сохранён. Запишите его: на новом телефоне без него копию не открыть');
+    if (mounted) showToast(context, tr.passwordSaved);
   }
 
   Future<void> _backupNow(AutoBackup b) async {
-    final r = await runWithProgress(context, 'Резервная копия…', b.runNow);
+    final r = await runWithProgress(context, tr.backingUp, b.runNow);
     if (!mounted) return;
     showToast(context, switch (r) {
-      BackupOutcome.done => 'Копия записана: ${b.lastFile}',
-      BackupOutcome.notConfigured => 'Сначала выберите папку и задайте пароль',
-      BackupOutcome.noAccess => 'Нет доступа к папке — выберите её заново',
-      BackupOutcome.failed => 'Копия не записана: ${b.error ?? 'ошибка'}',
+      BackupOutcome.done => tr.backupWritten(b.lastFile),
+      BackupOutcome.notConfigured => tr.chooseFolderAndPassword,
+      BackupOutcome.noAccess => tr.noFolderAccess,
+      BackupOutcome.failed => tr.backupNotWritten(b.error ?? tr.errorShort),
     });
   }
 
   Future<void> _backupDisable(AutoBackup b) async {
     final ok = await confirmDialog(context,
-        title: 'Отключить автокопию?',
-        message: 'Приложение забудет папку и пароль копий. Уже сделанные копии останутся в папке.',
-        confirmLabel: 'Отключить',
+        title: tr.disableAutoBackupQ,
+        message: tr.disableAutoBackupMsg,
+        confirmLabel: tr.turnOff,
         danger: true);
     if (ok) await b.disable();
   }
 
   List<Widget> _backupTiles(AutoBackup? b) {
-    final restore = _tile(Icons.settings_backup_restore, 'Восстановить из файла', 'Копия Catenna (в том числе автокопия); заменяет все данные',
+    final restore = _tile(Icons.settings_backup_restore, tr.restoreFromFile, tr.restoreFromFileHint,
         onTap: () => restoreFromFile(context, c, cipher: security.backupCipher));
     if (b == null || !b.supported) return [restore];
     final now = c.now;
     final days = daysSinceBackup(b.lastAt, now);
     final status = b.lastAt == null
-        ? 'Копий ещё не было'
-        : 'Последняя копия: ${fmtDate(b.lastAt!)} ${fmtTime(b.lastAt!)}${days != null && days > 0 ? ' ($days дн. назад)' : ''}';
+        ? tr.noBackupsYet
+        : tr.lastBackupLine(fmtDate(b.lastAt!), fmtTime(b.lastAt!), days != null && days > 0 ? tr.daysAgoParen(days) : '');
     return [
       Padding(
         key: const ValueKey('backup_status'),
@@ -265,31 +278,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Данные хранятся только на телефоне. Автокопия раз в выбранный срок кладёт зашифрованную копию в папку, '
-              'которую вы укажете — например, в Google Drive. Хранятся последние $backupKeepCount копий.',
-              style: TextStyle(color: AppColors.muted, fontSize: 13),
+            Text(
+              tr.autoBackupIntro(backupKeepCount),
+              style: const TextStyle(color: AppColors.muted, fontSize: 13),
             ),
             const SizedBox(height: 8),
             Text(status, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            if (b.error != null) Text('Не получилось: ${b.error}', style: const TextStyle(color: AppColors.text, fontSize: 13)),
+            if (b.error != null) Text(tr.failedWith(b.error), style: const TextStyle(color: AppColors.text, fontSize: 13)),
           ],
         ),
       ),
-      _tile(Icons.folder_outlined, 'Папка для копий', b.folder == null ? 'Не выбрана' : (b.folderName ?? 'выбрана'),
+      _tile(Icons.folder_outlined, tr.backupFolder, b.folder == null ? tr.notChosen : (b.folderName ?? tr.chosen),
           onTap: () async {
         final ok = await b.chooseFolder();
         if (ok && mounted && b.configured && b.lastAt == null) await _backupNow(b);
       }),
-      _tile(Icons.password, 'Пароль копий', b.hasPassword ? 'Задан · хранится в защищённом хранилище телефона' : 'Не задан — без него копия не делается',
+      _tile(Icons.password, tr.backupPasswordShort, b.hasPassword ? tr.passwordSet : tr.passwordNotSet,
           onTap: () async {
         await _backupPassword(b);
         if (mounted && b.configured && b.lastAt == null) await _backupNow(b);
       }),
       _tile(
         Icons.schedule,
-        'Как часто',
-        'При открытии приложения',
+        tr.howOften,
+        tr.onAppOpen,
         trailing: DropdownButton<int>(
           key: const ValueKey('backup_interval'),
           value: b.intervalDays,
@@ -298,47 +310,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onChanged: (v) => v == null ? null : b.setInterval(v),
         ),
       ),
-      _tile(Icons.backup_outlined, 'Сделать копию сейчас', b.configured ? 'Записать копию в папку' : 'Нужны папка и пароль',
+      _tile(Icons.backup_outlined, tr.backupNow, b.configured ? tr.writeBackupToFolder : tr.needFolderAndPassword,
           onTap: b.configured && !b.running ? () => _backupNow(b) : null),
       restore,
-      if (b.folder != null || b.hasPassword) _tile(Icons.cloud_off_outlined, 'Отключить автокопию', 'Забыть папку и пароль', onTap: () => _backupDisable(b)),
+      if (b.folder != null || b.hasPassword) _tile(Icons.cloud_off_outlined, tr.disableAutoBackup, tr.forgetFolderAndPassword, onTap: () => _backupDisable(b)),
     ];
   }
 
   Future<void> _loadDemo() async {
     final ok = await confirmDialog(
       context,
-      title: 'Загрузить примеры данных?',
-      message: 'Журнал, операции, цели и граф будут заменены примерами. Имя, цели дня и подключение Health Connect сохранятся. '
-          'Если нужны ваши текущие данные — сначала сделайте экспорт.',
-      confirmLabel: 'Заменить',
+      title: tr.loadSampleDataQ,
+      message: tr.loadSampleDataMsg,
+      confirmLabel: tr.replace,
       danger: true,
     );
     if (!ok || !mounted) return;
     c.resetAllData(demo: true);
-    showToast(context, 'Загружены примеры данных');
+    showToast(context, tr.sampleDataLoaded);
   }
 
   Future<void> _reset() async {
     final r = await showFormDialog(
       context,
-      title: 'Сбросить все данные',
-      actionLabel: 'Сбросить',
+      title: tr.resetAllData,
+      actionLabel: tr.reset,
       accent: AppColors.red,
       actionTextColor: Colors.white,
-      fields: const [FieldSpec('w', 'Введите СБРОС для подтверждения')],
-      validate: (v) => v['w']!.trim().toUpperCase() == 'СБРОС',
+      fields: [FieldSpec('w', tr.typeResetToConfirm)],
+      validate: (v) => v['w']!.trim().toUpperCase() == tr.resetWord,
     );
     if (r == null || !mounted) return;
     c.resetAllData();
-    showToast(context, 'Данные сброшены');
+    showToast(context, tr.dataReset);
   }
 
   Future<void> _copyLog() async {
     final lines = AppLog.recent;
-    await Clipboard.setData(ClipboardData(text: lines.isEmpty ? '(журнал пуст)' : lines.join('\n')));
+    await Clipboard.setData(ClipboardData(text: lines.isEmpty ? tr.logEmpty : lines.join('\n')));
     if (!mounted) return;
-    showToast(context, 'Журнал диагностики скопирован');
+    showToast(context, tr.diagnosticsCopied);
   }
 
   void _restartOnboarding() {
@@ -353,13 +364,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     switch (out) {
       case AuthOutcome.success:
-        showToast(context, value ? 'Блокировка включена' : 'Блокировка отключена');
+        showToast(context, value ? tr.lockEnabled : tr.lockDisabled);
       case AuthOutcome.notAvailable:
-        showToast(context, lock.message ?? 'Сначала настройте на устройстве биометрию или PIN');
+        showToast(context, lock.message ?? tr.setupBiometricsFirst);
       case AuthOutcome.lockedOut:
-        showToast(context, 'Слишком много попыток. Подождите и повторите');
+        showToast(context, tr.tooManyAttemptsShort);
       case AuthOutcome.failed:
-        showToast(context, 'Не удалось подтвердить личность');
+        showToast(context, tr.authFailedShort);
       case AuthOutcome.cancelled:
         break;
     }
@@ -368,25 +379,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
   static String _timeoutLabel(int sec) {
     switch (sec) {
       case 0:
-        return 'Сразу при выходе из приложения';
+        return tr.lockImmediately;
       case 30:
-        return 'Через 30 секунд';
+        return tr.lockAfter30s;
       case 60:
-        return 'Через 1 минуту';
+        return tr.lockAfter1m;
       case 300:
-        return 'Через 5 минут';
+        return tr.lockAfter5m;
       default:
-        return '$sec с';
+        return tr.secondsShort(sec);
     }
   }
 
   Future<void> _pickTimeout() async {
     final r = await showFormDialog(
       context,
-      title: 'Блокировать приложение',
-      actionLabel: 'Сохранить',
+      title: tr.lockApp,
+      actionLabel: tr.save,
       fields: [
-        FieldSpec('t', 'После ухода в фон', initial: '${lock.timeoutSec}', options: {
+        FieldSpec('t', tr.afterBackground, initial: '${lock.timeoutSec}', options: {
           for (final t in SecuritySettings.timeoutOptions) '$t': _timeoutLabel(t),
         }),
       ],
@@ -398,35 +409,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _toggleEncryption(bool value) async {
     final ok = await confirmDialog(
       context,
-      title: value ? 'Зашифровать базу данных?' : 'Снять шифрование?',
+      title: value ? tr.encryptDbQ : tr.decryptDbQ,
       message: value
-          ? 'Данные на устройстве будут зашифрованы ключом из защищённого хранилища (Android Keystore). '
-              'Если очистить данные приложения или перенести их на другой телефон без резервной копии, зашифрованные данные '
-              'будет невозможно восстановить. Сначала сделайте экспорт копии. Операция займёт несколько секунд.'
-          : 'Данные снова будут храниться на устройстве в обычном виде. Операция займёт несколько секунд.',
-      confirmLabel: value ? 'Зашифровать' : 'Снять шифрование',
+          ? tr.encryptDbMsg
+          : tr.decryptDbMsg,
+      confirmLabel: value ? tr.encrypt : tr.decrypt,
       danger: !value,
     );
     if (!ok || !mounted) return;
-    final res = await runWithProgress(context, value ? 'Шифрование данных…' : 'Снятие шифрования…', () => security.setEncryption(value));
+    final res = await runWithProgress(context, value ? tr.encrypting : tr.decrypting, () => security.setEncryption(value));
     if (!mounted) return;
-    showToast(context, res.ok ? (value ? 'База данных зашифрована' : 'Шифрование снято') : (res.message ?? 'Не удалось изменить шифрование'));
+    showToast(context, res.ok ? (value ? tr.dbEncrypted : tr.encryptionRemoved) : (res.message ?? tr.encChangeFailedShort));
   }
 
   Future<void> _resetStorage() async {
     final r = await showFormDialog(
       context,
-      title: 'Сбросить хранилище',
-      actionLabel: 'Удалить и начать заново',
+      title: tr.resetStorage,
+      actionLabel: tr.deleteAndStartOver,
       accent: AppColors.red,
       actionTextColor: Colors.white,
-      fields: const [FieldSpec('w', 'Хранилище нельзя открыть. Будут удалены база данных и ключ — восстановить данные можно только из резервной копии. Введите СБРОС')],
-      validate: (v) => v['w']!.trim().toUpperCase() == 'СБРОС',
+      fields: [FieldSpec('w', tr.resetStorageField)],
+      validate: (v) => v['w']!.trim().toUpperCase() == tr.resetWord,
     );
     if (r == null || !mounted) return;
-    final res = await runWithProgress(context, 'Сброс хранилища…', security.resetStorage);
+    final res = await runWithProgress(context, tr.resettingStorage, security.resetStorage);
     if (!mounted) return;
-    showToast(context, res.ok ? 'Хранилище создано заново' : (res.message ?? 'Не удалось сбросить хранилище'));
+    showToast(context, res.ok ? tr.storageRecreated : (res.message ?? tr.resetFailed));
   }
 
   // ---------------- построение ----------------
@@ -435,7 +444,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Настройки'),
+        title: Text(tr.settings),
         backgroundColor: AppColors.panel,
         elevation: 0,
       ),
@@ -448,20 +457,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
         if (c.loadFailed && security.encryptionSupported)
-          _section('ХРАНИЛИЩЕ НЕДОСТУПНО', [
-            _tile(Icons.error_outline, 'Сбросить хранилище', 'Если ключ утерян или база повреждена: удалить базу и начать заново', danger: true, onTap: _resetStorage),
+          _section(tr.storageUnavailableCaps, [
+            _tile(Icons.error_outline, tr.resetStorage, tr.resetStorageHint, danger: true, onTap: _resetStorage),
           ]),
-        _section('ПРОФИЛЬ', [
-          _tile(Icons.person, 'Имя', c.userName.isEmpty ? 'не задано' : c.userName, onTap: _editName),
-          _tile(Icons.currency_exchange, 'Валюта', '${currentCurrency.symbol} — ${currentCurrency.name} (только обозначение)', onTap: _editCurrency),
+        _section(tr.profileCaps, [
+          _tile(Icons.person, tr.personName, c.userName.isEmpty ? tr.notSet : c.userName, onTap: _editName),
+          _tile(Icons.translate, tr.language, kLanguageNames[c.language]!, onTap: _editLanguage),
+          _tile(Icons.currency_exchange, tr.currency, tr.currencyLine(currentCurrency.symbol, currentCurrency.name), onTap: _editCurrency),
         ]),
-        _section('ЦЕЛИ НА ДЕНЬ', [
-          _tile(Icons.directions_walk, 'Шаги', fmtMoney(c.stepsGoal), onTap: _editStepsGoal),
-          _tile(Icons.restaurant, 'Белок, г', '${c.proteinGoal}', onTap: _editProteinGoal),
+        _section(tr.dailyGoalsCaps, [
+          _tile(Icons.directions_walk, tr.steps, fmtMoney(c.stepsGoal), onTap: _editStepsGoal),
+          _tile(Icons.restaurant, tr.proteinG, '${c.proteinGoal}', onTap: _editProteinGoal),
         ]),
-        _section('ЗДОРОВЬЕ', [
+        _section(tr.healthCaps, [
           if (!c.healthSupported)
-            _tile(Icons.monitor_heart, 'Health Connect', 'Доступен на Android. Сейчас — ручной ввод.')
+            _tile(Icons.monitor_heart, 'Health Connect', tr.healthAndroidOnly)
           else ...[
             _tile(
               Icons.monitor_heart,
@@ -469,43 +479,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
               healthStatusLine(c),
               trailing: c.healthSyncing
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))
-                  : Text(c.healthEnabled ? 'Синхр.' : 'Подключить', style: const TextStyle(color: AppColors.accent, fontSize: 13, fontWeight: FontWeight.bold)),
+                  : Text(c.healthEnabled ? tr.syncShort : tr.connectAction, style: const TextStyle(color: AppColors.accent, fontSize: 13, fontWeight: FontWeight.bold)),
               onTap: c.healthSyncing ? null : () => syncHealthWithToast(context, c),
             ),
-            if (c.healthEnabled) _tile(Icons.link_off, 'Отключить синхронизацию', 'Разрешение в системе останется', onTap: c.disconnectHealth),
+            if (c.healthEnabled) _tile(Icons.link_off, tr.disableSync, tr.permissionStays, onTap: c.disconnectHealth),
           ],
         ]),
-        _section('БЕЗОПАСНОСТЬ', [
+        _section(tr.securityCaps, [
           _switchTile(
             Icons.lock,
-            'Блокировка приложения',
-            lock.enabled ? 'Биометрия или PIN устройства при запуске и возврате' : 'Запрашивать биометрию или PIN при открытии',
+            tr.appLock,
+            lock.enabled ? tr.appLockOnHint : tr.appLockOffHint,
             lock.enabled,
             _toggleLock,
           ),
-          if (lock.enabled) _tile(Icons.timer, 'Блокировать', _timeoutLabel(lock.timeoutSec), onTap: _pickTimeout),
-          if (lock.enabled) _tile(Icons.lock_clock, 'Заблокировать сейчас', 'Закрыть приложение до подтверждения личности', onTap: lock.lockNow),
+          if (lock.enabled) _tile(Icons.timer, tr.lockAfter, _timeoutLabel(lock.timeoutSec), onTap: _pickTimeout),
+          if (lock.enabled) _tile(Icons.lock_clock, tr.lockNow, tr.lockNowHint, onTap: lock.lockNow),
           _switchTile(
             Icons.visibility_off,
-            'Скрывать содержимое',
-            'В списке недавних приложений; на Android — и на скриншотах',
+            tr.hideContent,
+            tr.hideContentHint,
             lock.screenProtection,
             lock.setScreenProtection,
           ),
           if (security.encryptionSupported)
             _switchTile(
               Icons.enhanced_encryption,
-              'Шифровать базу данных',
-              security.encrypted ? 'Включено: данные на устройстве зашифрованы' : 'Выключено: данные хранятся в обычном виде',
+              tr.encryptDb,
+              security.encrypted ? tr.encryptOnHint : tr.encryptOffHint,
               security.encrypted,
               security.busy ? null : _toggleEncryption,
             ),
         ]),
-        _section('РАЗДЕЛЫ', [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Text('Скройте то, чем не пользуетесь. Данные не удаляются: они остаются в Хронике, экспорте и копии.',
-                style: TextStyle(color: AppColors.muted, fontSize: 13)),
+        _section(tr.sectionsCaps, [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(tr.sectionsHelp,
+                style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           ),
           for (final s in Sections.all)
             adaptiveSwitchTile(
@@ -517,34 +527,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
               subtitle: Text(s.where, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
             ),
         ]),
-        _section('ОТКРЫТЫЙ ЭКСПОРТ', [
+        _section(tr.openExportCaps, [
           // читается без Catenna: Excel, LibreOffice, любой текстовый редактор; это не резервная копия
-          _tile(Icons.article_outlined, 'Хроника (Markdown)', 'Текст: месяцы, дни, события и заметки', onTap: () => _export('Хроника', c.exportChronicleMarkdown(), 'chronicle.md')),
-          for (final e in const {
-            'events': ('События (CSV)', 'Все версии и отменённые — с пометками'),
-            'checkins': ('Отметки дня (CSV)', 'Оценка, метки, заметка; все версии'),
-            'transactions': ('Операции (CSV)', 'Доходы и расходы'),
-            'days': ('Дни (CSV)', 'Шаги, сон, белок, капитал по дням'),
-            'weights': ('Вес (CSV)', 'Замеры с источником'),
-            'sets': ('Подходы (CSV)', 'Журнал тренировок с расчётным 1RM'),
+          _tile(Icons.article_outlined, tr.chronicleMarkdown, tr.chronicleMarkdownHint, onTap: () => _export(tr.chronicle, c.exportChronicleMarkdown(), 'chronicle.md')),
+          for (final e in {
+            'events': (tr.exportEvents, tr.exportEventsHint),
+            'checkins': (tr.exportCheckins, tr.exportCheckinsHint),
+            'transactions': (tr.exportTransactions, tr.exportTransactionsHint),
+            'days': (tr.exportDays, tr.exportDaysHint),
+            'weights': (tr.exportWeight, tr.exportWeightHint),
+            'sets': (tr.exportSets, tr.exportSetsHint),
           }.entries)
             _tile(Icons.table_chart_outlined, e.value.$1, e.value.$2, onTap: () => _export(e.value.$1, c.exportCsv(e.key)!, '${e.key}.csv')),
         ]),
-        if (security.reminders != null && security.reminders!.supported) _section('НАПОМИНАНИЯ', _reminderTiles(security.reminders!)),
-        _section('РЕЗЕРВНАЯ КОПИЯ', _backupTiles(security.backup)),
-        _section('ДАННЫЕ', [
-          _tile(Icons.file_download_outlined, 'Импорт выписки банка (CSV)', 'Операции из выписки — в журнал, без повторов; импорт можно отменить',
+        if (security.reminders != null && security.reminders!.supported) _section(tr.remindersCaps, _reminderTiles(security.reminders!)),
+        _section(tr.backupCaps, _backupTiles(security.backup)),
+        _section(tr.dataCaps, [
+          _tile(Icons.file_download_outlined, tr.importBankStatement, tr.importBankStatementHint,
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatementImportScreen(controller: c)))),
-          _tile(Icons.upload_file, 'Копия в буфер обмена', 'Разово: с шифрованием паролем или без', onTap: () => exportBackup(context, c, cipher: security.backupCipher)),
-          _tile(Icons.download, 'Копия из буфера обмена', 'Обычная или зашифрованная; заменяет все данные', onTap: () => importBackupDialog(context, c, cipher: security.backupCipher)),
-          _tile(Icons.auto_awesome, 'Загрузить примеры данных', 'Заменяет журнал, операции, цели и граф', onTap: _loadDemo),
-          _tile(Icons.delete_forever, 'Сбросить все данные', 'Начать с чистого листа', danger: true, onTap: _reset),
+          _tile(Icons.upload_file, tr.copyToClipboard, tr.copyToClipboardHint, onTap: () => exportBackup(context, c, cipher: security.backupCipher)),
+          _tile(Icons.download, tr.copyFromClipboard, tr.copyFromClipboardHint, onTap: () => importBackupDialog(context, c, cipher: security.backupCipher)),
+          _tile(Icons.auto_awesome, tr.loadSampleData, tr.loadSampleDataHint, onTap: _loadDemo),
+          _tile(Icons.delete_forever, tr.resetAllData, tr.startFromScratch, danger: true, onTap: _reset),
         ]),
-        _section('О ПРИЛОЖЕНИИ', [
-          _tile(Icons.info_outline, 'Версия', appVersionLabel()),
-          _tile(Icons.waving_hand, 'Пройти знакомство заново', 'Имя, цели, деньги — данные не удаляются', onTap: _restartOnboarding),
-          _tile(Icons.storage, 'Формат данных', 'JSON v$kSchemaVersion • хранилище SQLite'),
-          _tile(Icons.bug_report, 'Журнал диагностики', 'Записей: ${AppLog.recent.length} • нажмите, чтобы скопировать', onTap: _copyLog),
+        _section(tr.aboutCaps, [
+          _tile(Icons.info_outline, tr.version, appVersionLabel()),
+          _tile(Icons.waving_hand, tr.redoOnboarding, tr.redoOnboardingHint, onTap: _restartOnboarding),
+          _tile(Icons.storage, tr.dataFormat, tr.dataFormatLine(kSchemaVersion)),
+          _tile(Icons.bug_report, tr.diagnosticLog, tr.diagnosticLogHint(AppLog.recent.length), onTap: _copyLog),
         ]),
       ],
     );
