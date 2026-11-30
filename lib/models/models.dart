@@ -30,7 +30,7 @@ List<T> parseList<T>(
   final log = onSkip ?? (m) => debugPrint(m);
   final out = <T>[];
   if (raw is! List) {
-    if (raw != null) log('parse[$tag]: ожидался список');
+    if (raw != null) log('parse[$tag]: expected a list, got ${raw.runtimeType}');
     return out;
   }
   for (var i = 0; i < raw.length; i++) {
@@ -39,10 +39,11 @@ List<T> parseList<T>(
       final e = raw[i];
       v = e is Map ? parse(Map<String, dynamic>.from(e)) : null;
     } catch (err) {
-      v = null;
+      log('parse[$tag]: record #$i skipped · error=${err.runtimeType}'); // без текста: в нём бывают сами данные
+      continue;
     }
     if (v == null) {
-      log('parse[$tag]: запись #$i пропущена');
+      log('parse[$tag]: record #$i skipped (invalid)');
     } else {
       out.add(v);
     }
@@ -58,14 +59,14 @@ List<GraphEdge> parseEdges(Object? raw, {Set<String>? nodeIds, void Function(Str
   final out = <GraphEdge>[];
   for (final e in parseList(raw, GraphEdge.tryFromJson, 'edge', onSkip: onSkip)) {
     if (nodeIds != null && (!nodeIds.contains(e.fromId) || !nodeIds.contains(e.toId))) {
-      log('parse[edge]: связь ${e.key} ведёт к несуществующему узлу');
+      log('parse[edge]: link ${e.key} points to a missing node');
       continue;
     }
     final k = EdgeKind.isDirected(e.kind)
         ? 'd:${e.key}'
         : 'r:${e.fromId.compareTo(e.toId) < 0 ? '${e.fromId}|${e.toId}' : '${e.toId}|${e.fromId}'}';
     if (!seen.add(k)) {
-      log('parse[edge]: дубль связи ${e.key}');
+      log('parse[edge]: duplicate link ${e.key}');
       continue;
     }
     out.add(e);

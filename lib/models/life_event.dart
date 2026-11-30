@@ -324,22 +324,22 @@ class LifeEvent {
 String? eventJournalProblem(List<LifeEvent> events) {
   final byId = <String, LifeEvent>{};
   for (final e in events) {
-    if (byId.containsKey(e.id)) return 'повторяющийся id "${e.id}"';
+    if (byId.containsKey(e.id)) return 'duplicate id "${e.id}"';
     byId[e.id] = e;
   }
   final next = <String, String>{};
   for (final e in events) {
     final sup = e.supersedesId;
     if (sup == null) continue;
-    if (!byId.containsKey(sup)) return 'событие "${e.id}" — версия несуществующего "$sup"';
-    if (next.containsKey(sup)) return 'у события "$sup" несколько новых версий';
+    if (!byId.containsKey(sup)) return 'event "${e.id}" is a version of missing "$sup"';
+    if (next.containsKey(sup)) return 'event "$sup" has several newer versions';
     next[sup] = e.id;
   }
   for (final e in events) {
     var cur = e.supersedesId;
     var steps = 0;
     while (cur != null) {
-      if (cur == e.id || ++steps > events.length) return 'цикл версий у события "${e.id}"';
+      if (cur == e.id || ++steps > events.length) return 'version cycle at event "${e.id}"';
       cur = byId[cur]?.supersedesId;
     }
   }

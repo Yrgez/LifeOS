@@ -57,6 +57,11 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
     // Системный запрос биометрии сам переводит приложение в inactive/paused — на это не реагируем,
     // иначе разблокировка зацикливается.
     if (_authenticating) return;
+    // жизненный цикл — в журнал: по нему видно, где сценарий прервался (свёрнуто, вернулось, заблокировано)
+    if (state != AppLifecycleState.inactive) {
+      final away = state == AppLifecycleState.resumed && _backgroundAt != null ? _clock().difference(_backgroundAt!) : null;
+      AppLog.i('app', 'lifecycle ${state.name}', {if (away != null) 'awayFor': away, 'lockEnabled': enabled});
+    }
     switch (state) {
       case AppLifecycleState.inactive:
         _shielded = true; // шторка: миниатюра в списке приложений снимается именно сейчас
@@ -64,12 +69,18 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
       case AppLifecycleState.hidden:
         _shielded = true;
         _backgroundAt ??= _clock();
-        if (enabled && timeoutSec == 0) _locked = true;
+        if (enabled && timeoutSec == 0 && !_locked) {
+          _locked = true;
+          AppLog.i('lock', 'locked on leaving the app');
+        }
       case AppLifecycleState.resumed:
         _shielded = false;
         final at = _backgroundAt;
         _backgroundAt = null;
-        if (enabled && !_locked && at != null && _clock().difference(at).inSeconds >= timeoutSec) _locked = true;
+        if (enabled && !_locked && at != null && _clock().difference(at).inSeconds >= timeoutSec) {
+          _locked = true;
+          AppLog.i('lock', 'locked after the background timeout', {'timeoutSec': timeoutSec});
+        }
       case AppLifecycleState.detached:
         break;
     }
@@ -79,6 +90,7 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
   /// Блокирует немедленно (кнопка «Заблокировать»).
   void lockNow() {
     if (!enabled) return;
+    AppLog.i('lock', 'locked by the user');
     _locked = true;
     notifyListeners();
   }
@@ -89,7 +101,7 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
     try {
       return await authenticator.authenticate(reason);
     } catch (e, st) {
-      AppLog.e('Запрос подтверждения личности завершился ошибкой', e, st);
+      AppLog.e('lock', 'authentication request threw', e, st);
       return AuthOutcome.failed;
     } finally {
       _authenticating = false;
@@ -102,6 +114,7 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
     if (!locked) return AuthOutcome.success;
     if (_authenticating) return AuthOutcome.cancelled;
     final out = await _authenticate(tr.lockUnlockReason);
+    (out == AuthOutcome.success ? AppLog.i : AppLog.w)('lock', 'unlock ${out.name}');
     switch (out) {
       case AuthOutcome.success:
         _locked = false;
@@ -128,15 +141,18 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
   Future<AuthOutcome> setEnabled(bool value) async {
     if (value == enabled) return AuthOutcome.success;
     if (!await authenticator.isAvailable()) {
+      AppLog.w('lock', 'cannot ${value ? 'enable' : 'disable'} the lock: no device screen lock');
       _message = tr.lockSetupFirst;
       notifyListeners();
       return AuthOutcome.notAvailable;
     }
     final out = await _authenticate(value ? tr.lockConfirmEnable : tr.lockConfirmDisable);
     if (out != AuthOutcome.success) {
+      AppLog.w('lock', '${value ? 'enabling' : 'disabling'} the lock not confirmed', {'outcome': out.name});
       notifyListeners();
       return out;
     }
+    AppLog.i('lock', value ? 'lock enabled' : 'lock disabled', {'timeoutSec': timeoutSec});
     settings.lockEnabled = value;
     await settings.save();
     _locked = false;

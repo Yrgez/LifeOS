@@ -9,7 +9,7 @@ extension SectionOps on AppController {
 
   /// Показать или скрыть раздел. false — раздела нет в реестре.
   bool setSectionShown(String section, bool shown) {
-    if (!Sections.isValid(section)) return false;
+    if (!Sections.isValid(section)) return _reject('setSectionShown', '!Sections.isValid(section)');
     if (isShown(section) == shown) return true;
     _commit(() => shown ? _d.hiddenSections.remove(section) : _d.hiddenSections.add(section));
     return true;

@@ -95,17 +95,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
     String? message;
     if (storage != null && storage is! UnsupportedBackupStorage) {
       try {
-        if (await storage.saveAs(name, exportFileBytes(name, text), exportMime(name))) message = tr.fileSaved(what, name);
-      } catch (_) {
+        if (await storage.saveAs(name, exportFileBytes(name, text), exportMime(name))) {
+          message = tr.fileSaved(what, name);
+          AppLog.i('ui', 'file exported', {'file': name, 'chars': text.length});
+        } else {
+          AppLog.i('ui', 'file export cancelled', {'file': name});
+        }
+      } catch (e, st) {
+        AppLog.e('ui', 'file export failed', e, st, {'file': name});
         message = tr.fileSaveFailed(name);
       }
     } else if (text.length > _clipboardLimit) {
+      AppLog.w('ui', 'export does not fit the clipboard and saving files is unavailable', {'file': name, 'chars': text.length});
       message = tr.tooBigForClipboard(what);
     } else {
       try {
         await Clipboard.setData(ClipboardData(text: text));
         message = tr.copiedToClipboard(what);
-      } catch (_) {
+      } catch (e, st) {
+        AppLog.e('ui', 'copying an export to the clipboard failed', e, st, {'file': name});
         message = tr.copyFailed(what);
       }
     }
@@ -345,11 +353,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showToast(context, tr.dataReset);
   }
 
-  Future<void> _copyLog() async {
-    final lines = AppLog.recent;
-    await Clipboard.setData(ClipboardData(text: lines.isEmpty ? tr.logEmpty : lines.join('\n')));
-    if (!mounted) return;
-    showToast(context, tr.diagnosticsCopied);
+  /// Журнал диагностики: сохранить файлом (или в буфер, где файлом нельзя) либо очистить.
+  Future<void> _logActions() async {
+    final action = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        backgroundColor: AppColors.card,
+        title: Text(tr.diagnosticLog, style: const TextStyle(fontSize: 16)),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(tr.logActionsHint, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+          ),
+          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'save'), child: Text(tr.logSaveFile)),
+          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'clear'), child: Text(tr.logClear)),
+        ],
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'save') {
+      AppLog.i('ui', 'diagnostic log exported', {'lines': AppLog.recent.length});
+      await _export(tr.diagnosticLog, AppLog.export(), 'diagnostics.txt');
+    } else {
+      AppLog.clear();
+      setState(() {});
+      showToast(context, tr.logCleared);
+    }
   }
 
   void _restartOnboarding() {
@@ -554,7 +583,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _tile(Icons.info_outline, tr.version, appVersionLabel()),
           _tile(Icons.waving_hand, tr.redoOnboarding, tr.redoOnboardingHint, onTap: _restartOnboarding),
           _tile(Icons.storage, tr.dataFormat, tr.dataFormatLine(kSchemaVersion)),
-          _tile(Icons.bug_report, tr.diagnosticLog, tr.diagnosticLogHint(AppLog.recent.length), onTap: _copyLog),
+          _tile(Icons.bug_report, tr.diagnosticLog, tr.diagnosticLogHint(AppLog.recent.length, AppLog.warnings, AppLog.errors), onTap: _logActions),
         ]),
       ],
     );

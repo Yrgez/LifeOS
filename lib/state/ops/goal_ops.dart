@@ -63,7 +63,7 @@ extension GoalOps on AppController {
 
   void addGoal(String title, String category, List<String> checkpoints, {DateTime? deadline}) {
     final t = title.trim();
-    if (t.isEmpty) return;
+    if (t.isEmpty) return _rejectVoid('addGoal', 't.isEmpty');
     _commit(() {
       _d.goals.add(GlobalGoal(
         id: 'goal_${_clock().microsecondsSinceEpoch}',
@@ -84,7 +84,8 @@ extension GoalOps on AppController {
   bool updateGoal(String goalId, {required String title, required String category, DateTime? deadline}) {
     final g = _goal(goalId);
     final t = title.trim();
-    if (g == null || t.isEmpty) return false;
+    if (g == null) return _reject('updateGoal', 'g == null');
+    if (t.isEmpty) return _reject('updateGoal', 't.isEmpty');
     final cat = category.trim().isEmpty ? tr.goalCategoryDefault : category.trim();
     final dl = deadline == null ? null : dateOnly(deadline);
     String d(DateTime? x) => x == null ? tr.noDeadline : fmtDate(x);
@@ -109,7 +110,8 @@ extension GoalOps on AppController {
   /// План ресурсов цели (минуты, рубли); null или пустой план снимает его. Значения должны быть > 0.
   bool setGoalPlan(String goalId, GoalPlan? plan) {
     final g = _goal(goalId);
-    if (g == null || (plan != null && !plan.isValid)) return false;
+    if (g == null) return _reject('setGoalPlan', 'g == null');
+    if ((plan != null && !plan.isValid)) return _reject('setGoalPlan', '(plan != null && !plan.isValid)');
     final next = plan == null || plan.isEmpty ? null : plan;
     _commit(() {
       if (_planText(g.plan) != _planText(next)) _logGoal(g, tr.logGoalPlan(_planText(g.plan), _planText(next)));
@@ -122,7 +124,8 @@ extension GoalOps on AppController {
   /// в истории; [note] — почему, словами человека.
   bool closeGoal(String goalId, {String note = ''}) {
     final g = _goal(goalId);
-    if (g == null || g.isClosed) return false;
+    if (g == null) return _reject('closeGoal', 'g == null');
+    if (g.isClosed) return _reject('closeGoal', 'g.isClosed');
     final why = note.trim();
     _commit(() {
       g.closedAt = _clock();
@@ -133,7 +136,8 @@ extension GoalOps on AppController {
 
   bool reopenGoal(String goalId) {
     final g = _goal(goalId);
-    if (g == null || !g.isClosed) return false;
+    if (g == null) return _reject('reopenGoal', 'g == null');
+    if (!g.isClosed) return _reject('reopenGoal', '!g.isClosed');
     _commit(() {
       g.closedAt = null;
       _logGoal(g, tr.logGoalReopened);
@@ -145,7 +149,8 @@ extension GoalOps on AppController {
   /// События, которые к ней вели, остаются с пометкой «цель удалена».
   bool removeGoal(String goalId) {
     final i = _d.goals.indexWhere((g) => g.id == goalId);
-    if (i < 0) return false;
+    if (i < 0) return _reject('removeGoal', 'i < 0');
+    AppLog.i('data', 'goal deleted forever by the user', {'id': goalId, 'historyEntries': _d.goals[i].history.length});
     _commit(() => _d.goals.removeAt(i));
     return true;
   }
@@ -153,13 +158,13 @@ extension GoalOps on AppController {
   /// Добавить чекпоинт. С [link] он будет выполняться автоматически; пустое название генерируется из метрики.
   bool addCheckpoint(String goalId, String title, {MetricLink? link}) {
     final g = _goal(goalId);
-    if (g == null) return false;
+    if (g == null) return _reject('addCheckpoint', 'g == null');
     if (link != null) {
-      if (link.target <= 0) return false;
-      if (link.kind == MetricLink.oneRM && _d.muscles[link.muscleId] == null) return false;
+      if (link.target <= 0) return _reject('addCheckpoint', 'link.target <= 0');
+      if (link.kind == MetricLink.oneRM && _d.muscles[link.muscleId] == null) return _reject('addCheckpoint', 'link.kind == MetricLink.oneRM && _d.muscles[link.muscleId] == null');
     }
     final t = title.trim().isNotEmpty ? title.trim() : (link != null ? _linkTitle(link) : '');
-    if (t.isEmpty) return false;
+    if (t.isEmpty) return _reject('addCheckpoint', 't.isEmpty');
     _commit(() {
       g.checkpoints.add(GoalCheckpoint(title: t, link: link));
       _logGoal(g, tr.logCpAdded(t));
@@ -169,16 +174,21 @@ extension GoalOps on AppController {
 
   void removeCheckpoint(String goalId, int index) {
     final g = _goal(goalId);
-    if (g == null || index < 0 || index >= g.checkpoints.length) return;
+    if (g == null) return _rejectVoid('removeCheckpoint', 'g == null');
+    if (index < 0) return _rejectVoid('removeCheckpoint', 'index < 0');
+    if (index >= g.checkpoints.length) return _rejectVoid('removeCheckpoint', 'index >= g.checkpoints.length');
     _commit(() => _logGoal(g, tr.logCpRemoved(g.checkpoints.removeAt(index).title)));
   }
 
   /// Ручное переключение. Привязанные к метрике чекпоинты вручную не переключаются.
   void toggleCheckpoint(String goalId, int index, bool value) {
     final g = _goal(goalId);
-    if (g == null || index < 0 || index >= g.checkpoints.length) return;
+    if (g == null) return _rejectVoid('toggleCheckpoint', 'g == null');
+    if (index < 0) return _rejectVoid('toggleCheckpoint', 'index < 0');
+    if (index >= g.checkpoints.length) return _rejectVoid('toggleCheckpoint', 'index >= g.checkpoints.length');
     final cp = g.checkpoints[index];
-    if (cp.link != null || cp.isCompleted == value) return;
+    if (cp.link != null) return _rejectVoid('toggleCheckpoint', 'cp.link != null');
+    if (cp.isCompleted == value) return;
     _commit(() {
       cp.isCompleted = value;
       cp.at = value ? _clock() : null;

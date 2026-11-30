@@ -26,7 +26,11 @@ extension BodyOps on AppController {
   /// Записывает подход в журнал. [daysAgo] — задним числом (0 = сейчас).
   LogResult logWorkout(String muscleId, double weight, int reps, {int daysAgo = 0}) {
     final m = _d.muscles[muscleId];
-    if (m == null || weight <= 0 || reps <= 0 || daysAgo < 0 || setsFull) return LogResult.rejected;
+    if (m == null) return _rejectSet('logWorkout', 'm == null');
+    if (weight <= 0) return _rejectSet('logWorkout', 'weight <= 0');
+    if (reps <= 0) return _rejectSet('logWorkout', 'reps <= 0');
+    if (daysAgo < 0) return _rejectSet('logWorkout', 'daysAgo < 0');
+    if (setsFull) return _rejectSet('logWorkout', 'setsFull');
 
     final at = _clock().subtract(Duration(days: daysAgo));
     final set = WorkoutSet(
@@ -44,19 +48,22 @@ extension BodyOps on AppController {
   /// Удаляет подход. Возвращает удалённую запись (для «Отменить») или null.
   WorkoutSet? deleteSet(String id) {
     final i = _d.workoutSets.indexWhere((s) => s.id == id);
-    if (i < 0) return null;
+    if (i < 0) return _rejectNull('deleteSet', 'i < 0');
     late WorkoutSet removed;
     _commit(() {
       removed = _d.workoutSets.removeAt(i);
       _pending.deleteSet(removed.id);
       _recomputeMuscle(removed.muscleId);
     });
+    AppLog.i('data', 'set deleted (undo offered)', {'id': id, 'muscle': removed.muscleId});
     return removed;
   }
 
   /// Возвращает ранее удалённый подход (кнопка «Отменить»).
   void restoreSet(WorkoutSet s) {
-    if (setsFull || _d.muscles[s.muscleId] == null || _d.workoutSets.any((x) => x.id == s.id)) return;
+    if (setsFull) return _rejectVoid('restoreSet', 'setsFull');
+    if (_d.muscles[s.muscleId] == null) return _rejectVoid('restoreSet', '_d.muscles[s.muscleId] == null');
+    if (_d.workoutSets.any((x) => x.id == s.id)) return _rejectVoid('restoreSet', '_d.workoutSets.any((x) => x.id == s.id)');
     _commit(() => _insertSet(s));
   }
 
@@ -64,7 +71,7 @@ extension BodyOps on AppController {
   bool get setsFull => _d.workoutSets.length >= _maxSets;
 
   void _insertSet(WorkoutSet s) {
-    assert(!setsFull, 'журнал подходов заполнен');
+    assert(!setsFull, 'set log is full');
     _d.workoutSets.add(s);
     _d.workoutSets.sort((a, b) => a.at.compareTo(b.at));
     _pending.upsertSet(s);
@@ -131,9 +138,10 @@ extension BodyOps on AppController {
   String? addWeight(double kg, {DateTime? at}) {
     final now = _clock();
     final when = at ?? now;
-    if (when.isAfter(now.add(const Duration(minutes: 5))) || _d.weights.length >= kMaxSnapshots) return null;
+    if (when.isAfter(now.add(const Duration(minutes: 5)))) return _rejectNull('addWeight', 'when.isAfter(now.add(const Duration(minutes: 5)))');
+    if (_d.weights.length >= kMaxSnapshots) return _rejectNull('addWeight', '_d.weights.length >= kMaxSnapshots');
     final e = WeightEntry(id: 'w_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}', at: when, kg: round1(kg));
-    if (!e.isValid) return null;
+    if (!e.isValid) return _rejectNull('addWeight', '!e.isValid');
     _commit(() => _d.weights
       ..add(e)
       ..sort((a, b) => a.at.compareTo(b.at)));
@@ -143,14 +151,16 @@ extension BodyOps on AppController {
   /// Удаляет ошибочный замер (явное действие). Возвращает удалённый — для «Отменить».
   WeightEntry? removeWeight(String id) {
     final i = _d.weights.indexWhere((w) => w.id == id);
-    if (i < 0) return null;
+    if (i < 0) return _rejectNull('removeWeight', 'i < 0');
     late WeightEntry removed;
     _commit(() => removed = _d.weights.removeAt(i));
+    AppLog.i('data', 'weight entry deleted (undo offered)', {'id': id, 'source': removed.source});
     return removed;
   }
 
   void restoreWeight(WeightEntry e) {
-    if (_d.weights.any((w) => w.id == e.id) || !e.isValid) return;
+    if (_d.weights.any((w) => w.id == e.id)) return _rejectVoid('restoreWeight', '_d.weights.any((w) => w.id == e.id)');
+    if (!e.isValid) return _rejectVoid('restoreWeight', '!e.isValid');
     _commit(() => _d.weights
       ..add(e)
       ..sort((a, b) => a.at.compareTo(b.at)));
@@ -158,14 +168,14 @@ extension BodyOps on AppController {
 
   /// Рост в см (50–272); null снимает.
   bool setHeight(int? cm) {
-    if (cm != null && (cm < 50 || cm > 272)) return false;
+    if (cm != null && (cm < 50 || cm > 272)) return _reject('setHeight', 'cm != null && (cm < 50 || cm > 272)');
     _commit(() => _d.heightCm = cm);
     return true;
   }
 
   /// Цель по весу; null снимает.
   bool setBodyGoal(String? goal) {
-    if (goal != null && !BodyGoal.isValid(goal)) return false;
+    if (goal != null && !BodyGoal.isValid(goal)) return _reject('setBodyGoal', 'goal != null && !BodyGoal.isValid(goal)');
     _commit(() => _d.bodyGoal = goal);
     return true;
   }

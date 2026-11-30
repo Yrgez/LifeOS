@@ -18,7 +18,9 @@ extension BillOps on AppController {
 
   String? addBill({required String title, int? amount, String categoryId = 'other_exp', required DateTime firstDue, String repeat = BillRepeat.month}) {
     final cat = finCategory(categoryId);
-    if (cat == null || cat.isIncome || _d.bills.length >= maxBills) return null;
+    if (cat == null) return _rejectNull('addBill', 'cat == null');
+    if (cat.isIncome) return _rejectNull('addBill', 'cat.isIncome');
+    if (_d.bills.length >= maxBills) return _rejectNull('addBill', '_d.bills.length >= maxBills');
     final now = _clock();
     final b = Bill(
       id: 'bill_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
@@ -29,7 +31,7 @@ extension BillOps on AppController {
       repeat: repeat,
       createdAt: now,
     );
-    if (!b.isValid) return null;
+    if (!b.isValid) return _rejectNull('addBill', '!b.isValid');
     _commit(() => _d.bills.add(b));
     return b.id;
   }
@@ -39,9 +41,11 @@ extension BillOps on AppController {
   bool updateBill(String id, {required String title, int? amount, required String categoryId, DateTime? firstDue, String? repeat}) {
     final b = billById(id);
     final cat = finCategory(categoryId);
-    if (b == null || cat == null || cat.isIncome) return false;
+    if (b == null) return _reject('updateBill', 'b == null');
+    if (cat == null) return _reject('updateBill', 'cat == null');
+    if (cat.isIncome) return _reject('updateBill', 'cat.isIncome');
     final schedule = firstDue != null && dayKey(firstDue) != b.firstDue || repeat != null && repeat != b.repeat;
-    if (schedule && b.payments.isNotEmpty) return false;
+    if (schedule && b.payments.isNotEmpty) return _reject('updateBill', 'schedule && b.payments.isNotEmpty');
     final probe = Bill(
       id: b.id,
       title: title.trim(),
@@ -51,7 +55,7 @@ extension BillOps on AppController {
       repeat: repeat ?? b.repeat,
       createdAt: b.createdAt,
     );
-    if (!probe.isValid) return false;
+    if (!probe.isValid) return _reject('updateBill', '!probe.isValid');
     _commit(() {
       b
         ..title = probe.title
@@ -67,15 +71,16 @@ extension BillOps on AppController {
   /// расхода с пометкой счёта. Возвращает оплаченный срок или null.
   DateTime? payBill(String id, {bool createTransaction = true, int? amount, DateTime? paidAt}) {
     final b = billById(id);
-    if (b == null) return null;
+    if (b == null) return _rejectNull('payBill', 'b == null');
     final due = nextDue(b);
-    if (due == null || b.payments.length >= Bill.maxPayments) return null;
+    if (due == null) return _rejectNull('payBill', 'due == null');
+    if (b.payments.length >= Bill.maxPayments) return _rejectNull('payBill', 'b.payments.length >= Bill.maxPayments');
     final now = _clock();
     final when = paidAt ?? now;
-    if (when.isAfter(now.add(const Duration(minutes: 5)))) return null;
+    if (when.isAfter(now.add(const Duration(minutes: 5)))) return _rejectNull('payBill', 'when.isAfter(now.add(const Duration(minutes: 5)))');
     final sum = amount ?? b.amount;
-    if (sum != null && sum <= 0) return null;
-    if (createTransaction && sum != null && transactionsFull) return null;
+    if (sum != null && sum <= 0) return _rejectNull('payBill', 'sum != null && sum <= 0');
+    if (createTransaction && sum != null && transactionsFull) return _rejectNull('payBill', 'createTransaction && sum != null && transactionsFull');
     _commit(() {
       String? txId;
       if (createTransaction && sum != null) {
@@ -100,7 +105,8 @@ extension BillOps on AppController {
   /// откатывается. Явное действие с подтверждением.
   bool undoLastBillPayment(String id) {
     final b = billById(id);
-    if (b == null || b.payments.isEmpty) return false;
+    if (b == null) return _reject('undoLastBillPayment', 'b == null');
+    if (b.payments.isEmpty) return _reject('undoLastBillPayment', 'b.payments.isEmpty');
     _commit(() {
       final p = b.payments.removeLast();
       final i = p.txId == null ? -1 : _d.transactions.indexWhere((t) => t.id == p.txId);
@@ -116,7 +122,7 @@ extension BillOps on AppController {
   /// В архив: счёт больше не платится, история оплат остаётся. [archived] = false — вернуть.
   bool archiveBill(String id, {bool archived = true}) {
     final b = billById(id);
-    if (b == null) return false;
+    if (b == null) return _reject('archiveBill', 'b == null');
     _commit(() => b.archivedAt = archived ? _clock() : null);
     return true;
   }
@@ -124,7 +130,8 @@ extension BillOps on AppController {
   /// Удаляет счёт с историей оплат (операции в журнале остаются). Явное действие с подтверждением.
   bool removeBill(String id) {
     final i = _d.bills.indexWhere((b) => b.id == id);
-    if (i < 0) return false;
+    if (i < 0) return _reject('removeBill', 'i < 0');
+    AppLog.i('data', 'bill deleted by the user', {'id': id, 'payments': _d.bills[i].payments.length});
     _commit(() => _d.bills.removeAt(i));
     return true;
   }

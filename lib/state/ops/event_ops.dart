@@ -93,7 +93,9 @@ extension EventOps on AppController {
     Iterable<EventRef>? refs,
   }) {
     final old = eventById(id);
-    if (old == null || old.isVoided || latestRevision(_d.events, id)?.id != id) return null;
+    if (old == null) return _rejectNull('reviseEvent', 'old == null');
+    if (old.isVoided) return _rejectNull('reviseEvent', 'old.isVoided');
+    if (latestRevision(_d.events, id)?.id != id) return _rejectNull('reviseEvent', 'latestRevision(_d.events, id)?.id != id');
     return _appendEvent(
       title: title,
       dimensions: dimensions,
@@ -123,13 +125,14 @@ extension EventOps on AppController {
     String? supersedesId,
   }) {
     if (_d.events.length >= _maxEvents) {
-      AppLog.e('Журнал событий достиг предела $_maxEvents — новое событие не принято');
+      AppLog.w('data', 'event log limit reached — new event not accepted', {'limit': _maxEvents});
       return null;
     }
     final now = _clock();
     final when = at ?? now;
+    final op = supersedesId == null ? 'addEvent' : 'reviseEvent';
     // событие — факт: будущее планируется целями, а не событиями (небольшой допуск на расхождение часов)
-    if (when.isAfter(now.add(const Duration(minutes: 5)))) return null;
+    if (when.isAfter(now.add(const Duration(minutes: 5)))) return _rejectNull(op, 'at is in the future');
     final e = LifeEvent(
       id: 'ev_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
       at: when,
@@ -145,7 +148,9 @@ extension EventOps on AppController {
       source: source,
       supersedesId: supersedesId,
     );
-    if (!e.isValid) return null;
+    if (!e.isValid) {
+      return _rejectNull(op, '!e.isValid (titleLength=${e.title.length} noteLength=${e.note.length} dimensions=${e.dimensions.length} kind=$kind source=$source)');
+    }
     _commit(() {
       _d.events
         ..add(e)
@@ -158,7 +163,8 @@ extension EventOps on AppController {
   /// Отменяет событие (оно остаётся в истории с отметкой). Отменяется последняя версия цепочки.
   bool voidEvent(String id) {
     final latest = latestRevision(_d.events, id);
-    if (latest == null || latest.isVoided) return false;
+    if (latest == null) return _reject('voidEvent', 'latest == null');
+    if (latest.isVoided) return _reject('voidEvent', 'latest.isVoided');
     _replaceEvent(latest.copyWith(voidedAt: _clock()));
     return true;
   }
@@ -166,7 +172,8 @@ extension EventOps on AppController {
   /// Снимает отметку отмены (кнопка «Вернуть»).
   bool unvoidEvent(String id) {
     final latest = latestRevision(_d.events, id);
-    if (latest == null || !latest.isVoided) return false;
+    if (latest == null) return _reject('unvoidEvent', 'latest == null');
+    if (!latest.isVoided) return _reject('unvoidEvent', '!latest.isVoided');
     _replaceEvent(latest.copyWith(clearVoided: true));
     return true;
   }
@@ -184,12 +191,13 @@ extension EventOps on AppController {
   /// Возвращает число удалённых записей.
   int purgeEvent(String id) {
     final chain = eventRevisions(id);
-    if (chain.isEmpty) return 0;
+    if (chain.isEmpty) return _rejectZero('purgeEvent', 'chain.isEmpty');
     final ids = {for (final e in chain) e.id};
     _commit(() {
       _d.events.removeWhere((e) => ids.contains(e.id));
       ids.forEach(_pending.deleteEvent);
     });
+    AppLog.i('data', 'event purged forever by the user', {'id': id, 'versions': ids.length});
     return ids.length;
   }
 
@@ -198,7 +206,8 @@ extension EventOps on AppController {
   /// Записывает такое же событие сейчас (те же измерения, вид, ресурсы, цели и процессы; ссылки на записи не копируются).
   String? repeatEvent(String id) {
     final e = latestRevision(_d.events, id);
-    if (e == null || e.kind == LifeEventKind.review) return null;
+    if (e == null) return _rejectNull('repeatEvent', 'e == null');
+    if (e.kind == LifeEventKind.review) return _rejectNull('repeatEvent', 'e.kind == LifeEventKind.review');
     return addEvent(
       title: e.title,
       dimensions: e.dimensions,
@@ -228,7 +237,7 @@ extension EventOps on AppController {
   /// Если событие тренировки этого дня уже есть — дополняется новой версией, а не дублируется.
   String? recordWorkoutEvent(DateTime day) {
     final fresh = unrecordedSets(day);
-    if (fresh.isEmpty) return null;
+    if (fresh.isEmpty) return _rejectNull('recordWorkoutEvent', 'fresh.isEmpty');
     final key = dayKey(day);
     LifeEvent? existing;
     for (final e in events) {
@@ -261,7 +270,7 @@ extension EventOps on AppController {
     for (final x in _d.transactions) {
       if (x.id == txId) t = x;
     }
-    if (t == null) return null;
+    if (t == null) return _rejectNull('eventFromTransaction', 't == null');
     for (final e in events) {
       if (e.refs.any((r) => r.type == EventRef.transaction && r.id == txId)) return e.id; // уже есть
     }
@@ -301,7 +310,7 @@ extension EventOps on AppController {
       for (final e in processDecisions.entries)
         if (processById(e.key) != null && ProcessStatus.isValid(e.value) && processById(e.key)!.status != e.value) e.key: e.value,
     };
-    if (note.isEmpty && changes.isEmpty) return null;
+    if (note.isEmpty && changes.isEmpty) return _rejectNull('saveWeekReview', 'note.isEmpty && changes.isEmpty');
     final b = resourceBreakdownFor(7);
     final last = b.to.subtract(const Duration(days: 1));
     final id = addEvent(
@@ -310,7 +319,7 @@ extension EventOps on AppController {
       kind: LifeEventKind.review,
       note: note,
     );
-    if (id == null) return null;
+    if (id == null) return _rejectNull('saveWeekReview', 'id == null');
     for (final e in changes.entries) {
       setProcessStatus(e.key, e.value, note: tr.afterWeeklyReview);
     }

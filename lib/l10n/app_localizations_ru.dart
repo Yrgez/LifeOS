@@ -233,6 +233,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backingUp => 'Резервная копия…';
 
   @override
+  String get backupBadHeader => 'Повреждён заголовок копии';
+
+  @override
   String get backupCaps => 'РЕЗЕРВНАЯ КОПИЯ';
 
   @override
@@ -259,12 +262,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupNoPassword => 'пароль копий не найден — задайте его заново';
 
   @override
+  String get backupNotEncrypted => 'Это не зашифрованная копия Catenna';
+
+  @override
   String backupNotWritten(Object? p0) {
     return 'Копия не записана: $p0';
   }
 
   @override
   String get backupNow => 'Сделать копию сейчас';
+
+  @override
+  String get backupOtherVersion => 'Копия создана другой версией приложения';
 
   @override
   String get backupPartialData =>
@@ -289,6 +298,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String backupWritten(Object? p0) {
     return 'Копия записана: $p0';
   }
+
+  @override
+  String get backupWrongPassword => 'Неверный пароль или копия повреждена';
 
   @override
   String get backupsFolderDefault => 'копии';
@@ -985,6 +997,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get damagedImportRules => 'правила выписки';
 
   @override
+  String damagedProblem(Object? p0) {
+    return 'Повреждены: $p0. Изменения не сохраняются, чтобы не затереть настоящие данные. Восстановите их из резервной копии (Настройки).';
+  }
+
+  @override
   String get damagedProcesses => 'процессы';
 
   @override
@@ -1025,11 +1042,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dataRestored => 'Данные восстановлены';
-
-  @override
-  String dataUnchangedSuffix(Object? p0) {
-    return '$p0\nДанные не изменены.';
-  }
 
   @override
   String get dateEllipsis => 'Дата…';
@@ -1288,12 +1300,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get diagnosticLog => 'Журнал диагностики';
 
   @override
-  String diagnosticLogHint(Object? p0) {
-    return 'Записей: $p0 • нажмите, чтобы скопировать';
+  String diagnosticLogHint(Object? p0, Object? p1, Object? p2) {
+    return 'Записей: $p0 · отклонений $p1 · сбоев $p2';
   }
-
-  @override
-  String get diagnosticsCopied => 'Журнал диагностики скопирован';
 
   @override
   String get dimBody => 'Тело';
@@ -2374,6 +2383,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get lockUnlockReason => 'Разблокируйте Catenna';
 
   @override
+  String get logActionsHint =>
+      'По-английски, без личных данных: время, события, id и счётчики. Хранится на телефоне и переживает перезапуск.';
+
+  @override
+  String get logClear => 'Очистить журнал';
+
+  @override
+  String get logCleared => 'Журнал диагностики очищен';
+
+  @override
   String logCpAdded(Object? p0) {
     return 'Чекпоинт добавлен: «$p0»';
   }
@@ -2392,9 +2411,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String logCpUndone(Object? p0) {
     return 'Чекпоинт снова не выполнен: «$p0»';
   }
-
-  @override
-  String get logEmpty => '(журнал пуст)';
 
   @override
   String get logGoalAchieved => 'Цель достигнута';
@@ -2436,6 +2452,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String logGoalWording(Object? p0, Object? p1) {
     return 'Формулировка: «$p0» → «$p1»';
   }
+
+  @override
+  String get logSaveFile => 'Сохранить файлом';
 
   @override
   String get logSet => 'Записать подход';

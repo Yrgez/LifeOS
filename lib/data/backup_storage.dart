@@ -31,15 +31,15 @@ abstract class BackupStorage {
 class UnsupportedBackupStorage implements BackupStorage {
   const UnsupportedBackupStorage();
   @override
-  Future<String?> pickFolder() => throw UnsupportedError('Папка для копий недоступна на этой платформе');
+  Future<String?> pickFolder() => throw UnsupportedError('backup folder is not available on this platform');
   @override
   Future<bool> hasAccess(String folder) async => false;
   @override
   Future<String?> folderName(String folder) async => null;
   @override
-  Future<void> write(String folder, String name, Uint8List bytes) => throw UnsupportedError('нет хранилища');
+  Future<void> write(String folder, String name, Uint8List bytes) => throw UnsupportedError('no backup storage on this platform');
   @override
-  Future<bool> saveAs(String name, Uint8List bytes, String mime) => throw UnsupportedError('нет хранилища');
+  Future<bool> saveAs(String name, Uint8List bytes, String mime) => throw UnsupportedError('no backup storage on this platform');
   @override
   Future<List<StoredBackup>> list(String folder) async => const [];
   @override

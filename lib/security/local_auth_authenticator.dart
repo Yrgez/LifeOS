@@ -14,7 +14,7 @@ class LocalAuthAuthenticator implements BiometricAuthenticator {
     try {
       return await _auth.isDeviceSupported();
     } catch (e, st) {
-      AppLog.e('local_auth: не удалось определить поддержку', e, st);
+      AppLog.e('lock', 'could not check device support for authentication', e, st);
       return false;
     }
   }
@@ -28,21 +28,23 @@ class LocalAuthAuthenticator implements BiometricAuthenticator {
         options: const AuthenticationOptions(biometricOnly: false, stickyAuth: true),
       );
       return ok ? AuthOutcome.success : AuthOutcome.cancelled;
-    } on PlatformException catch (e) {
+    } on PlatformException catch (e, st) {
       switch (e.code) {
         case auth_error.notAvailable:
         case auth_error.notEnrolled:
         case auth_error.passcodeNotSet:
+          AppLog.w('lock', 'authentication not available on the device', {'code': e.code});
           return AuthOutcome.notAvailable;
         case auth_error.lockedOut:
         case auth_error.permanentlyLockedOut:
+          AppLog.w('lock', 'authentication locked out by the system', {'code': e.code});
           return AuthOutcome.lockedOut;
         default:
-          AppLog.e('local_auth: ошибка ${e.code}', e.message);
+          AppLog.e('lock', 'authentication error', e, st, {'code': e.code});
           return AuthOutcome.failed;
       }
     } catch (e, st) {
-      AppLog.e('local_auth: непредвиденная ошибка', e, st);
+      AppLog.e('lock', 'unexpected authentication error', e, st);
       return AuthOutcome.failed;
     }
   }

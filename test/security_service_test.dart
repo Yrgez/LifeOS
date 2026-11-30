@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:catenna/core/app_log.dart';
 import 'package:catenna/data/sqlite_app_repository.dart';
 import 'package:catenna/security/db_encryption.dart';
 import 'package:catenna/security/key_store.dart';
@@ -101,11 +102,12 @@ void main() {
 
   test('ошибка миграции: понятное сообщение, состояние не меняется', () async {
     final s = make();
-    m.setError = EncryptionException('Число строк не сошлось');
+    m.setError = EncryptionException('row counts differ');
     final r = await s.setEncryption(true);
     expect(r.ok, isFalse);
-    expect(r.message, contains('Число строк не сошлось'));
     expect(r.message, contains('Данные не изменены'));
+    expect(r.message, isNot(contains('row counts'))); // техническая причина — в журнале диагностики, не на экране
+    expect(AppLog.export(), contains('row counts differ'));
     expect(s.encrypted, isFalse);
     expect(s.busy, isFalse);
   });

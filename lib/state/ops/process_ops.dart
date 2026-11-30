@@ -35,10 +35,10 @@ extension ProcessOps on AppController {
     int? defaultMinutes,
     ProcessRhythm? rhythm, // at не важен: ритм действует с начала процесса
   }) {
-    if (_d.processes.length >= kMaxProcesses) return null;
+    if (_d.processes.length >= kMaxProcesses) return _rejectNull('addProcess', '_d.processes.length >= kMaxProcesses');
     final now = _clock();
     final start = startedAt ?? now;
-    if (start.isAfter(now.add(const Duration(minutes: 5)))) return null;
+    if (start.isAfter(now.add(const Duration(minutes: 5)))) return _rejectNull('addProcess', 'start.isAfter(now.add(const Duration(minutes: 5)))');
     final p = LifeProcess(
       id: 'proc_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
       title: title.trim(),
@@ -50,7 +50,7 @@ extension ProcessOps on AppController {
       statusLog: [ProcessStatusChange(at: start, status: ProcessStatus.active)],
       rhythmLog: [if (rhythm != null && rhythm.isSet) ProcessRhythm(at: start, times: rhythm.times, period: rhythm.period)],
     );
-    if (!p.isValid) return null;
+    if (!p.isValid) return _rejectNull('addProcess', '!p.isValid');
     _commit(() => _d.processes.add(p));
     return p.id;
   }
@@ -59,13 +59,14 @@ extension ProcessOps on AppController {
   /// продолжают сверяться с прежним ритмом. Тот же ритм повторно не записывается.
   bool setProcessRhythm(String id, int times, {String period = RhythmPeriod.week}) {
     final p = processById(id);
-    if (p == null) return false;
+    if (p == null) return _reject('setProcessRhythm', 'p == null');
     final r = ProcessRhythm(at: _clock(), times: times, period: period);
-    if (!r.isValid || p.rhythmLog.length >= LifeProcess.maxLog) return false;
+    if (!r.isValid) return _reject('setProcessRhythm', '!r.isValid');
+    if (p.rhythmLog.length >= LifeProcess.maxLog) return _reject('setProcessRhythm', 'p.rhythmLog.length >= LifeProcess.maxLog');
     final cur = p.rhythm;
     if (cur == null ? !r.isSet : (cur.times == r.times && cur.period == r.period)) return true;
     // при смене периода прошлые сверки по старому периоду не пересчитываются — журнал хранит оба
-    if (p.rhythmLog.isNotEmpty && r.at.isBefore(p.rhythmLog.last.at)) return false;
+    if (p.rhythmLog.isNotEmpty && r.at.isBefore(p.rhythmLog.last.at)) return _reject('setProcessRhythm', 'p.rhythmLog.isNotEmpty && r.at.isBefore(p.rhythmLog.last.at)');
     _commit(() => p.rhythmLog.add(r));
     return true;
   }
@@ -79,14 +80,16 @@ extension ProcessOps on AppController {
   /// Меняет описание процесса (название, измерения, цели, обычная длительность). Статус — только через [setProcessStatus].
   bool updateProcess(String id, {required String title, required Iterable<String> dimensions, String description = '', Iterable<String> goalIds = const [], int? defaultMinutes}) {
     final p = processById(id);
-    if (p == null) return false;
+    if (p == null) return _reject('updateProcess', 'p == null');
     final dims = LifeEvent.normalizeDimensions(dimensions.where(LifeDimension.isValid));
     final t = title.trim();
     final desc = description.trim();
     final goals = goalIds.toSet().toList();
-    if (t.isEmpty || t.length > LifeProcess.maxTitle || desc.length > LifeProcess.maxDescription || dims.isEmpty || goals.length > LifeEvent.maxLinks) {
-      return false;
-    }
+    if (t.isEmpty) return _reject('updateProcess', 't.isEmpty');
+    if (t.length > LifeProcess.maxTitle) return _reject('updateProcess', 't.length > LifeProcess.maxTitle');
+    if (desc.length > LifeProcess.maxDescription) return _reject('updateProcess', 'desc.length > LifeProcess.maxDescription');
+    if (dims.isEmpty) return _reject('updateProcess', 'dims.isEmpty');
+    if (goals.length > LifeEvent.maxLinks) return _reject('updateProcess', 'goals.length > LifeEvent.maxLinks');
     _commit(() {
       p
         ..title = t
@@ -101,8 +104,11 @@ extension ProcessOps on AppController {
   /// Новая запись в журнале статусов. Тот же статус повторно не пишется.
   bool setProcessStatus(String id, String status, {String note = ''}) {
     final p = processById(id);
-    if (p == null || !ProcessStatus.isValid(status) || p.status == status) return false;
-    if (p.statusLog.length >= LifeProcess.maxLog || note.length > ProcessStatusChange.maxNote) return false;
+    if (p == null) return _reject('setProcessStatus', 'p == null');
+    if (!ProcessStatus.isValid(status)) return _reject('setProcessStatus', '!ProcessStatus.isValid(status)');
+    if (p.status == status) return _reject('setProcessStatus', 'p.status == status');
+    if (p.statusLog.length >= LifeProcess.maxLog) return _reject('setProcessStatus', 'p.statusLog.length >= LifeProcess.maxLog');
+    if (note.length > ProcessStatusChange.maxNote) return _reject('setProcessStatus', 'note.length > ProcessStatusChange.maxNote');
     final now = _clock();
     // часы могли уйти назад — журнал статусов всё равно остаётся упорядоченным
     final at = now.isBefore(p.statusLog.last.at) ? p.statusLog.last.at : now;
@@ -113,7 +119,8 @@ extension ProcessOps on AppController {
   /// Удаляет процесс НАВСЕГДА (только явно). События остаются: в них сохраняется ссылка на удалённый процесс.
   bool removeProcess(String id) {
     final i = _d.processes.indexWhere((p) => p.id == id);
-    if (i < 0) return false;
+    if (i < 0) return _reject('removeProcess', 'i < 0');
+    AppLog.i('data', 'process deleted forever by the user', {'id': id, 'statusEntries': _d.processes[i].statusLog.length});
     _commit(() => _d.processes.removeAt(i));
     return true;
   }
@@ -152,11 +159,9 @@ extension ProcessOps on AppController {
     final now = _clock();
     final today = DateTime(now.year, now.month, now.day);
     final start = DateTime(startedAt.year, startedAt.month, startedAt.day);
-    if (start.isBefore(DateTime(today.year, today.month, today.day - Experiment.maxDays)) ||
-        start.isAfter(DateTime(today.year, today.month, today.day + 30))) {
-      return null;
-    }
-    if (processId != null && processById(processId) == null) return null;
+    if (start.isBefore(DateTime(today.year, today.month, today.day - Experiment.maxDays))) return _rejectNull('addExperiment', 'start before the allowed past');
+    if (start.isAfter(DateTime(today.year, today.month, today.day + 30))) return _rejectNull('addExperiment', 'start more than 30 days ahead');
+    if (processId != null && processById(processId) == null) return _rejectNull('addExperiment', 'processId != null && processById(processId) == null');
     final x = Experiment(
       id: 'exp_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
       title: title.trim(),
@@ -167,7 +172,8 @@ extension ProcessOps on AppController {
       days: days,
       createdAt: now,
     );
-    if (!x.isValid || _d.experiments.length >= 500) return null;
+    if (!x.isValid) return _rejectNull('addExperiment', '!x.isValid');
+    if (_d.experiments.length >= 500) return _rejectNull('addExperiment', '_d.experiments.length >= 500');
     _commit(() => _d.experiments.add(x));
     return x.id;
   }
@@ -175,9 +181,12 @@ extension ProcessOps on AppController {
   /// Формулировки можно уточнять; показатель и даты — нет (иначе сравнение подгоняется).
   bool updateExperimentText(String id, {String? title, String? hypothesis, String? conclusion}) {
     final x = experimentById(id);
-    if (x == null) return false;
+    if (x == null) return _reject('updateExperimentText', 'x == null');
     final t = title?.trim() ?? x.title, h = hypothesis?.trim() ?? x.hypothesis, c = conclusion?.trim() ?? x.conclusion;
-    if (t.isEmpty || t.length > Experiment.maxText || h.length > Experiment.maxText || c.length > 2000) return false;
+    if (t.isEmpty) return _reject('updateExperimentText', 't.isEmpty');
+    if (t.length > Experiment.maxText) return _reject('updateExperimentText', 't.length > Experiment.maxText');
+    if (h.length > Experiment.maxText) return _reject('updateExperimentText', 'h.length > Experiment.maxText');
+    if (c.length > 2000) return _reject('updateExperimentText', 'c.length > 2000');
     _commit(() {
       x.title = t;
       x.hypothesis = h;
@@ -190,7 +199,9 @@ extension ProcessOps on AppController {
   bool endExperiment(String id) {
     final x = experimentById(id);
     final now = _clock();
-    if (x == null || x.isFinished(now) || now.isBefore(x.startedAt)) return false;
+    if (x == null) return _reject('endExperiment', 'x == null');
+    if (x.isFinished(now)) return _reject('endExperiment', 'x.isFinished(now)');
+    if (now.isBefore(x.startedAt)) return _reject('endExperiment', 'now.isBefore(x.startedAt)');
     _commit(() => x.endedAt = now);
     return true;
   }
@@ -198,7 +209,8 @@ extension ProcessOps on AppController {
   /// Удаление — явное действие с подтверждением в интерфейсе.
   bool removeExperiment(String id) {
     final i = _d.experiments.indexWhere((x) => x.id == id);
-    if (i < 0) return false;
+    if (i < 0) return _reject('removeExperiment', 'i < 0');
+    AppLog.i('data', 'experiment deleted', {'id': id});
     _commit(() => _d.experiments.removeAt(i));
     return true;
   }

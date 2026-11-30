@@ -15,11 +15,12 @@ extension CategoryOps on AppController {
   /// Новая своя категория. Название не должно совпадать с уже существующей того же типа. Возвращает id.
   String? addCategory(String name, {required bool isIncome, String icon = 'tag'}) {
     final n = name.trim();
-    if (n.isEmpty || n.length > CustomCategory.maxName || !customCategoryIcons.containsKey(icon) || _d.categories.length >= maxCategories) {
-      return null;
-    }
+    if (n.isEmpty) return _rejectNull('addCategory', 'n.isEmpty');
+    if (n.length > CustomCategory.maxName) return _rejectNull('addCategory', 'n.length > CustomCategory.maxName');
+    if (!customCategoryIcons.containsKey(icon)) return _rejectNull('addCategory', '!customCategoryIcons.containsKey(icon)');
+    if (_d.categories.length >= maxCategories) return _rejectNull('addCategory', '_d.categories.length >= maxCategories');
     final taken = allFinCategories.any((c) => c.isIncome == isIncome && c.name.toLowerCase() == n.toLowerCase());
-    if (taken) return null;
+    if (taken) return _rejectNull('addCategory', 'taken');
     final now = _clock();
     final c = CustomCategory(id: '${CustomCategory.idPrefix}${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}', name: n, isIncome: isIncome, icon: icon);
     _commit(() => _d.categories.add(c));
@@ -30,9 +31,12 @@ extension CategoryOps on AppController {
   bool updateCategory(String id, {required String name, String? icon}) {
     final c = _d.categories.where((x) => x.id == id).firstOrNull;
     final n = name.trim();
-    if (c == null || n.isEmpty || n.length > CustomCategory.maxName || (icon != null && !customCategoryIcons.containsKey(icon))) return false;
+    if (c == null) return _reject('updateCategory', 'c == null');
+    if (n.isEmpty) return _reject('updateCategory', 'n.isEmpty');
+    if (n.length > CustomCategory.maxName) return _reject('updateCategory', 'n.length > CustomCategory.maxName');
+    if ((icon != null && !customCategoryIcons.containsKey(icon))) return _reject('updateCategory', '(icon != null && !customCategoryIcons.containsKey(icon))');
     final taken = allFinCategories.any((x) => x.id != id && x.isIncome == c.isIncome && x.name.toLowerCase() == n.toLowerCase());
-    if (taken) return false;
+    if (taken) return _reject('updateCategory', 'taken');
     _commit(() {
       c.name = n;
       if (icon != null) c.icon = icon;
@@ -43,7 +47,7 @@ extension CategoryOps on AppController {
   /// В архив: категория пропадает из выбора, но операции и итоги по ней остаются. [archived] = false — вернуть.
   bool archiveCategory(String id, {bool archived = true}) {
     final c = _d.categories.where((x) => x.id == id).firstOrNull;
-    if (c == null) return false;
+    if (c == null) return _reject('archiveCategory', 'c == null');
     _commit(() => c.archivedAt = archived ? _clock() : null);
     return true;
   }
@@ -51,11 +55,13 @@ extension CategoryOps on AppController {
   /// Новое правило разбора: описание содержит [pattern] → категория. Тот же образец заменяет прежнюю категорию.
   String? addImportRule(String pattern, String categoryId) {
     final p = pattern.trim();
-    if (finCategory(categoryId) == null || p.length < 2 || p.length > ImportRule.maxPattern) return null;
+    if (finCategory(categoryId) == null) return _rejectNull('addImportRule', 'finCategory(categoryId) == null');
+    if (p.length < 2) return _rejectNull('addImportRule', 'p.length < 2');
+    if (p.length > ImportRule.maxPattern) return _rejectNull('addImportRule', 'p.length > ImportRule.maxPattern');
     final now = _clock();
     final existing = _d.importRules.indexWhere((r) => r.pattern.toLowerCase() == p.toLowerCase() && finCategory(r.categoryId)?.isIncome == finCategory(categoryId)!.isIncome);
     final rule = ImportRule(id: 'rule_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}', pattern: p, categoryId: categoryId, createdAt: now);
-    if (existing < 0 && _d.importRules.length >= maxRules) return null;
+    if (existing < 0 && _d.importRules.length >= maxRules) return _rejectNull('addImportRule', 'existing < 0 && _d.importRules.length >= maxRules');
     _commit(() {
       if (existing >= 0) {
         _d.importRules[existing] = rule;
@@ -68,7 +74,8 @@ extension CategoryOps on AppController {
 
   bool removeImportRule(String id) {
     final i = _d.importRules.indexWhere((r) => r.id == id);
-    if (i < 0) return false;
+    if (i < 0) return _reject('removeImportRule', 'i < 0');
+    AppLog.i('data', 'statement rule deleted', {'id': id});
     _commit(() => _d.importRules.removeAt(i));
     return true;
   }

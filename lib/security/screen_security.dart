@@ -15,9 +15,9 @@ class MethodChannelScreenSecurity implements ScreenSecurity {
     try {
       await _channel.invokeMethod<void>('setSecure', secure);
     } on MissingPluginException {
-      AppLog.d('Защита от скриншотов недоступна: нативная часть не подключена');
-    } on PlatformException catch (e) {
-      AppLog.e('Защита от скриншотов: ошибка ${e.code}', e.message);
+      AppLog.w('lock', 'screen protection unavailable: native part is not connected', {'secure': secure});
+    } on PlatformException catch (e, st) {
+      AppLog.e('lock', 'screen protection call failed', e, st, {'code': e.code, 'secure': secure});
     }
   }
 }

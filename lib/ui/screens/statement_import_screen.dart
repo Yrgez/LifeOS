@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/app_log.dart';
 import '../../core/currency.dart';
 import '../../core/finance_categories.dart';
 import '../../core/statement_import.dart';
@@ -60,19 +61,24 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
     try {
       f = await widget.files.pickFile();
     } on FileTooLargeException {
+      AppLog.w('import', 'statement file rejected: too large');
       if (mounted) showToast(context, tr.fileTooBig);
       return;
-    } catch (_) {
+    } catch (e, st) {
+      AppLog.e('import', 'statement file could not be opened', e, st);
       if (mounted) showToast(context, tr.fileOpenFailed);
       return;
     }
-    if (f == null || !mounted) return;
+    if (f == null) return AppLog.i('import', 'statement file selection cancelled');
+    if (!mounted) return;
     if (f.bytes.length > StatementImportScreen.maxFileBytes) {
+      AppLog.w('import', 'statement file rejected: too large', {'bytes': f.bytes.length});
       showToast(context, tr.fileTooBig);
       return;
     }
     final d = decodeStatementBytes(f.bytes);
     if (d == null) {
+      AppLog.w('import', 'statement file rejected: not text', {'bytes': f.bytes.length});
       showToast(context, tr.notTextCsv);
       return;
     }
@@ -82,12 +88,16 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
     if (_name.text.isEmpty) _name.text = tr.statementName(fmtDate(c.now));
     _source = '${f.name} · ${d.encoding}';
     _analyze();
+    AppLog.i('import', 'statement file read', {
+      'bytes': f.bytes.length, 'encoding': d.encoding, 'columns': _header.length, 'mappingComplete': _mapping.isComplete,
+    });
   }
 
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final s = data?.text ?? '';
     if (s.trim().isEmpty) {
+      AppLog.w('import', 'statement paste: clipboard has no text');
       if (mounted) showToast(context, tr.clipboardEmpty);
       return;
     }

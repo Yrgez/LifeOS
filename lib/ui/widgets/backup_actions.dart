@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/app_log.dart';
 import '../../core/theme.dart';
 import '../../security/backup_cipher.dart';
 import '../../state/app_controller.dart';
@@ -40,13 +41,15 @@ Future<void> exportBackup(BuildContext context, AppController c, {BackupCipher c
   if (encrypted) {
     try {
       text = await runWithProgress(context, tr.encryptingBackup, () => cipher.encrypt(text, r['p']!));
-    } catch (_) {
+    } catch (e, st) {
+      AppLog.e('backup', 'backup encryption failed', e, st);
       if (context.mounted) showToast(context, tr.encryptBackupFailed);
       return;
     }
     if (!context.mounted) return;
   }
-  await Clipboard.setData(ClipboardData(text: text));
+  await Clipboard.setData(ClipboardData(text: text)); // сбой буфера уходит в общий перехват ошибок (main)
+  AppLog.i('backup', 'backup copied to the clipboard', {'encrypted': encrypted, 'chars': text.length});
   if (!context.mounted) return;
   showToast(context, encrypted ? tr.encryptedBackupCopied : tr.plainBackupCopied);
 }
@@ -76,20 +79,25 @@ Future<void> restoreFromFile(
   try {
     f = await files.pickFile();
   } on FileTooLargeException {
+    AppLog.w('backup', 'restore file rejected: too large', {'limitBytes': maxBackupFileBytes});
     if (context.mounted) showToast(context, tr.fileTooBigForBackup);
     return;
-  } catch (_) {
+  } catch (e, st) {
+    AppLog.e('backup', 'restore file could not be opened', e, st);
     if (context.mounted) showToast(context, tr.fileOpenFailedShort);
     return;
   }
-  if (f == null || !context.mounted) return;
+  if (f == null) return AppLog.i('backup', 'restore file selection cancelled');
+  if (!context.mounted) return;
   final d = decodeStatementBytes(f.bytes);
   if (d == null) {
+    AppLog.w('backup', 'restore file rejected: not text', {'bytes': f.bytes.length});
     showToast(context, tr.notCatennaBackup);
     return;
   }
   final ok = await confirmDialog(context,
       title: tr.restoreFromQ(f.name), message: tr.restoreReplaces, confirmLabel: tr.continueAction, danger: true);
+  if (!ok) AppLog.i('backup', 'restore from file cancelled at confirmation');
   if (!ok || !context.mounted) return;
   await importBackupText(context, c, d.text, cipher: cipher);
 }
@@ -107,11 +115,20 @@ Future<void> importBackupText(BuildContext context, AppController c, String raw,
       fields: [FieldSpec('p', tr.password, obscure: true)],
       validate: (v) => v['p']!.isNotEmpty,
     );
-    if (pr == null || !context.mounted) return;
+    if (pr == null) return AppLog.i('import', 'encrypted backup: password entry cancelled');
+    if (!context.mounted) return;
     try {
       text = await runWithProgress(context, tr.decryptingProgress, () => cipher.decrypt(text, pr['p']!));
     } on BackupDecryptException catch (e) {
-      if (context.mounted) showToast(context, e.message);
+      AppLog.w('import', 'encrypted backup not opened', {'reason': e.reason.name});
+      if (context.mounted) {
+        showToast(context, switch (e.reason) {
+          DecryptFailure.notBackup => tr.backupNotEncrypted,
+          DecryptFailure.otherVersion => tr.backupOtherVersion,
+          DecryptFailure.badHeader => tr.backupBadHeader,
+          DecryptFailure.wrongPassword => tr.backupWrongPassword,
+        });
+      }
       return;
     }
     if (!context.mounted) return;

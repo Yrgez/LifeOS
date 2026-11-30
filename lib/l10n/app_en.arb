@@ -196,6 +196,7 @@
   "back2": "Back",
   "backLower": "back",
   "backingUp": "Backing up…",
+  "backupBadHeader": "The backup header is damaged",
   "backupCaps": "BACKUP",
   "backupEncrypted": "The backup is encrypted",
   "backupExport": "Export backup",
@@ -211,6 +212,7 @@
     }
   },
   "backupNoPassword": "backup password not found — set it again",
+  "backupNotEncrypted": "This is not an encrypted Catenna backup",
   "backupNotWritten": "Backup not written: {p0}",
   "@backupNotWritten": {
     "placeholders": {
@@ -220,6 +222,7 @@
     }
   },
   "backupNow": "Back up now",
+  "backupOtherVersion": "The backup was created by another version of the app",
   "backupPartialData": "the data was not read completely — no backup made, earlier backups are kept",
   "backupPassword": "Backup password",
   "backupPasswordShort": "Backup password",
@@ -240,6 +243,7 @@
       }
     }
   },
+  "backupWrongPassword": "Wrong password or the backup is damaged",
   "backupsFolderDefault": "backups",
   "balanceCaps": "BALANCE",
   "balanceNowCur": "Balance now, {p0}",
@@ -738,6 +742,14 @@
   "damagedGoals": "goals",
   "damagedGraph": "graph",
   "damagedImportRules": "statement rules",
+  "damagedProblem": "Damaged: {p0}. Changes are not saved so that the real data is not overwritten. Restore it from a backup (Settings).",
+  "@damagedProblem": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
   "damagedProcesses": "processes",
   "damagedRecurring": "recurring transactions",
   "damagedSets": "sets",
@@ -758,14 +770,6 @@
   "dataOnlyHere": "The data is only on this phone. Set up automatic backup — it takes a couple of minutes",
   "dataReset": "Data reset",
   "dataRestored": "Data restored",
-  "dataUnchangedSuffix": "{p0}\nThe data was not changed.",
-  "@dataUnchangedSuffix": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
   "dateEllipsis": "Date…",
   "dateField": "Date (MM/DD/YYYY)",
   "datesCaption": "DATES",
@@ -954,15 +958,20 @@
   "descriptionCaps": "DESCRIPTION",
   "detailsContext": "Details, context",
   "diagnosticLog": "Diagnostic log",
-  "diagnosticLogHint": "Entries: {p0} • tap to copy",
+  "diagnosticLogHint": "Entries: {p0} · deviations {p1} · failures {p2}",
   "@diagnosticLogHint": {
     "placeholders": {
       "p0": {
         "type": "Object?"
+      },
+      "p1": {
+        "type": "Object?"
+      },
+      "p2": {
+        "type": "Object?"
       }
     }
   },
-  "diagnosticsCopied": "Diagnostic log copied",
   "dimBody": "Body",
   "dimEventsLine": "{p0}: {p1} events{p2}",
   "@dimEventsLine": {
@@ -1820,6 +1829,9 @@
   "lockSetupFirst": "First set up biometrics or a screen PIN/password on the device.",
   "lockTooManyAttempts": "Too many attempts. Wait or unlock the phone another way.",
   "lockUnlockReason": "Unlock Catenna",
+  "logActionsHint": "In English, without personal data: times, events, ids and counts. Kept on the phone across restarts.",
+  "logClear": "Clear the log",
+  "logCleared": "Diagnostic log cleared",
   "logCpAdded": "Checkpoint added: “{p0}”",
   "@logCpAdded": {
     "placeholders": {
@@ -1852,7 +1864,6 @@
       }
     }
   },
-  "logEmpty": "(the log is empty)",
   "logGoalAchieved": "Goal achieved",
   "logGoalCategory": "Category: {p0} → {p1}",
   "@logGoalCategory": {
@@ -1910,6 +1921,7 @@
       }
     }
   },
+  "logSaveFile": "Save as a file",
   "logSet": "Log a set",
   "mainCurrency": "Main currency",
   "manualEntryAndroid": "Manual entry (Health Connect is available on Android)",
