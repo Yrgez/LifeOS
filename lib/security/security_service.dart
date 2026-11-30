@@ -72,7 +72,16 @@ class SecurityService extends ChangeNotifier {
     } catch (e, st) {
       AppLog.e('crypto', 'could not determine the encryption state', e, st);
     }
+    reminders?.privateBills = _encrypted; // первое расписание ставит запуск (main), уже с этим признаком
     notifyListeners();
+  }
+
+  /// Напоминания о счетах — без названий и сумм, пока база зашифрована; при смене — перепланировать.
+  void _syncReminders() {
+    final r = reminders;
+    if (r == null || r.privateBills == _encrypted) return;
+    r.privateBills = _encrypted;
+    unawaited(r.resync());
   }
 
   /// Включает или выключает шифрование базы. Накопленные изменения сначала записываются, затем база закрывается,
@@ -93,6 +102,7 @@ class SecurityService extends ChangeNotifier {
       await flushStorage?.call();
       await exclusive!<void>(() => encryption!.setEncrypted(enable));
       _encrypted = enable;
+      _syncReminders();
       return const EncryptionResult.success();
     } catch (e, st) {
       // подробности (файлы, WAL, число строк) — в журнал; человеку — что данные не изменены
@@ -119,6 +129,7 @@ class SecurityService extends ChangeNotifier {
       AppLog.w('storage', 'storage reset requested by the user: deleting the database and the key');
       await run<void>(enc.destroy);
       _encrypted = false;
+      _syncReminders();
       await onStorageReset?.call();
       return const EncryptionResult.success();
     } catch (e, st) {

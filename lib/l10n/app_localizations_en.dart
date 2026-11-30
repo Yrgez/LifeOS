@@ -3440,6 +3440,42 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String remBillsDueTodayN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n bills are due today',
+      one: 'A bill is due today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String remBillsDueTomorrowN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n bills are due tomorrow',
+      one: 'A bill is due tomorrow',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get remBillsNeutralBody => 'Details are in the app';
+
+  @override
+  String remBillsOverdueN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n bills are overdue',
+      one: 'A bill is overdue',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get remBillsWhen => 'the day before and on the due date';
 
   @override

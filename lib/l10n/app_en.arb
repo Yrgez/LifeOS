@@ -2662,6 +2662,31 @@
       }
     }
   },
+  "remBillsDueTodayN": "{n, plural, one{A bill is due today} other{{n} bills are due today}}",
+  "@remBillsDueTodayN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "remBillsDueTomorrowN": "{n, plural, one{A bill is due tomorrow} other{{n} bills are due tomorrow}}",
+  "@remBillsDueTomorrowN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "remBillsNeutralBody": "Details are in the app",
+  "remBillsOverdueN": "{n, plural, one{A bill is overdue} other{{n} bills are overdue}}",
+  "@remBillsOverdueN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "remBillsWhen": "the day before and on the due date",
   "remCheckinBody": "Rate the day in one tap; tags and a note are optional",
   "remCheckinTitle": "How was your day?",

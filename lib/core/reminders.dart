@@ -60,12 +60,15 @@ const reminderMaxCount = 40;
 
 /// Напоминания на [reminderHorizonDays] дней вперёд, только в будущем, по времени.
 /// [checkedDays] — дни (yyyy-MM-dd) с отметкой; [reviewDueAt] — с какого момента пора делать обзор (null — обзоры не нужны).
+/// [privateBills] — без названий и сумм счетов (база зашифрована): тексты напоминаний хранятся у системы открыто,
+/// поэтому — «Счёт к оплате завтра», одно напоминание на срок с числом счетов, подробности — в приложении.
 List<ReminderPlan> planReminders({
   required DateTime now,
   required ReminderPrefs prefs,
   required Set<String> checkedDays,
   required Iterable<Bill> bills,
   DateTime? reviewDueAt,
+  bool privateBills = false,
 }) {
   final out = <ReminderPlan>[];
   final today = DateTime(now.year, now.month, now.day);
@@ -81,18 +84,31 @@ List<ReminderPlan> planReminders({
   }
 
   if (prefs.bills) {
+    final neutral = <(DateTime, String), int>{}; // (время, срок) → число счетов — для напоминаний без подробностей
+    void add(DateTime at, String when, Bill b, String Function(String amount) text) {
+      if (privateBills) {
+        neutral[(at, when)] = (neutral[(at, when)] ?? 0) + 1;
+      } else {
+        out.add(ReminderPlan(at, b.title, text(b.amount == null ? '' : ' · ${fmtCur(b.amount!)}'), 'bill'));
+      }
+    }
+
     for (final (b, due) in upcomingBills(bills, now, withinDays: reminderHorizonDays + 1)) {
-      final amount = b.amount == null ? '' : ' · ${fmtCur(b.amount!)}';
       final dueDay = DateTime(due.year, due.month, due.day);
       if (dueDay.isBefore(today)) {
         // просрочен: одно напоминание — сегодня в обычное время (если оно ещё впереди)
-        out.add(ReminderPlan(prefs.billsTime.on(today), b.title, tr.remBillOverdue(amount), 'bill'));
+        add(prefs.billsTime.on(today), 'overdue', b, tr.remBillOverdue);
         continue;
       }
       final before = DateTime(dueDay.year, dueDay.month, dueDay.day - 1);
-      out.add(ReminderPlan(prefs.billsTime.on(before), b.title, tr.remBillTomorrow(amount), 'bill'));
-      out.add(ReminderPlan(prefs.billsTime.on(dueDay), b.title, tr.remBillToday(amount), 'bill'));
+      add(prefs.billsTime.on(before), 'tomorrow', b, tr.remBillTomorrow);
+      add(prefs.billsTime.on(dueDay), 'today', b, tr.remBillToday);
     }
+    neutral.forEach((key, n) {
+      final (at, term) = key;
+      final title = switch (term) { 'overdue' => tr.remBillsOverdueN(n), 'today' => tr.remBillsDueTodayN(n), _ => tr.remBillsDueTomorrowN(n) };
+      out.add(ReminderPlan(at, title, tr.remBillsNeutralBody, 'bill'));
+    });
   }
 
   if (prefs.review && reviewDueAt != null) {

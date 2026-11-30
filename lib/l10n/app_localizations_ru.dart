@@ -3384,6 +3384,48 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String remBillsDueTodayN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n счёта к оплате сегодня',
+      many: '$n счетов к оплате сегодня',
+      few: '$n счёта к оплате сегодня',
+      one: 'Счёт к оплате сегодня',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String remBillsDueTomorrowN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n счёта к оплате завтра',
+      many: '$n счетов к оплате завтра',
+      few: '$n счёта к оплате завтра',
+      one: 'Счёт к оплате завтра',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get remBillsNeutralBody => 'Подробности — в приложении';
+
+  @override
+  String remBillsOverdueN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n счёта просрочены',
+      many: '$n счетов просрочено',
+      few: '$n счёта просрочены',
+      one: 'Счёт просрочен',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get remBillsWhen => 'накануне и в день оплаты';
 
   @override
