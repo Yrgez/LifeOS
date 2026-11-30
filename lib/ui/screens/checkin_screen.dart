@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../core/utils.dart';
 import '../../models/day_checkin.dart';
 import '../../state/app_controller.dart';

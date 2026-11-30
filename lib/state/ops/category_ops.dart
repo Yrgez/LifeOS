@@ -17,7 +17,7 @@ extension CategoryOps on AppController {
     final n = name.trim();
     if (n.isEmpty) return _rejectNull('addCategory', 'n.isEmpty');
     if (n.length > CustomCategory.maxName) return _rejectNull('addCategory', 'n.length > CustomCategory.maxName');
-    if (!customCategoryIcons.containsKey(icon)) return _rejectNull('addCategory', '!customCategoryIcons.containsKey(icon)');
+    if (!customCategoryIconKeys.contains(icon)) return _rejectNull('addCategory', '!customCategoryIconKeys.contains(icon)');
     if (_d.categories.length >= maxCategories) return _rejectNull('addCategory', '_d.categories.length >= maxCategories');
     final taken = allFinCategories.any((c) => c.isIncome == isIncome && c.name.toLowerCase() == n.toLowerCase());
     if (taken) return _rejectNull('addCategory', 'taken');
@@ -33,7 +33,7 @@ extension CategoryOps on AppController {
     if (c == null) return _reject('updateCategory', 'c == null');
     if (n.isEmpty) return _reject('updateCategory', 'n.isEmpty');
     if (n.length > CustomCategory.maxName) return _reject('updateCategory', 'n.length > CustomCategory.maxName');
-    if (icon != null && !customCategoryIcons.containsKey(icon)) return _reject('updateCategory', 'icon != null && !customCategoryIcons.containsKey(icon)');
+    if (icon != null && !customCategoryIconKeys.contains(icon)) return _reject('updateCategory', 'icon != null && !customCategoryIconKeys.contains(icon)');
     final taken = allFinCategories.any((x) => x.id != id && x.isIncome == c.isIncome && x.name.toLowerCase() == n.toLowerCase());
     if (taken) return _reject('updateCategory', 'taken');
     _commit(() {

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/palette.dart';
+
 /// Палитра: практичный минимализм — чёрный фон, тёмно-серые плитки, белые акценты.
 /// Цвет остаётся только там, где несёт смысл: измерения жизни и «плюс / минус» (доход/расход, рост/падение).
 class AppColors {
@@ -13,9 +15,9 @@ class AppColors {
   static const mind = Color(0xFF7E9BFF);
   static const material = Color(0xFFD8AE4A);
   // заливки графиков: те же тона темнее и одной светлоты (контраст на плитке 5.4:1)
-  static const bodyChart = Color(0xFFD46E4E);
-  static const mindChart = Color(0xFF6C85E6);
-  static const materialChart = Color(0xFFA8863A);
+  static const bodyChart = Color(kBodyChartArgb);
+  static const mindChart = Color(kMindChartArgb);
+  static const materialChart = Color(kMaterialChartArgb);
   // восстановление мышц (оценка): нагрузка «остывает» — свежая в полном тоне тела, дальше ступени темнее,
   // но не ниже 3:1 на плитке, чтобы восстановленная мышца не пропадала с фигуры
   static const recoveryMid = Color(0xFFBD5F45);
@@ -176,3 +178,6 @@ ThemeData buildAppTheme() {
     ),
   );
 }
+
+/// Цвет узла графа: выбранный человеком или по сфере (`nodeArgbFor`).
+Color nodeColorFor(String category) => Color(nodeArgbFor(category));

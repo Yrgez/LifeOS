@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../core/utils.dart';
 import '../../models/models.dart';
 import 'chart_painters.dart';
@@ -110,7 +110,7 @@ class LifeGraphPainter extends CustomPainter {
       final opacity = filteredOut ? 0.20 : 1.0;
       final r = radiusOf(degree[node.id] ?? 0, selected);
 
-      canvas.drawCircle(p, r, Paint()..color = node.color.withValues(alpha: opacity));
+      canvas.drawCircle(p, r, Paint()..color = Color(node.argb).withValues(alpha: opacity));
       if (selected) {
         canvas.drawCircle(p, r + 4, Paint()
           ..color = AppColors.text

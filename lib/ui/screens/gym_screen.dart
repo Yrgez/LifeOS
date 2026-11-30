@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/sections.dart';
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../core/utils.dart';
 import '../../core/workout_stats.dart';
 import '../../models/models.dart';

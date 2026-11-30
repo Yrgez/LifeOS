@@ -12,7 +12,6 @@ extension GraphOps on AppController {
         category: category,
         // небольшой разброс, чтобы новые узлы не слипались в одну точку
         position: Offset(0.5 + (_random.nextDouble() - 0.5) * 0.3, 0.5 + (_random.nextDouble() - 0.5) * 0.3),
-        color: nodeColorFor(category),
       ));
     });
     return true;
@@ -55,7 +54,7 @@ extension GraphOps on AppController {
       if (newLabel != null && !_refExists(n.ref)) n.label = newLabel;
       if (category != null && category != n.category) {
         n.category = category;
-        n.color = nodeColorFor(category);
+        n.argb = nodeArgbFor(category); // цвет следует за сферой
       }
     });
     return true;

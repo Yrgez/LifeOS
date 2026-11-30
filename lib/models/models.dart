@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:ui' show Offset;
 
-import '../core/theme.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
+
+import '../core/palette.dart';
 import '../core/currency.dart';
 import '../core/utils.dart';
 import '../l10n/l10n.dart';
@@ -440,14 +442,6 @@ class SalaryStep {
   }
 }
 
-/// Цвет узла по измерению: тренировки и здоровье — «Тело», капитал — «Материальное», остальное — «Разум».
-/// Те же приглушённые тона, что у графиков измерений (проверены на тёмной поверхности).
-Color nodeColorFor(String category) => switch (category) {
-      'wealth' => AppColors.materialChart,
-      'gym' || 'health' => AppColors.bodyChart,
-      _ => AppColors.mindChart,
-    };
-
 /// Ссылка узла графа на сущность жизни: процесс или цель. Подпись такого узла берётся из сущности,
 /// а с экрана графа можно перейти к ней — граф перестаёт быть набором отдельных подписей.
 class NodeRef {
@@ -482,23 +476,24 @@ class GraphNode {
   NodeRef? ref; // связь с процессом или целью; null — обычный узел
   Offset position; // ДОЛИ холста (0..1), а не пиксели — граф не «вылезает» на других экранах
 
-  /// Пользовательский цвет; null — цвет берётся из категории и не рассинхронизируется при её смене.
-  Color? _override;
+  /// Пользовательский цвет (ARGB); null — цвет берётся из сферы (`nodeArgbFor`) и следует за ней.
+  int? _override;
 
   GraphNode({
     required this.id,
     required this.label,
     required this.category,
     required this.position,
-    Color? color,
+    int? colorArgb,
     this.ref,
   }) {
-    _override = color == nodeColorFor(category) ? null : color;
+    _override = colorArgb == nodeArgbFor(category) ? null : colorArgb;
   }
 
-  Color get color => _override ?? nodeColorFor(category);
+  /// Цвет узла (ARGB): выбранный или по сфере — тренировки и здоровье «Тело», капитал «Материальное», остальное «Разум».
+  int get argb => _override ?? nodeArgbFor(category);
 
-  set color(Color c) => _override = c == nodeColorFor(category) ? null : c;
+  set argb(int c) => _override = c == nodeArgbFor(category) ? null : c;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -506,7 +501,7 @@ class GraphNode {
         'category': category,
         'fx': position.dx,
         'fy': position.dy,
-        if (_override != null) 'color': _override!.toARGB32(), // цвет по сфере не записывается: он следует за палитрой
+        if (_override != null) 'color': _override, // цвет по сфере не записывается: он следует за палитрой
         if (ref != null) 'ref': ref!.toJson(),
       };
 
@@ -532,7 +527,7 @@ class GraphNode {
       category: cat,
       position: Offset(clampD(fx, 0.06, 0.94), clampD(fy, 0.06, 0.94)),
       ref: ref,
-      color: rawColor == null ? null : Color(rawColor & 0xFFFFFFFF),
+      colorArgb: rawColor == null ? null : rawColor & 0xFFFFFFFF,
     );
   }
 }

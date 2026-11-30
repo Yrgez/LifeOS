@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../core/theme.dart';
+import 'theme.dart';
 import '../security/security_service.dart';
 import '../state/app_controller.dart';
 import 'screens/chronicle_screen.dart';

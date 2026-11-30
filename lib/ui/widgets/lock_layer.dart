@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../security/app_lock.dart';
 import '../../l10n/l10n.dart';
 

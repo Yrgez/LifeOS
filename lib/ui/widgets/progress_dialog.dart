@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme.dart';
+import '../theme.dart';
 
 /// Показывает неотменяемое окно с индикатором на время длинной операции (шифрование, расшифровка).
 Future<T> runWithProgress<T>(BuildContext context, String message, Future<T> Function() action) async {

@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/currency.dart';
 import '../../core/finance_categories.dart';
 import '../../core/finance_stats.dart';
-import '../../core/theme.dart';
+import '../category_style.dart';
+import '../theme.dart';
 import '../../core/utils.dart';
 import '../../core/workout_stats.dart';
 import '../../models/models.dart';
@@ -161,8 +162,8 @@ Future<void> showRecurringSheet(BuildContext context, AppController c) {
                             onTap: () => showRecurringDialog(sheetContext, c, existing: r),
                             leading: CircleAvatar(
                               radius: 16,
-                              backgroundColor: (finCategory(r.categoryId)?.color ?? Colors.white24).withValues(alpha: 0.18),
-                              child: Icon(finCategory(r.categoryId)?.icon ?? Icons.help_outline, size: 16, color: finCategory(r.categoryId)?.color ?? AppColors.muted),
+                              backgroundColor: (categoryColor(finCategory(r.categoryId)) ?? Colors.white24).withValues(alpha: 0.18),
+                              child: Icon(categoryIcon(finCategory(r.categoryId)), size: 16, color: categoryColor(finCategory(r.categoryId)) ?? AppColors.muted),
                             ),
                             title: Text('${finCategory(r.categoryId)?.name ?? r.categoryId}${r.note.isEmpty ? '' : ' • ${r.note}'}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                             subtitle: Text(
@@ -392,7 +393,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
       onTap: () => showBudgetDialog(context, c, categoryId: st.categoryId),
       child: Row(
         children: [
-          Icon(cat?.icon ?? Icons.help_outline, size: 16, color: cat?.color ?? AppColors.muted),
+          Icon(categoryIcon(cat), size: 16, color: categoryColor(cat) ?? AppColors.muted),
           const SizedBox(width: 8),
           SizedBox(width: 92, child: Text(cat?.name ?? st.categoryId, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
           Expanded(
@@ -472,7 +473,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
             padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
             child: Row(
         children: [
-          CircleAvatar(radius: 15, backgroundColor: (cat?.color ?? Colors.white24).withValues(alpha: 0.18), child: Icon(cat?.icon ?? Icons.help_outline, size: 15, color: cat?.color ?? AppColors.muted)),
+          CircleAvatar(radius: 15, backgroundColor: (categoryColor(cat) ?? Colors.white24).withValues(alpha: 0.18), child: Icon(categoryIcon(cat), size: 15, color: categoryColor(cat) ?? AppColors.muted)),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

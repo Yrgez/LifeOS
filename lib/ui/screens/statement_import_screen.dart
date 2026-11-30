@@ -6,7 +6,7 @@ import '../../core/currency.dart';
 import '../../core/finance_categories.dart';
 import '../../core/statement_import.dart';
 import '../../core/text_decoding.dart';
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../core/utils.dart';
 import '../../data/file_selector_source.dart';
 import '../../data/file_source.dart';

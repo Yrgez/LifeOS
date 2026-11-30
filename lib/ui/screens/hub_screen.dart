@@ -6,7 +6,7 @@ import '../../core/life_events.dart';
 import '../../core/memories.dart';
 import '../../core/rhythm.dart';
 import '../../core/sections.dart';
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../core/utils.dart';
 import '../../models/day_checkin.dart';
 import '../../models/experiment.dart';

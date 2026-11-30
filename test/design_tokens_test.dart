@@ -1,14 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:catenna/core/theme.dart';
+import 'package:catenna/ui/theme.dart';
 
 /// Оформление держится на токенах темы (CLAUDE.md, «Дизайн»): иначе разнобой возвращается с каждым новым экраном.
 void main() {
   final files = [
     for (final f in Directory('lib/ui').listSync(recursive: true))
       if (f is File && f.path.endsWith('.dart')) f,
-    File('lib/core/theme.dart'),
+    File('lib/ui/theme.dart'),
   ];
 
   List<String> offenders(RegExp rx, {bool Function(Match m)? bad}) => [

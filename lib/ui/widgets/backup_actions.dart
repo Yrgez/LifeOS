@@ -6,7 +6,7 @@ import '../../core/app_log.dart';
 import '../../core/backup_schedule.dart';
 import '../../data/backup_storage.dart';
 import '../../security/sensitive_clipboard.dart';
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../security/backup_cipher.dart';
 import '../../state/app_controller.dart';
 import '../../core/text_decoding.dart';

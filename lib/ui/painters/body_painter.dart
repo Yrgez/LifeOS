@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../models/models.dart';
 import 'anatomy_geometry.dart';
 

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/graph_stats.dart';
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../l10n/l10n.dart';
 import '../../models/models.dart';
 import '../../state/app_controller.dart';
@@ -182,7 +182,7 @@ class GraphNodePanel extends StatelessWidget {
     final reachNames = [for (final id in reach) if (c.nodeById(id) != null) c.nodeById(id)!.label];
     return _Panel(
       title: node.label,
-      dot: node.color,
+      dot: Color(node.argb),
       onClose: onClose,
       children: [
         Text(graphSphereNames[node.category] ?? node.category, style: const TextStyle(color: AppColors.muted, fontSize: 13)),

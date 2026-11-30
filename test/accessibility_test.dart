@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/app.dart';
 import 'package:catenna/core/chart_text.dart';
-import 'package:catenna/core/theme.dart';
+import 'package:catenna/ui/theme.dart';
 import 'package:catenna/core/utils.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/state/app_controller.dart';
