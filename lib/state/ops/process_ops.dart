@@ -40,7 +40,7 @@ extension ProcessOps on AppController {
     final start = startedAt ?? now;
     if (start.isAfter(now.add(const Duration(minutes: 5)))) return _rejectNull('addProcess', 'start.isAfter(now.add(const Duration(minutes: 5)))');
     final p = LifeProcess(
-      id: 'proc_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
+      id: _newId('proc_'),
       title: title.trim(),
       description: description.trim(),
       dimensions: dimensions.where(LifeDimension.isValid),
@@ -163,7 +163,7 @@ extension ProcessOps on AppController {
     if (start.isAfter(DateTime(today.year, today.month, today.day + 30))) return _rejectNull('addExperiment', 'start more than 30 days ahead');
     if (processId != null && processById(processId) == null) return _rejectNull('addExperiment', 'processId != null && processById(processId) == null');
     final x = Experiment(
-      id: 'exp_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
+      id: _newId('exp_'),
       title: title.trim(),
       hypothesis: hypothesis.trim(),
       metric: metric,

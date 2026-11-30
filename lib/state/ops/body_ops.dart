@@ -34,7 +34,7 @@ extension BodyOps on AppController {
 
     final at = _clock().subtract(Duration(days: daysAgo));
     final set = WorkoutSet(
-      id: 'set_${_clock().microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
+      id: _newId('set_'),
       muscleId: muscleId,
       at: at,
       weight: weight,
@@ -72,8 +72,7 @@ extension BodyOps on AppController {
 
   void _insertSet(WorkoutSet s) {
     assert(!setsFull, 'set log is full');
-    _d.workoutSets.add(s);
-    _d.workoutSets.sort((a, b) => a.at.compareTo(b.at));
+    insertSorted(_d.workoutSets, s, compareSets);
     _pending.upsertSet(s);
     _recomputeMuscle(s.muscleId);
   }
@@ -128,9 +127,7 @@ extension BodyOps on AppController {
     if (i >= 0) {
       _d.weights[i] = e;
     } else {
-      _d.weights
-        ..add(e)
-        ..sort((a, b) => a.at.compareTo(b.at));
+      insertSorted(_d.weights, e, compareWeights);
     }
   }
 
@@ -140,11 +137,9 @@ extension BodyOps on AppController {
     final when = at ?? now;
     if (when.isAfter(now.add(const Duration(minutes: 5)))) return _rejectNull('addWeight', 'when.isAfter(now.add(const Duration(minutes: 5)))');
     if (_d.weights.length >= kMaxSnapshots) return _rejectNull('addWeight', '_d.weights.length >= kMaxSnapshots');
-    final e = WeightEntry(id: 'w_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}', at: when, kg: round1(kg));
+    final e = WeightEntry(id: _newId('w_'), at: when, kg: round1(kg));
     if (!e.isValid) return _rejectNull('addWeight', '!e.isValid');
-    _commit(() => _d.weights
-      ..add(e)
-      ..sort((a, b) => a.at.compareTo(b.at)));
+    _commit(() => insertSorted(_d.weights, e, compareWeights));
     return e.id;
   }
 
@@ -161,9 +156,7 @@ extension BodyOps on AppController {
   void restoreWeight(WeightEntry e) {
     if (_d.weights.any((w) => w.id == e.id)) return _rejectVoid('restoreWeight', '_d.weights.any((w) => w.id == e.id)');
     if (!e.isValid) return _rejectVoid('restoreWeight', '!e.isValid');
-    _commit(() => _d.weights
-      ..add(e)
-      ..sort((a, b) => a.at.compareTo(b.at)));
+    _commit(() => insertSorted(_d.weights, e, compareWeights));
   }
 
   /// Рост в см (50–272); null снимает.

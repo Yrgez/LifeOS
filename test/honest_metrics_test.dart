@@ -26,7 +26,7 @@ void main() {
           'recoveryHours': hours,
           'lastTrainedAtMs': at?.millisecondsSinceEpoch,
           'maxWeight': 0,
-          'lastSets': [],
+          'lastSets': <Object?>[],
           'history1RM': [0],
         });
 

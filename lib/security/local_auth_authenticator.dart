@@ -7,7 +7,10 @@ import 'biometric_authenticator.dart';
 
 /// Единственный файл, который знает о плагине `local_auth` (pubspec: `local_auth: ^2.3.0`).
 class LocalAuthAuthenticator implements BiometricAuthenticator {
-  final LocalAuthentication _auth = LocalAuthentication();
+  /// [auth] — для тестов (подделка плагина); в приложении — настоящий.
+  LocalAuthAuthenticator({LocalAuthentication? auth}) : _auth = auth ?? LocalAuthentication();
+
+  final LocalAuthentication _auth;
 
   @override
   Future<bool> isAvailable() async {

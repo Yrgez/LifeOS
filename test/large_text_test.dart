@@ -203,7 +203,7 @@ void _suite(double scale, {String language = 'ru'}) {
   for (final e in screens.entries) {
     testWidgets('экран «${e.key}»', (tester) async {
       final c = await boot(tester);
-      tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute(builder: (_) => e.value(c)));
+      tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => e.value(c)));
       await tester.pumpAndSettle();
       if (e.key == 'Поиск') {
         await tester.enterText(find.byKey(const ValueKey('search_field')), 'а');
@@ -219,19 +219,19 @@ void _suite(double scale, {String language = 'ru'}) {
     'событие': (ctx, c) => showEventDialog(ctx, now: c.now, goals: c.goals, processes: c.processes),
     'правка события': (ctx, c) => showEventDialog(ctx, now: c.now, goals: c.goals, processes: c.processes, initial: c.allEvents.first),
     'процесс': (ctx, c) => showProcessDialog(ctx, now: c.now, goals: c.goals),
-    'задача': (ctx, c) => showTaskSheet(ctx, c),
+    'задача': showTaskSheet,
     'подход': (ctx, c) => showLogSetDialog(ctx, c, muscleId: 'chest'),
-    'новая цель': (ctx, c) => showNewGoalDialog(ctx, c),
+    'новая цель': showNewGoalDialog,
     'правка цели': (ctx, c) => showEditGoalDialog(ctx, c, c.goals.first),
     'план ресурсов цели': (ctx, c) => showGoalPlanDialog(ctx, c, c.goals.first),
     'чекпоинт': (ctx, c) => showAddCheckpointDialog(ctx, c, c.goals.first),
     'закрытие цели': (ctx, c) => showCloseGoalDialog(ctx, c, c.goals.first),
     'удаление цели': (ctx, c) => confirmRemoveGoal(ctx, c, c.goals.first),
     'правка операции': (ctx, c) => showTransactionDialog(ctx, c, existing: c.transactions.last),
-    'операция': (ctx, c) => showTransactionDialog(ctx, c),
-    'лимиты': (ctx, c) => showBudgetDialog(ctx, c),
-    'регулярный платёж': (ctx, c) => showRecurringDialog(ctx, c),
-    'регулярные платежи': (ctx, c) => showRecurringSheet(ctx, c),
+    'операция': showTransactionDialog,
+    'лимиты': showBudgetDialog,
+    'регулярный платёж': showRecurringDialog,
+    'регулярные платежи': showRecurringSheet,
   };
 
   for (final e in dialogs.entries) {
@@ -258,7 +258,7 @@ void _suite(double scale, {String language = 'ru'}) {
   testWidgets('граф: панель выбранного узла', (tester) async {
     final h = tester.ensureSemantics();
     final c = await boot(tester);
-    tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute(builder: (_) => GraphScreen(controller: c)));
+    tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => GraphScreen(controller: c)));
     await tester.pumpAndSettle();
     tester.semantics.tap(find.semantics.byLabel(RegExp('^${RegExp.escape(c.graphNodes.first.label)}\\. ')));
     await tester.pumpAndSettle();
@@ -270,7 +270,7 @@ void _suite(double scale, {String language = 'ru'}) {
 
   testWidgets('меню задачи и подтверждение', (tester) async {
     final c = await boot(tester);
-    tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute(builder: (_) => TasksScreen(controller: c)));
+    tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => TasksScreen(controller: c)));
     await tester.pumpAndSettle();
     final menu = find.byKey(ValueKey('task_menu_${c.tasks.first.id}'));
     // строку — к верху экрана: внизу её закрывает кнопка «+»

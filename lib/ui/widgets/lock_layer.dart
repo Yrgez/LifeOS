@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
@@ -53,7 +55,7 @@ class _LockScreenState extends State<LockScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.lock.unlock();
+      if (mounted) unawaited(widget.lock.unlock());
     });
   }
 

@@ -26,7 +26,7 @@ void main() {
       final back = GlobalGoal.tryFromJson(jsonDecode(jsonEncode(g.toJson())) as Map<String, dynamic>)!;
       expect(back.plan!.minutes, 6000);
       expect(back.plan!.money, 50000);
-      expect(GlobalGoal.tryFromJson({...g.toJson(), 'plan': {}})!.plan, isNull);
+      expect(GlobalGoal.tryFromJson({...g.toJson(), 'plan': <String, Object?>{}})!.plan, isNull);
       expect(GlobalGoal.tryFromJson({...g.toJson(), 'plan': {'min': -5}}), isNull);
       expect(GlobalGoal.tryFromJson({...g.toJson(), 'plan': {'rub': 1.5}}), isNull);
       expect(GlobalGoal.tryFromJson({...g.toJson(), 'plan': 'много'}), isNull);
@@ -38,7 +38,7 @@ void main() {
     test('строгий импорт отвергает копию с битым планом', () {
       final j = AppData.blank(now: now).toJson()
         ..['goals'] = [
-          {'id': 'g', 'title': 't', 'checkpoints': [], 'plan': {'min': 0}},
+          {'id': 'g', 'title': 't', 'checkpoints': <Object?>[], 'plan': {'min': 0}},
         ];
       expect(() => AppData.fromJson(j, strict: true), throwsFormatException);
     });

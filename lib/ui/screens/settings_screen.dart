@@ -573,7 +573,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _section(tr.backupCaps, _backupTiles(security.backup)),
         _section(tr.dataCaps, [
           _tile(Icons.file_download_outlined, tr.importBankStatement, tr.importBankStatementHint,
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatementImportScreen(controller: c)))),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StatementImportScreen(controller: c)))),
           _tile(Icons.upload_file, tr.copyToClipboard, tr.copyToClipboardHint, onTap: () => exportBackup(context, c, cipher: security.backupCipher)),
           _tile(Icons.download, tr.copyFromClipboard, tr.copyFromClipboardHint, onTap: () => importBackupDialog(context, c, cipher: security.backupCipher)),
           _tile(Icons.auto_awesome, tr.loadSampleData, tr.loadSampleDataHint, onTap: _loadDemo),

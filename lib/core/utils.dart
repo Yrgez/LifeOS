@@ -112,3 +112,24 @@ String fmtTime(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.t
 
 /// Ограничение целого числа без неоднозначной типизации `num.clamp`.
 int clampI(int v, int lo, int hi) => v < lo ? lo : (v > hi ? hi : v);
+
+/// Вставка в отсортированный список после всех равных: O(log n) сравнений вместо сортировки всего журнала.
+void insertSorted<T>(List<T> list, T x, int Function(T a, T b) compare) {
+  var lo = 0, hi = list.length;
+  while (lo < hi) {
+    final mid = (lo + hi) >> 1;
+    if (compare(list[mid], x) <= 0) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  list.insert(lo, x);
+}
+
+/// Полный порядок записей журнала: время до миллисекунды (как хранится в базе: ORDER BY ts, id), затем id.
+/// Так порядок в памяти совпадает с порядком после перезапуска, даже у записей с одинаковым временем.
+int compareTimeThenId(DateTime a, String aId, DateTime b, String bId) {
+  final c = a.millisecondsSinceEpoch.compareTo(b.millisecondsSinceEpoch);
+  return c != 0 ? c : aId.compareTo(bId);
+}

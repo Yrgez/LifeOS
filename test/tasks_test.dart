@@ -31,7 +31,7 @@ void main() {
       final j = t.toJson();
       expect(LifeTask.tryFromJson({...j, 'log': [(j['log'] as List).last]}), isNull); // нет постановки
       expect(LifeTask.tryFromJson({...j, 'log': (j['log'] as List).reversed.toList()}), isNull); // не по времени
-      expect(LifeTask.tryFromJson({...j, 'dims': []}), isNull);
+      expect(LifeTask.tryFromJson({...j, 'dims': <Object?>[]}), isNull);
       expect(LifeTask.tryFromJson({...j, 'log': [{'t': 1, 's': 'created', 'd': '2026-02-30'}]}), isNull);
     });
   });

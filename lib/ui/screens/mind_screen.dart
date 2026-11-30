@@ -49,7 +49,7 @@ class _MindScreenState extends State<MindScreen> {
   }
 
   void _openMilestones() =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventsScreen(controller: c, kind: LifeEventKind.milestone)));
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EventsScreen(controller: c, kind: LifeEventKind.milestone)));
 
   Future<void> _addNewGoalDialog() => showNewGoalDialog(context, c);
 
@@ -70,12 +70,12 @@ class _MindScreenState extends State<MindScreen> {
               if (c.isShown(Sections.graph))
                 OutlinedButton.icon(
                   key: const ValueKey('open_graph'),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GraphScreen(controller: c))),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => GraphScreen(controller: c))),
                   icon: const Icon(Icons.hub_outlined, size: 18),
                   label: Text(tr.secGraph),
                 ),
               OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProcessesScreen(controller: c))),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProcessesScreen(controller: c))),
                 icon: const Icon(Icons.autorenew, size: 18),
                 label: Text(tr.processes),
               ),
@@ -87,7 +87,7 @@ class _MindScreenState extends State<MindScreen> {
               width: double.infinity,
               child: OutlinedButton.icon(
                 key: const ValueKey('open_experiments'),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ExperimentsScreen(controller: c))),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ExperimentsScreen(controller: c))),
                 icon: const Icon(Icons.science_outlined, size: 18),
                 label: Text(tr.secExperiments),
               ),

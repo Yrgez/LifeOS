@@ -41,7 +41,7 @@ class HubScreen extends StatelessWidget {
 
   AppController get c => controller;
 
-  void _push(BuildContext context, Widget screen) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+  void _push(BuildContext context, Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 
   Future<void> _quickEvent(BuildContext context) async {
     if (c.eventsFull) {

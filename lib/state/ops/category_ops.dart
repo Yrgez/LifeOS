@@ -21,8 +21,7 @@ extension CategoryOps on AppController {
     if (_d.categories.length >= maxCategories) return _rejectNull('addCategory', '_d.categories.length >= maxCategories');
     final taken = allFinCategories.any((c) => c.isIncome == isIncome && c.name.toLowerCase() == n.toLowerCase());
     if (taken) return _rejectNull('addCategory', 'taken');
-    final now = _clock();
-    final c = CustomCategory(id: '${CustomCategory.idPrefix}${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}', name: n, isIncome: isIncome, icon: icon);
+    final c = CustomCategory(id: _newId(CustomCategory.idPrefix), name: n, isIncome: isIncome, icon: icon);
     _commit(() => _d.categories.add(c));
     return c.id;
   }
@@ -34,7 +33,7 @@ extension CategoryOps on AppController {
     if (c == null) return _reject('updateCategory', 'c == null');
     if (n.isEmpty) return _reject('updateCategory', 'n.isEmpty');
     if (n.length > CustomCategory.maxName) return _reject('updateCategory', 'n.length > CustomCategory.maxName');
-    if ((icon != null && !customCategoryIcons.containsKey(icon))) return _reject('updateCategory', '(icon != null && !customCategoryIcons.containsKey(icon))');
+    if (icon != null && !customCategoryIcons.containsKey(icon)) return _reject('updateCategory', 'icon != null && !customCategoryIcons.containsKey(icon)');
     final taken = allFinCategories.any((x) => x.id != id && x.isIncome == c.isIncome && x.name.toLowerCase() == n.toLowerCase());
     if (taken) return _reject('updateCategory', 'taken');
     _commit(() {
@@ -60,7 +59,7 @@ extension CategoryOps on AppController {
     if (p.length > ImportRule.maxPattern) return _rejectNull('addImportRule', 'p.length > ImportRule.maxPattern');
     final now = _clock();
     final existing = _d.importRules.indexWhere((r) => r.pattern.toLowerCase() == p.toLowerCase() && finCategory(r.categoryId)?.isIncome == finCategory(categoryId)!.isIncome);
-    final rule = ImportRule(id: 'rule_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}', pattern: p, categoryId: categoryId, createdAt: now);
+    final rule = ImportRule(id: _newId('rule_'), pattern: p, categoryId: categoryId, createdAt: now);
     if (existing < 0 && _d.importRules.length >= maxRules) return _rejectNull('addImportRule', 'existing < 0 && _d.importRules.length >= maxRules');
     _commit(() {
       if (existing >= 0) {

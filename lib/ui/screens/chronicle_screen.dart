@@ -58,7 +58,7 @@ class _ChronicleScreenState extends State<ChronicleScreen> {
                   key: const ValueKey('chronicle_search'),
                   tooltip: tr.search,
                   icon: const Icon(Icons.search),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SearchScreen(controller: c))),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SearchScreen(controller: c))),
                 ),
               ],
             ),
@@ -130,7 +130,7 @@ class _MonthSection {
     final hasTarget = e.kind == ChronicleKind.process && controller.processById(e.refId ?? '') != null;
     return InkWell(
       onTap: hasTarget
-          ? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventsScreen(controller: controller, processId: e.refId)))
+          ? () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EventsScreen(controller: controller, processId: e.refId)))
           : null,
       child: _Line(
         icon: icon,

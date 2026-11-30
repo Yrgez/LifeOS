@@ -16,7 +16,7 @@ extension FinanceOps on AppController {
     if (n.length > Account.maxName) return _rejectNull('addAccount', 'n.length > Account.maxName');
     if (when.isAfter(now.add(const Duration(minutes: 5)))) return _rejectNull('addAccount', 'when.isAfter(now.add(const Duration(minutes: 5)))');
     if (_d.accounts.length >= 200) return _rejectNull('addAccount', '_d.accounts.length >= 200');
-    final a = Account(id: 'acc_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}', name: n, history: [BalanceSnapshot(when, balance)]);
+    final a = Account(id: _newId('acc_'), name: n, history: [BalanceSnapshot(when, balance)]);
     _commit(() => _d.accounts.add(a));
     return a.id;
   }
@@ -115,7 +115,7 @@ extension FinanceOps on AppController {
     if (amount <= 0) return _reject('addTransaction', 'amount <= 0');
     if (transactionsFull) return _reject('addTransaction', 'transactionsFull');
     final tx = MoneyTx(
-      id: 'tx_${_clock().microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
+      id: _newId('tx_'),
       at: at ?? _clock(),
       isIncome: cat.isIncome,
       amount: amount,
@@ -192,8 +192,8 @@ extension FinanceOps on AppController {
     _commit(() {
       if (old.affectsNetWorth) _d.netWorth -= old.signed;
       if (updated.affectsNetWorth) _d.netWorth += updated.signed;
-      _d.transactions[i] = updated;
-      _sortTransactions();
+      _d.transactions.removeAt(i);
+      insertSorted(_d.transactions, updated, compareTxs); // дата могла измениться
       _pending.upsertTx(updated);
     });
     final ref = EventRef(EventRef.transaction, id);
@@ -272,13 +272,13 @@ extension FinanceOps on AppController {
     if (p.fresh.length > transactionCapacityLeft) return _rejectNull('importStatement', 'p.fresh.length > transactionCapacityLeft');
     if (_d.imports.length >= 5000) return _rejectNull('importStatement', '_d.imports.length >= 5000');
     final now = _clock();
-    final id = 'imp_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}';
+    final id = _newId('imp_');
     _commit(() {
       for (var k = 0; k < p.fresh.length; k++) {
         final r = p.fresh[k];
         _insertTx(
           MoneyTx(
-            id: 'tx_${now.microsecondsSinceEpoch}_${k}_${_random.nextInt(1 << 20)}',
+            id: _newId('tx_'),
             at: r.at,
             isIncome: r.signed > 0,
             amount: r.signed.abs(),
@@ -364,7 +364,7 @@ extension FinanceOps on AppController {
     if (dayOfMonth > 31) return _reject('addRecurring', 'dayOfMonth > 31');
     _commit(() {
       _d.recurring.add(RecurringTx(
-        id: 'rec_${_clock().microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
+        id: _newId('rec_'),
         categoryId: categoryId,
         amount: amount,
         dayOfMonth: dayOfMonth,
@@ -465,11 +465,14 @@ extension FinanceOps on AppController {
   /// Вызывающий заранее проверяет [transactionsFull]: сверх предела запись не делается.
   void _insertTx(MoneyTx tx, {required bool applyNetWorth, bool sort = true}) {
     assert(!transactionsFull, 'transaction log is full');
-    _d.transactions.add(tx);
-    if (sort) _sortTransactions();
+    if (sort) {
+      insertSorted(_d.transactions, tx, compareTxs);
+    } else {
+      _d.transactions.add(tx); // пакет (импорт выписки): сортировка один раз в конце
+    }
     _pending.upsertTx(tx);
     if (applyNetWorth && tx.affectsNetWorth) _d.netWorth += tx.signed;
   }
 
-  void _sortTransactions() => _d.transactions.sort((a, b) => a.at.compareTo(b.at));
+  void _sortTransactions() => _d.transactions.sort(compareTxs);
 }

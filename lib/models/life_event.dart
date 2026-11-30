@@ -278,9 +278,9 @@ class LifeEvent {
     final title = j['title'];
     final note = j['note'] ?? '';
     final cost = ResourceCost.tryFromJson(j['cost']);
-    final goals = j['goals'] ?? const [];
-    final procs = j['procs'] ?? const [];
-    final refsRaw = j['refs'] ?? const [];
+    final goals = j['goals'] ?? const <Object?>[];
+    final procs = j['procs'] ?? const <Object?>[];
+    final refsRaw = j['refs'] ?? const <Object?>[];
     final src = j['src'] ?? EventSource.manual;
     final sup = j['sup'];
     final voidRaw = j['void'];

@@ -117,7 +117,7 @@ class SecurityService extends ChangeNotifier {
     notifyListeners();
     try {
       AppLog.w('storage', 'storage reset requested by the user: deleting the database and the key');
-      await run<void>(() => enc.destroy());
+      await run<void>(enc.destroy);
       _encrypted = false;
       await onStorageReset?.call();
       return const EncryptionResult.success();

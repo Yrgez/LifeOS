@@ -29,7 +29,7 @@ class _WealthScreenState extends State<WealthScreen> {
   AppController get c => widget.controller;
 
   void _openFinance() {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => FinanceScreen(controller: c)));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FinanceScreen(controller: c)));
   }
 
   /// Карточка-вход в учёт финансов: факт за текущий месяц.
@@ -319,7 +319,7 @@ class _WealthScreenState extends State<WealthScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.tile), side: const BorderSide(color: AppColors.border)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BillsScreen(controller: c))),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BillsScreen(controller: c))),
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Column(

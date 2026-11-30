@@ -65,7 +65,7 @@ extension CheckInOps on AppController {
     }
     final prev = checkInFor(d);
     final c = DayCheckIn(
-      id: 'chk_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
+      id: _newId('chk_'),
       day: dayKey(d),
       rating: rating,
       tags: clean,

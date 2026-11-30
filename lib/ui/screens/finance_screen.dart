@@ -208,13 +208,13 @@ class _FinanceScreenState extends State<FinanceScreen> {
             key: const ValueKey('open_categories'),
             icon: const Icon(Icons.category_outlined),
             tooltip: tr.categoriesAndRules,
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CategoriesScreen(controller: c))),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CategoriesScreen(controller: c))),
           ),
           IconButton(
             key: const ValueKey('open_import'),
             icon: const Icon(Icons.file_download_outlined),
             tooltip: tr.statementImportCsv,
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatementImportScreen(controller: c))),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StatementImportScreen(controller: c))),
           ),
           IconButton(
             icon: const Icon(Icons.autorenew),

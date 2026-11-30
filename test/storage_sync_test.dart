@@ -287,4 +287,23 @@ void main() {
       expect(await reloaded(), c.exportBackup(), reason: 'раунд $round');
     }
   });
+
+  test('записи с одинаковым временем: порядок создания — и в памяти, и после перезапуска', () async {
+    final c = make(sqlite()); // часы стоят: у всех записей одно время
+    await c.load();
+    for (var i = 0; i < 30; i++) {
+      c.addTransaction(categoryId: 'food', amount: 100 + i, note: 'n$i');
+      c.logWorkout('chest', 40.0 + i, 5);
+      c.addEvent(title: 'e$i', dimensions: ['mind']);
+    }
+    final order = [for (var i = 0; i < 30; i++) 'n$i'];
+    expect([for (final t in c.transactions) t.note], order);
+    expect([for (final s in c.sets) s.weight], [for (var i = 0; i < 30; i++) 40.0 + i]);
+    expect([for (final e in c.events) e.title], [for (var i = 0; i < 30; i++) 'e$i']);
+    await c.flush();
+    final again = make(sqlite());
+    await again.load();
+    expect([for (final t in again.transactions) t.note], order);
+    expect(again.exportBackup(), c.exportBackup());
+  });
 }

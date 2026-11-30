@@ -23,16 +23,19 @@ lib/
     default_data.dart          стартовые данные
   security/                    блокировка (AppLock), биометрия, шифрование базы (DbEncryptionManager), шифрование копий,
                                хранилище ключей, SecurityService; плагины — только в *_authenticator / secure_key_store / screen_security
-  state/app_controller.dart    AppController (ChangeNotifier): состояние, жизненный цикл, сохранение, граф, Health Connect
-  state/ops/                   доменные операции контроллера (part-файлы): тело, цели, события, процессы и эксперименты, деньги
+  state/app_controller.dart    AppController (ChangeNotifier): состояние, жизненный цикл, сохранение, смена дня, снимки, отказы
+  state/ops/                   доменные операции контроллера (part-файлы): тело, цели, события, процессы и эксперименты, деньги,
+                               счета, категории, задачи, отметки дня, граф, Health Connect, настройки и знакомство, копия
   ui/
     app_shell.dart             оболочка: навигация, баннер хранилища, жизненный цикл
     screens/                   hub (Сегодня), gym (Тело), mind (Разум), wealth (Материальное), chronicle (Хроника); graph, journal, finance,
     events, processes, resources, settings, onboarding — открываются из вкладок
-    widgets/                   body_map_card, health_card, comparison_card, goals_ui, form_dialog,
+    widgets/                   body_map_card, health_card, comparison_card, goals_ui, graph_panels, form_dialog,
                                log_set_dialog, event_dialog, process_ui, backup_actions, health_actions, confirm_dialog, toast
     painters/                  chart_painters, body_painter, graph_painter, anatomy_geometry
-test/                          юнит-тесты логики и хранилищ + ui_smoke_test (виджеты, знакомство, настройки)
+test/                          юнит-тесты логики и хранилищ; ui_flows_test — сценарии экранов (нажатие → диалог → данные);
+                               platform_adapters_test — адаптеры плагинов (каналы сверяются с Java); scale_test — журналы на пределе
+integration_test/              на настоящем Android (эмулятор в CI): SQLCipher, Keystore, нативные каналы, запуск main()
 android/                       Android-проект (io.github.yrgez.catenna): разрешения, подпись, правила R8 — в репозитории
 docs/RELEASE.md                ключ подписи, версия, выпуск, установка и обновление, переход со старого идентификатора
 docs/HEALTH_SETUP.md           настройка Health Connect на Android

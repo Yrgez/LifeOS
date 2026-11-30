@@ -165,7 +165,7 @@ class AppLog {
       null => 'null',
       Duration d => '${d.inMilliseconds}ms',
       DateTime t => _timestamp(t),
-      Iterable it => '[${it.join(',')}]',
+      Iterable<Object?> it => '[${it.join(',')}]',
       _ => v.toString(),
     };
     return s.contains(' ') ? '"$s"' : s;

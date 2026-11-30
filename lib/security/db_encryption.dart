@@ -174,6 +174,7 @@ class DbEncryptionManager {
         await keys.delete(keyName);
       }
       await debugHook?.call(MigrationStep.afterKeyCommitted);
+    // ignore: avoid_catching_errors — имитация обрыва нарочно Error: обычный код его не ловит, здесь — только пропускает дальше
     } on MigrationInterrupted {
       rethrow; // обрыв: откатывать нечем и некому — разберётся recover() при следующем запуске
     } catch (e, st) {

@@ -99,7 +99,7 @@ class Bill {
   static Bill? tryFromJson(Map<String, dynamic> j) {
     DateTime? t(Object? v) => v is num && v.isFinite && v == v.roundToDouble() ? DateTime.fromMillisecondsSinceEpoch(v.toInt()) : null;
     final id = j['id'], title = j['title'], a = j['a'], c = j['c'], first = j['first'], rep = j['rep'], ct = t(j['ct']);
-    final paidRaw = j['paid'] ?? const [];
+    final paidRaw = j['paid'] ?? const <Object?>[];
     if (id is! String || title is! String || c is! String || first is! String || rep is! String || ct == null || paidRaw is! List) return null;
     if (a != null && (a is! num || a != a.roundToDouble())) return null;
     if (j['arch'] != null && t(j['arch']) == null) return null;

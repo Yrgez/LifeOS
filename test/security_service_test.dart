@@ -24,7 +24,7 @@ class _FakeManager extends DbEncryptionManager {
   Future<void> setEncrypted(bool enable) async {
     log.add('set:$enable');
     await gate?.future;
-    if (setError != null) throw setError!;
+    if (setError != null) Error.throwWithStackTrace(setError!, StackTrace.current);
     encrypted = enable;
   }
 

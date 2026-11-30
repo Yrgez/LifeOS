@@ -37,7 +37,7 @@ void main() {
     expect(LifeProcess.tryFromJson({...j, 'rh': [{'t': 1, 'n': 8, 'p': 'week'}]}), isNull);
     expect(LifeProcess.tryFromJson({...j, 'rh': [{'t': 1, 'n': 2, 'p': 'day'}]}), isNull);
     expect(LifeProcess.tryFromJson({...j, 'rh': [{'t': 5, 'n': 2, 'p': 'week'}, {'t': 1, 'n': 3, 'p': 'week'}]}), isNull);
-    expect(jsonDecode(c.exportBackup())['schemaVersion'], greaterThanOrEqualTo(17));
+    expect((jsonDecode(c.exportBackup()) as Map<String, dynamic>)['schemaVersion'], greaterThanOrEqualTo(17));
   });
 
   test('по неделям: раз — день с событием, пауза не считается провалом, смена ритма не переписывает прошлое', () {

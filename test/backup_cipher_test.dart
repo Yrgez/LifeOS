@@ -7,9 +7,15 @@ import 'package:catenna/security/backup_cipher.dart';
 import 'package:catenna/state/app_controller.dart';
 
 void main() {
-  // небольшое число итераций — тесты быстрые; в приложении по умолчанию 150 000
+  // небольшое число итераций — тесты быстрые; в приложении по умолчанию 600 000
   const cipher = BackupCipher(iterations: 1000);
   const pass = 'правильный пароль 123';
+
+  test('по умолчанию — не меньше рекомендации OWASP 2023; копии с прежними 150 000 итерациями читаются', () async {
+    expect(BackupCipher.defaultIterations, greaterThanOrEqualTo(600000));
+    final old = await const BackupCipher(iterations: 150000).encrypt('старая копия', pass);
+    expect(await const BackupCipher().decrypt(old, pass), 'старая копия');
+  });
 
   group('шифрование и расшифровка', () {
     test('круг: расшифровка возвращает исходный текст', () async {

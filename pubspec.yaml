@@ -30,6 +30,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  integration_test: # проверка на настоящем Android (integration_test/, эмулятор в CI)
+    sdk: flutter
   flutter_lints: ^4.0.0
   sqflite_common_ffi: ^2.3.0 # SQLite на ПК для тестов (нужна системная библиотека sqlite3)
 

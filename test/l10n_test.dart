@@ -172,7 +172,7 @@ void main() {
     for (final e in screens.entries) {
       testWidgets('экран «${e.key}»', (tester) async {
         final c = await boot(tester);
-        tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute(builder: (_) => e.value(c)));
+        tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => e.value(c)));
         await tester.pumpAndSettle();
         expect(await russianTexts(tester), isEmpty, reason: e.key);
         await tester.pumpWidget(const SizedBox());

@@ -11,7 +11,10 @@ import 'health_source.dart';
 /// (Samsung Health, Google Fit, часы и другие приложения пишут туда же).
 /// Если API плагина изменится в новой мажорной версии — правится только этот файл.
 class HealthConnectSource implements HealthDataSource {
-  final Health _health = Health();
+  /// [health] — для тестов (подделка плагина); в приложении — настоящий.
+  HealthConnectSource({Health? health}) : _health = health ?? Health();
+
+  final Health _health;
   bool _configured = false;
 
   static const _types = [HealthDataType.STEPS, HealthDataType.ACTIVE_ENERGY_BURNED];

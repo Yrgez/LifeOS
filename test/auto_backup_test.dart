@@ -272,7 +272,7 @@ void main() {
       final security = SecurityService(lock: lock, backupCipher: fastCipher, backup: backup);
       await tester.pumpWidget(CatennaApp(controller: c, security: security));
       await tester.pumpAndSettle();
-      tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute(builder: (_) => SettingsScreen(controller: c, security: security)));
+      tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(controller: c, security: security)));
       await tester.pumpAndSettle();
       final tile = find.text('События (CSV)');
       await tester.scrollUntilVisible(tile, 300, scrollable: find.byType(Scrollable).first);

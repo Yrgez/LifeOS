@@ -29,7 +29,7 @@ class FakeFileSource implements FileSource {
   @override
   Future<PickedFile?> pickFile() async {
     calls++;
-    if (error != null) throw error!;
+    if (error != null) Error.throwWithStackTrace(error!, StackTrace.current);
     return next;
   }
 }

@@ -79,7 +79,7 @@ class MemoryBackupStorage implements BackupStorage {
 
   @override
   Future<void> write(String folder, String name, Uint8List bytes) async {
-    if (writeError != null) throw writeError!;
+    if (writeError != null) Error.throwWithStackTrace(writeError!, StackTrace.current);
     (folders[folder] ??= {})[name] = bytes;
   }
 

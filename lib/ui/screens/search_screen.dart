@@ -34,7 +34,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _open(SearchHit h) async {
-    void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+    void push(Widget w) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => w));
     switch (h.kind) {
       case SearchKind.event:
         final e = c.allEvents.where((x) => x.id == h.refId).firstOrNull;
