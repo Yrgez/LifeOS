@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/chart_text.dart';
 import '../../core/recovery_stats.dart';
@@ -13,6 +13,7 @@ import 'adaptive_pair.dart';
 import 'chart_semantics.dart';
 import 'log_set_dialog.dart';
 import 'segment_pill.dart';
+import '../../l10n/l10n.dart';
 
 /// Выбор на карте тела: ракурс и выбранная мышца. Хранится в оболочке и переживает переключение вкладок.
 class BodyMapSelection extends ChangeNotifier {
@@ -63,7 +64,7 @@ class BodyMapCard extends StatelessWidget {
       style: ElevatedButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
       onPressed: activeMuscle == null ? null : () => showLogSetDialog(context, c, muscleId: activeMuscle.id),
       icon: const Icon(Icons.add, size: 18),
-      label: const Text('Подход'),
+      label: Text(tr.setWord),
     );
 
     return Container(
@@ -78,10 +79,10 @@ class BodyMapCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             runSpacing: 4,
             children: [
-              const Text('Мышцы', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+              Text(tr.muscles, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
               // переключатель ракурса — «таблетка» из двух сегментов
               SegmentPill<bool>(
-                options: const {true: 'Спереди', false: 'Сзади'},
+                options: {true: tr.front, false: tr.back2},
                 value: selection.showFront,
                 onChanged: selection.setFront,
                 keyPrefix: 'body_front_',
@@ -97,7 +98,7 @@ class BodyMapCard extends StatelessWidget {
                 final size = Size(constraints.maxWidth, 380);
                 return Semantics(
                   container: true,
-                  label: 'Фигура, ${selection.showFront ? 'спереди' : 'сзади'}: выберите мышцу',
+                  label: tr.figureChooseMuscle(selection.showFront ? tr.frontLower : tr.backLower),
                   child: GestureDetector(
                     // для программы чтения экрана нажатие — по мышцам из semanticsBuilder, а не по фигуре целиком
                     excludeFromSemantics: true,
@@ -139,14 +140,14 @@ class BodyMapCard extends StatelessWidget {
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      const Expanded(child: Text('Расчётный 1RM', style: TextStyle(color: AppColors.muted, fontSize: 13))),
+                      Expanded(child: Text(tr.est1rm, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
                       // настоящий максимум, а не последний подход
-                      Text('${activeMuscle.maxWeight.toInt()} кг', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      Text(tr.kgValue(activeMuscle.maxWeight.toInt()), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                     ],
                   ),
                   const SizedBox(height: 8),
                   ChartSemantics(
-                    label: 'Расчётный 1RM, кг: ${describeSeries(c.progression(activeMuscle.id))}',
+                    label: tr.est1rmChart(describeSeries(c.progression(activeMuscle.id))),
                     child: SizedBox(
                       height: 42,
                       width: double.infinity,
@@ -179,5 +180,5 @@ class BodyMapCard extends StatelessWidget {
 /// «Тренировка 2 дн. назад · ещё ≈ 20 ч (оценка)» — без процента «готовности».
 String _recoveryText(MuscleRecovery r, String lastTrained) {
   if (r.lastTrainedAt == null) return lastTrained;
-  return 'Тренировка ${lastTrained.toLowerCase()} · ${r.recovered ? 'восстановлена' : 'ещё ${fmtHoursLeft(r.hoursLeft)}'} (оценка)';
+  return tr.workoutRecovery(lastTrained.toLowerCase(), r.recovered ? tr.recoveredLower : tr.leftValue(fmtHoursLeft(r.hoursLeft)));
 }

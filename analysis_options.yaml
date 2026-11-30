@@ -8,6 +8,7 @@ analyzer:
   exclude:
     - build/**
     - android/**
+    - lib/l10n/app_localizations*.dart # создаётся gen-l10n из ARB
 
 linter:
   rules:

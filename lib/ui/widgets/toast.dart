@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Короткое сообщение внизу экрана. Новое сообщение сразу заменяет предыдущее, а не ждёт в очереди.
 void showToast(BuildContext context, String text) {

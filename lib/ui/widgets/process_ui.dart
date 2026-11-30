@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/life_events.dart';
 import '../../core/currency.dart';
@@ -12,22 +12,22 @@ import '../../state/app_controller.dart';
 import 'adaptive_pair.dart';
 import 'confirm_dialog.dart';
 import 'event_dialog.dart';
+import '../../l10n/l10n.dart';
 
 // ---------------- общий текст ресурсов ----------------
 
-String fmtMinutes(int m) => m < 60 ? '$m мин' : '${m ~/ 60} ч${m % 60 == 0 ? '' : ' ${m % 60} мин'}';
+String fmtMinutes(int m) => m < 60 ? tr.minutesValue(m) : tr.hoursMinutes(m ~/ 60, m % 60 == 0 ? '' : tr.minutesSuffix(m % 60));
 
 /// Строки сводки ресурсов: честно показывает, где значения не указаны.
 List<String> resourceLines(ResourceSummary s) {
-  String part(int known, String value) => known == 0 ? 'не указано' : known == s.events ? value : '$value (указано в $known из ${s.events})';
+  String part(int known, String value) => known == 0 ? tr.notSpecified : known == s.events ? value : tr.specifiedInParen(value, known, s.events);
   return [
-    'Время: ${part(s.minutesKnown, fmtMinutes(s.minutes))}',
-    'Деньги: ${part(s.moneyKnown, fmtCur(s.money))}',
-    'Энергия: ${s.energyKnown == 0 ? 'не указано' : [for (var i = 1; i <= 5; i++) if (s.energy[i] != null) '$i×${s.energy[i]}'].join(', ')}',
+    tr.timeLine(part(s.minutesKnown, fmtMinutes(s.minutes))),
+    tr.moneyLine(part(s.moneyKnown, fmtCur(s.money))),
+    tr.energyLine(s.energyKnown == 0 ? tr.notSpecified : [for (var i = 1; i <= 5; i++) if (s.energy[i] != null) '$i×${s.energy[i]}'].join(', ')),
     // внимание показываем, только если его отмечали: пустая строка «не указано» здесь — шум
     if (s.attentionKnown > 0)
-      'Внимание: в фокусе ${fmtMinutes(s.focusedMinutes)} · урывками ${fmtMinutes(s.scatteredMinutes)}'
-          '${s.attentionKnown == s.minutesKnown ? '' : ' (отмечено в ${s.attentionKnown} из ${s.minutesKnown} со временем)'}',
+      tr.attentionLine(fmtMinutes(s.focusedMinutes), fmtMinutes(s.scatteredMinutes), s.attentionKnown == s.minutesKnown ? '' : tr.attentionMarked(s.attentionKnown, s.minutesKnown)),
   ];
 }
 
@@ -109,7 +109,7 @@ class _ProcessDialogState extends State<_ProcessDialog> {
     final valid = _title.text.trim().isNotEmpty && _dims.isNotEmpty && minutesOk;
     return AlertDialog(
       backgroundColor: AppColors.card,
-      title: Text(editing ? 'Процесс' : 'Новый процесс', style: const TextStyle(fontSize: 16)),
+      title: Text(editing ? tr.process : tr.processNew, style: const TextStyle(fontSize: 16)),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -118,19 +118,18 @@ class _ProcessDialogState extends State<_ProcessDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!editing)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 10),
-                  child: Text('Длительное направление усилий: «Изучение Java», «Набор массы», «Ремонт». '
-                      'Что в него вложено, считается по событиям.', style: TextStyle(color: AppColors.muted, fontSize: 11)),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(tr.processIntro, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
                 ),
               TextField(
                 key: const ValueKey('process_title'),
                 controller: _title,
                 maxLength: LifeProcess.maxTitle,
-                decoration: _dec('Название'),
+                decoration: _dec(tr.name),
                 onChanged: (_) => setState(() {}),
               ),
-              fieldLabel('ИЗМЕРЕНИЯ'),
+              fieldLabel(tr.dimensionsCaps),
               Wrap(
                 spacing: 8,
                 children: [
@@ -145,7 +144,7 @@ class _ProcessDialogState extends State<_ProcessDialog> {
                 ],
               ),
               if (!editing) ...[
-                fieldLabel('НАЧАЛО'),
+                fieldLabel(tr.startCaps),
                 OutlinedButton.icon(
                   onPressed: () async {
                     final d = await showDatePicker(context: context, initialDate: _start, firstDate: DateTime(1900), lastDate: widget.now);
@@ -156,7 +155,7 @@ class _ProcessDialogState extends State<_ProcessDialog> {
                 ),
               ],
               if (widget.goals.isNotEmpty) ...[
-                fieldLabel('СЛУЖИТ ЦЕЛЯМ'),
+                fieldLabel(tr.servesGoalsCaps),
                 Wrap(
                   spacing: 6,
                   runSpacing: 4,
@@ -170,22 +169,21 @@ class _ProcessDialogState extends State<_ProcessDialog> {
                   ],
                 ),
               ],
-              fieldLabel('ОПИСАНИЕ'),
-              TextField(controller: _desc, maxLines: 3, maxLength: LifeProcess.maxDescription, decoration: _dec('Описание').copyWith(helperText: 'Зачем этот процесс и что считается результатом', helperMaxLines: 3)),
+              fieldLabel(tr.descriptionCaps),
+              TextField(controller: _desc, maxLines: 3, maxLength: LifeProcess.maxDescription, decoration: _dec(tr.description).copyWith(helperText: tr.processDescHint, helperMaxLines: 3)),
               const SizedBox(height: 4),
               TextField(
                 key: const ValueKey('process_minutes'),
                 controller: _minutes,
                 keyboardType: TextInputType.number,
                 // не цель и не план: только подсказка в форме события; время считается по записанным событиям
-                decoration: _dec('Обычно длится, мин').copyWith(
-                  helperText: 'Необязательно. Подставится в запись события — время можно изменить. '
-                      'Учитывается только то, что записано.',
+                decoration: _dec(tr.usualMinutes).copyWith(
+                  helperText: tr.usualMinutesHelp,
                   helperMaxLines: 4,
                 ),
                 onChanged: (_) => setState(() {}),
               ),
-              fieldLabel('РИТМ (НЕОБЯЗАТЕЛЬНО)'),
+              fieldLabel(tr.rhythmOptionalCaps),
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 6,
@@ -195,7 +193,7 @@ class _ProcessDialogState extends State<_ProcessDialog> {
                     isExpanded: largeText(context), // при крупном шрифте — на всю строку, иначе не помещается
                     value: _rhythmTimes.clamp(0, RhythmPeriod.maxTimes[_rhythmPeriod]!),
                     items: [
-                      const DropdownMenuItem(value: 0, child: Text('не задан')),
+                      DropdownMenuItem(value: 0, child: Text(tr.planNotSet)),
                       for (var i = 1; i <= RhythmPeriod.maxTimes[_rhythmPeriod]!; i++) DropdownMenuItem(value: i, child: Text(timesLabel(i))),
                     ],
                     onChanged: (v) => setState(() => _rhythmTimes = v ?? 0),
@@ -213,14 +211,14 @@ class _ProcessDialogState extends State<_ProcessDialog> {
                     ),
                 ],
               ),
-              const Text('Раз — день с событием процесса. Пропуск не обнуляет прошлое: каждая неделя считается сама по себе.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 11)),
+              Text(tr.rhythmHelp,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 11)),
             ],
           ),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена', style: TextStyle(color: AppColors.muted))),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel, style: const TextStyle(color: AppColors.muted))),
         ElevatedButton(
           key: const ValueKey('process_save'),
           style: ElevatedButton.styleFrom(),
@@ -239,7 +237,7 @@ class _ProcessDialogState extends State<_ProcessDialog> {
                     ),
                   )
               : null,
-          child: const Text('Сохранить', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+          child: Text(tr.save, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
         ),
       ],
     );
@@ -258,7 +256,7 @@ class ProcessCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = process;
     final a = activity;
-    final since = p.isOpen ? 'с ${fmtDate(p.startedAt)}' : '${fmtDate(p.startedAt)} — ${fmtDate(p.endedAt!)}';
+    final since = p.isOpen ? tr.sinceDate(fmtDate(p.startedAt)) : '${fmtDate(p.startedAt)} — ${fmtDate(p.endedAt!)}';
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadii.small),
@@ -279,7 +277,7 @@ class ProcessCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '$since · событий: ${a.resources.events}${a.lastAt == null ? '' : ' · последнее ${fmtDate(a.lastAt!)}'}',
+              tr.processSinceLine(since, a.resources.events, a.lastAt == null ? '' : tr.lastSuffix(fmtDate(a.lastAt!))),
               style: const TextStyle(color: AppColors.muted, fontSize: 11),
             ),
             if (a.resources.events > 0) ...[
@@ -315,15 +313,15 @@ class ProcessHeader extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.card,
-        title: Text('Статус: ${ProcessStatus.labels[status]}', style: const TextStyle(fontSize: 16)),
+        title: Text(tr.statusLine(ProcessStatus.labels[status]), style: const TextStyle(fontSize: 16)),
         content: TextField(
           controller: note,
           maxLength: ProcessStatusChange.maxNote,
-          decoration: const InputDecoration(labelText: 'Почему (необязательно)'),
+          decoration: InputDecoration(labelText: tr.whyOptional),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Сохранить')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.cancel)),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr.save)),
         ],
       ),
     );
@@ -334,10 +332,9 @@ class ProcessHeader extends StatelessWidget {
   Future<void> _remove(BuildContext context) async {
     final ok = await confirmDialog(
       context,
-      title: 'Удалить процесс навсегда?',
-      message: 'Процесс «${process.title}» и журнал его статусов будут удалены. События останутся в журнале '
-          '(с пометкой «процесс удалён»). Чтобы просто закрыть процесс, выберите статус «Завершён» или «Прекращён».',
-      confirmLabel: 'Удалить',
+      title: tr.processDeleteForeverQ,
+      message: tr.processDeleteMsg(process.title),
+      confirmLabel: tr.delete,
       danger: true,
     );
     if (ok && context.mounted) {
@@ -374,10 +371,10 @@ class ProcessHeader extends StatelessWidget {
                   _ => _status(context, v),
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'edit', child: Text('Изменить описание')),
+                  PopupMenuItem(value: 'edit', child: Text(tr.editDescription)),
                   for (final s in ProcessStatus.all)
-                    if (s != p.status) PopupMenuItem(value: s, child: Text('Статус: ${ProcessStatus.labels[s]}')),
-                  const PopupMenuItem(value: 'remove', child: Text('Удалить навсегда', style: TextStyle(color: AppColors.red))),
+                    if (s != p.status) PopupMenuItem(value: s, child: Text(tr.statusLine(ProcessStatus.labels[s]))),
+                  PopupMenuItem(value: 'remove', child: Text(tr.deleteForever, style: const TextStyle(color: AppColors.red))),
                 ],
               ),
             ],
@@ -386,19 +383,19 @@ class ProcessHeader extends StatelessWidget {
           if (p.goalIds.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('→ ${p.goalIds.map((id) => goalTitles[id] ?? 'цель удалена').join(', ')}', style: const TextStyle(color: AppColors.text, fontSize: 11)),
+              child: Text('→ ${p.goalIds.map((id) => goalTitles[id] ?? tr.goalDeleted).join(', ')}', style: const TextStyle(color: AppColors.text, fontSize: 11)),
             ),
           if (p.rhythm != null) ...[
             const SizedBox(height: 10),
             RhythmStrip(process: p, spans: controller.rhythmOf(p.id)),
           ],
           const SizedBox(height: 8),
-          Text('ВЛОЖЕНО ЗА ВСЁ ВРЕМЯ: событий ${a.resources.events}',
+          Text(tr.investedAllTime(a.resources.events),
               style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold)),
           if (a.resources.events > 0)
             for (final line in resourceLines(a.resources)) Text(line, style: const TextStyle(fontSize: 13)),
           const SizedBox(height: 8),
-          const Text('ЖУРНАЛ СТАТУСОВ', style: AppText.caption),
+          Text(tr.statusLogCaps, style: AppText.caption),
           for (final c in p.statusLog.reversed)
             Text(
               '${fmtDate(c.at)} — ${ProcessStatus.labels[c.status]}${c.note.isEmpty ? '' : ': ${c.note}'}',
@@ -420,7 +417,7 @@ class RhythmStrip extends StatelessWidget {
   const RhythmStrip({super.key, required this.process, required this.spans});
 
   static String _periodLabel(RhythmSpan s, String period) {
-    if (s.current) return period == RhythmPeriod.month ? 'этот' : 'эта';
+    if (s.current) return period == RhythmPeriod.month ? tr.thisMonthShort : tr.thisWeekShort;
     return period == RhythmPeriod.month ? monthShortName(s.from.month) : '${s.from.day.toString().padLeft(2, '0')}.${s.from.month.toString().padLeft(2, '0')}';
   }
 
@@ -433,7 +430,7 @@ class RhythmStrip extends StatelessWidget {
       key: const ValueKey('rhythm_strip'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('РИТМ: ${rhythmLabel(r).toUpperCase()}', style: AppText.caption),
+        Text(tr.rhythmCaps(rhythmLabel(r).toUpperCase()), style: AppText.caption),
         const SizedBox(height: 2),
         Text(rhythmNowLabel(r, spans.first), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
@@ -458,7 +455,7 @@ class RhythmStrip extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 3),
                             child: Text(
-                              !s.active ? 'пауза' : (s.target == null ? '${s.done}' : '${s.done}/${s.target}'),
+                              !s.active ? tr.pauseLower : (s.target == null ? '${s.done}' : '${s.done}/${s.target}'),
                               style: TextStyle(fontSize: 13, color: s.active ? AppColors.text : AppColors.muted),
                             ),
                           ),

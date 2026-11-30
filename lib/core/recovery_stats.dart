@@ -1,4 +1,5 @@
 import '../models/models.dart';
+import '../l10n/l10n.dart';
 
 /// Восстановление мышц без единого процента. Это ОЦЕНКА по типовому времени восстановления группы
 /// (`recoveryHours`) и времени последней тренировки — не измерение. Поэтому показываем то, что
@@ -41,4 +42,4 @@ RecoveryOverview recoveryOverview(Map<String, MuscleGroup> muscles, DateTime now
 }
 
 /// «≈ 20 ч» / «≈ 2 дн» — округлённо, без ложной точности до минут.
-String fmtHoursLeft(int h) => h < 24 ? '≈ $h ч' : '≈ ${(h / 24).round()} дн';
+String fmtHoursLeft(int h) => h < 24 ? tr.approxHours(h) : tr.approxDays((h / 24).round());

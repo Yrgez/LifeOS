@@ -1,6 +1,7 @@
 import '../models/life_event.dart';
 import '../models/models.dart';
 import 'life_events.dart';
+import '../l10n/l10n.dart';
 
 /// Распределение ресурсов за период: куда ушли время, деньги и энергия — по измерениям и процессам.
 /// Чистая логика без Flutter. Только суммы известных значений и счёт неуказанного: без индексов,
@@ -13,11 +14,11 @@ class ResourcePeriod {
   const ResourcePeriod(this.days, this.label);
 }
 
-const resourcePeriods = [
-  ResourcePeriod(7, '7 дней'),
-  ResourcePeriod(30, '30 дней'),
-  ResourcePeriod(90, '90 дней'),
-  ResourcePeriod(365, 'Год'),
+List<ResourcePeriod> get resourcePeriods => [
+  ResourcePeriod(7, tr.period7),
+  ResourcePeriod(30, tr.period30),
+  ResourcePeriod(90, tr.period90),
+  ResourcePeriod(365, tr.periodYear),
 ];
 
 /// Ресурсы одного процесса за период.

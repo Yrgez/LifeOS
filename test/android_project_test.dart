@@ -59,7 +59,7 @@ void main() {
   test('CI собирает закреплённой версией Flutter (переключатель Impeller в новых версиях могут убрать)', () {
     for (final p in ['.github/workflows/ci.yml', '.github/workflows/release.yml']) {
       final w = read(p);
-      expect('subosito/flutter-action'.allMatches(w).length, 'flutter-version: 3.50.0'.allMatches(w).length, reason: p);
+      expect('subosito/flutter-action'.allMatches(w).length, 'flutter-version: 3.50.1'.allMatches(w).length, reason: p);
     }
   });
 

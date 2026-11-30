@@ -1,5 +1,6 @@
 import '../models/body.dart';
 import 'utils.dart';
+import '../l10n/l10n.dart';
 
 /// Индекс массы тела = вес / рост². Грубый ориентир: не различает мышцы и жир, не учитывает возраст и пол.
 double? bmi(double? kg, int? heightCm) {
@@ -10,10 +11,10 @@ double? bmi(double? kg, int? heightCm) {
 
 /// Категории ВОЗ для взрослых.
 String bmiCategory(double v) {
-  if (v < 18.5) return 'ниже нормы';
-  if (v < 25) return 'норма';
-  if (v < 30) return 'выше нормы';
-  return 'ожирение';
+  if (v < 18.5) return tr.bmiUnder;
+  if (v < 25) return tr.bmiNormal;
+  if (v < 30) return tr.bmiOver;
+  return tr.bmiObese;
 }
 
 /// Последний замер (по времени).

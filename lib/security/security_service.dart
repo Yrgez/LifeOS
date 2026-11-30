@@ -10,6 +10,7 @@ import 'db_encryption.dart';
 import 'security_settings.dart';
 import '../state/reminders.dart';
 import 'auto_backup.dart';
+import '../l10n/l10n.dart';
 
 /// Запускает действие при закрытой базе и остановленной очереди сохранений (`SqliteAppRepository.exclusive`).
 typedef ExclusiveRunner = Future<T> Function<T>(Future<T> Function() action);
@@ -77,8 +78,8 @@ class SecurityService extends ChangeNotifier {
   /// Включает или выключает шифрование базы. Накопленные изменения сначала записываются, затем база закрывается,
   /// копируется в новую форму и открывается заново; сохранения, вызванные за это время, ждут своей очереди.
   Future<EncryptionResult> setEncryption(bool enable) async {
-    if (!encryptionSupported) return const EncryptionResult.failure('Шифрование базы недоступно на этом устройстве');
-    if (_busy) return const EncryptionResult.failure('Операция уже выполняется');
+    if (!encryptionSupported) return EncryptionResult.failure(tr.encUnavailable);
+    if (_busy) return EncryptionResult.failure(tr.operationInProgress);
     if (enable == _encrypted) return const EncryptionResult.success();
     _busy = true;
     notifyListeners();
@@ -88,10 +89,10 @@ class SecurityService extends ChangeNotifier {
       _encrypted = enable;
       return const EncryptionResult.success();
     } on EncryptionException catch (e) {
-      return EncryptionResult.failure('${e.message}\nДанные не изменены.');
+      return EncryptionResult.failure(tr.dataUnchangedSuffix(e.message));
     } catch (e, st) {
       AppLog.e('Смена шифрования завершилась ошибкой', e, st);
-      return const EncryptionResult.failure('Не удалось изменить шифрование. Данные не изменены.');
+      return EncryptionResult.failure(tr.encChangeFailed);
     } finally {
       _busy = false;
       notifyListeners();
@@ -102,8 +103,8 @@ class SecurityService extends ChangeNotifier {
   Future<EncryptionResult> resetStorage() async {
     final enc = encryption;
     final run = exclusive;
-    if (enc == null || run == null) return const EncryptionResult.failure('Сброс хранилища недоступен');
-    if (_busy) return const EncryptionResult.failure('Операция уже выполняется');
+    if (enc == null || run == null) return EncryptionResult.failure(tr.resetUnavailable);
+    if (_busy) return EncryptionResult.failure(tr.operationInProgress);
     _busy = true;
     notifyListeners();
     try {
@@ -113,7 +114,7 @@ class SecurityService extends ChangeNotifier {
       return const EncryptionResult.success();
     } catch (e, st) {
       AppLog.e('Сброс хранилища не удался', e, st);
-      return const EncryptionResult.failure('Не удалось сбросить хранилище');
+      return EncryptionResult.failure(tr.resetFailed);
     } finally {
       _busy = false;
       notifyListeners();

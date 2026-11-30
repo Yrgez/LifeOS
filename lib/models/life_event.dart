@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 // Ядро Catenna: событие жизни. Чистый Dart, без Flutter.
 //
 // Событие — факт, который произошёл: действие, веха, решение, изменение состояния или наблюдение.
@@ -26,7 +27,7 @@ class LifeDimension {
   static const material = 'material';
 
   static const all = [body, mind, material];
-  static const labels = {body: 'Тело', mind: 'Разум', material: 'Материальное'};
+  static Map<String, String> get labels => {body: tr.dimBody, mind: tr.dimMind, material: tr.dimMaterial};
   static bool isValid(String d) => labels.containsKey(d);
 
   /// Измерение по свободной подписи категории («Финансы», «Спорт и Тело»): деньги и карьера — материальное,
@@ -34,8 +35,13 @@ class LifeDimension {
   static String fromCategory(String category) {
     final c = category.toLowerCase();
     bool any(List<String> words) => words.any(c.contains);
-    if (any(['финанс', 'деньг', 'капитал', 'доход', 'карьер', 'зарплат', 'работ'])) return material;
-    if (any(['спорт', 'тело', 'тела', 'сил', 'здоров', 'трениров', 'рекорд', 'бег'])) return body;
+    // тело — первым: «workout» содержит «work»
+    if (any(['спорт', 'тело', 'тела', 'сил', 'здоров', 'трениров', 'рекорд', 'бег', 'sport', 'body', 'fitness', 'health', 'training', 'workout', 'strength', 'run'])) {
+      return body;
+    }
+    if (any(['финанс', 'деньг', 'капитал', 'доход', 'карьер', 'зарплат', 'работ', 'financ', 'money', 'wealth', 'income', 'career', 'salary', 'work', 'job'])) {
+      return material;
+    }
     return mind;
   }
 }
@@ -49,13 +55,13 @@ class LifeEventKind {
   static const observation = 'observation'; // наблюдение о состоянии
   static const review = 'review'; // обзор периода: факты и выводы человека (см. core/review.dart)
 
-  static const labels = {
-    action: 'Действие',
-    milestone: 'Веха',
-    decision: 'Решение',
-    change: 'Изменение',
-    observation: 'Наблюдение',
-    review: 'Обзор',
+  static Map<String, String> get labels => {
+    action: tr.kindAction,
+    milestone: tr.kindMilestone,
+    decision: tr.kindDecision,
+    change: tr.kindChange,
+    observation: tr.kindObservation,
+    review: tr.kindReview,
   };
   static bool isValid(String k) => labels.containsKey(k);
 }
@@ -75,7 +81,7 @@ class Attention {
   static const focused = 'focus';
   static const scattered = 'scatter';
   static const all = [focused, scattered];
-  static const labels = {focused: 'В фокусе', scattered: 'Урывками'};
+  static Map<String, String> get labels => {focused: tr.attFocused, scattered: tr.attScattered};
 }
 
 class ResourceCost {

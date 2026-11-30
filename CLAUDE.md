@@ -41,7 +41,8 @@
 - Android-проект — в репозитории (`android/`, `docs/RELEASE.md`). Идентификатор `io.github.yrgez.catenna` не менять
   (иначе обновление не встанет поверх). Новое разрешение или нативная настройка — в манифест/Gradle и в
   `test/android_project_test.dart`. Разрешения INTERNET нет и не будет. Движок отрисовки — Skia (Impeller портит текст
-  на Galaxy S10), поэтому Flutter в CI закреплён (3.50.0); обновлять — по `docs/RELEASE.md`.
+  на Galaxy S10), поэтому Flutter в CI закреплён (3.50.1); обновлять — по `docs/RELEASE.md`.
+- Material-виджеты — `package:material_ui/material_ui.dart`, не устаревший `package:flutter/material.dart`.
 - Плагины — только за интерфейсами (`AppRepository`, `HealthDataSource`, `FileSource`, `BackupStorage`, `ReminderScheduler`, файлы `*_authenticator`, `secure_key_store`, `sqlcipher_opener`).
 - Смена формата JSON → поднять `kSchemaVersion` (`lib/data/app_data.dart`) и перевести старое в `AppData.fromJson`
   (база перепишется целиком при загрузке). Смена таблиц → поднять `kDbVersion` и добавить шаг
@@ -50,7 +51,12 @@
 - Любая мутация журнала (подходы, операции, события, дневные снимки) обязана попасть в `_pending` (`ChangeSet`),
   иначе упадёт `storage_sync_test`. Снимок текущего дня обновляет `_touchToday` (из `_syncDerived`), прошлые дни — только источник данных.
 - Импорт копии (`strict: true`) отвергает любую битую запись. Обычная загрузка терпима, но ничего не «чинит» молча.
-- Тексты интерфейса и комментарии — на русском.
+- Тексты интерфейса — только через `tr.<ключ>` (`lib/l10n/l10n.dart`): английский — основной язык и шаблон
+  (`lib/l10n/app_en.arb`), русский — `app_ru.arb`; после правки ARB — `flutter gen-l10n`. Новый текст — сразу в оба файла
+  (`test/l10n_test.dart` сверяет ключи и подстановки и ловит русский текст в английском интерфейсе). Язык — в данных
+  (`language`, по умолчанию английский); записи, которые приложение пишет в данные (журналы целей, правок), остаются
+  на языке записи. Даты, числа, деньги и кавычки — через `fmtDate`/`fmtMoney`/`fmtCur`/`quoted` (по языку).
+  Тесты по умолчанию идут на русском (`test/flutter_test_config.dart`); английский — явно. Комментарии — на русском.
 - Деньги в интерфейсе — только через `fmtCur` / `cur` (`lib/core/currency.dart`), не символ «₽» в строках.
 - Дизайн: плитки — `tileDecoration()` / радиусы `AppRadii` (только токены), размеры шрифта — только шкала `AppText.scale`
   (11 / 13 / 16 / 22 / 34), заголовок секции — `AppText.caption`; это проверяет `test/design_tokens_test.dart`.
@@ -74,7 +80,7 @@ flutter pub get && flutter analyze --no-fatal-infos && flutter test
 Тесты SQLite используют `sqflite_common_ffi` и системную `libsqlite3`. CI: `.github/workflows/ci.yml`.
 В облачной сессии Flutter заранее не установлен — поставить ту же версию, что в CI, до любой проверки:
 ```
-git clone -q --depth 1 --branch 3.50.0 https://github.com/flutter/flutter.git /opt/flutter
+git clone -q --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git /opt/flutter
 ln -sf /opt/flutter/bin/flutter /usr/local/bin/flutter && ln -sf /opt/flutter/bin/dart /usr/local/bin/dart
 ```
 

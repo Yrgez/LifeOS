@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/backup_schedule.dart';
 import '../../core/currency.dart';
@@ -31,6 +31,7 @@ import 'review_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'tasks_screen.dart';
+import '../../l10n/l10n.dart';
 
 /// Вкладка «Сегодня» (PRESENT): плитки состояния дня, идущие процессы, ресурсы недели. Отсюда же — запись события.
 class HubScreen extends StatelessWidget {
@@ -44,7 +45,7 @@ class HubScreen extends StatelessWidget {
 
   Future<void> _quickEvent(BuildContext context) async {
     if (c.eventsFull) {
-      showToast(context, 'Журнал событий заполнен — новые события не принимаются');
+      showToast(context, tr.eventsFull);
       return;
     }
     final d = await showEventDialog(context, now: c.now, goals: c.goalChoices(), processes: c.processes);
@@ -59,7 +60,7 @@ class HubScreen extends StatelessWidget {
       goalIds: d.goalIds,
       processIds: d.processIds,
     );
-    showToast(context, id == null ? 'Событие не сохранено: проверьте данные' : 'Событие зафиксировано');
+    showToast(context, id == null ? tr.eventNotSaved : tr.eventSaved);
   }
 
   @override
@@ -85,27 +86,27 @@ class HubScreen extends StatelessWidget {
           const SizedBox(height: 2),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text('Сегодня', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8)),
+                  child: Text(tr.tabToday, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8)),
                 ),
               ),
               _RoundButton(
                 key: const ValueKey('open_search'),
                 icon: Icons.search,
-                tooltip: 'Поиск',
+                tooltip: tr.search,
                 onTap: () => _push(context, SearchScreen(controller: c)),
               ),
               const SizedBox(width: 10),
               _RoundButton(
                 icon: Icons.tune,
-                tooltip: 'Настройки',
+                tooltip: tr.settings,
                 onTap: () => _push(context, SettingsScreen(controller: c, security: security)),
               ),
               const SizedBox(width: 10),
-              _RoundButton(key: const ValueKey('quick_event'), icon: Icons.add, tooltip: 'Записать событие', filled: true, onTap: () => _quickEvent(context)),
+              _RoundButton(key: const ValueKey('quick_event'), icon: Icons.add, tooltip: tr.recordEvent, filled: true, onTap: () => _quickEvent(context)),
             ],
           ),
           if (c.weekReviewDue && c.isShown(Sections.review)) ...[
@@ -113,21 +114,21 @@ class HubScreen extends StatelessWidget {
             _Tile(
               key: const ValueKey('review_tile'),
               onTap: () => _push(context, ReviewScreen(controller: c)),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.event_note_outlined, color: AppColors.text),
-                  SizedBox(width: 14),
+                  const Icon(Icons.event_note_outlined, color: AppColors.text),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Обзор недели', style: _label),
-                        SizedBox(height: 2),
-                        Text('Факты за 7 дней и три вопроса — пара минут', style: _sub),
+                        Text(tr.weekReview, style: _label),
+                        const SizedBox(height: 2),
+                        Text(tr.remReviewBody, style: _sub),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right, color: AppColors.muted),
+                  const Icon(Icons.chevron_right, color: AppColors.muted),
                 ],
               ),
             ),
@@ -191,7 +192,7 @@ class HubScreen extends StatelessWidget {
                       children: [
                         Text(x.title, style: _label, maxLines: 1, overflow: TextOverflow.ellipsis),
                         const SizedBox(height: 2),
-                        Text('Эксперимент · ${experimentStage(x, now)}', style: _sub),
+                        Text(tr.experimentStageLine(experimentStage(x, now)), style: _sub),
                       ],
                     ),
                   ),
@@ -212,13 +213,13 @@ class HubScreen extends StatelessWidget {
                 key: const ValueKey('open_events'),
                 onPressed: () => _push(context, EventsScreen(controller: c)),
                 icon: const Icon(Icons.timeline, size: 18),
-                label: const Text('События'),
+                label: Text(tr.events),
               ),
               OutlinedButton.icon(
                 key: const ValueKey('open_processes'),
                 onPressed: () => _push(context, ProcessesScreen(controller: c)),
                 icon: const Icon(Icons.autorenew, size: 18),
-                label: const Text('Процессы'),
+                label: Text(tr.processes),
               ),
             ],
           ),
@@ -227,7 +228,7 @@ class HubScreen extends StatelessWidget {
     );
   }
 
-  static String _weekday(DateTime d) => const ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'][d.weekday - 1];
+  static String _weekday(DateTime d) => [tr.monday, tr.tuesday, tr.wednesday, tr.thursday, tr.friday, tr.saturday, tr.sunday][d.weekday - 1];
 }
 
 class _RoundButton extends StatelessWidget {
@@ -284,7 +285,7 @@ class _RecoveryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = controller.recovery;
     return Tooltip(
-      message: 'Оценка по типовому времени восстановления групп мышц после последней тренировки',
+      message: tr.recoveryTooltip,
       child: _Tile(
         key: const ValueKey('recovery_tile'),
         child: Column(
@@ -303,9 +304,9 @@ class _RecoveryTile extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             // одним словом в строку: на узком экране шрифт чуть уменьшается, а не рвёт слово
-            const FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Восстановлено', style: _label)),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(tr.recovered, style: _label)),
             const SizedBox(height: 2),
-            Text('${r.recovered} из ${r.total} групп · оценка', style: _sub),
+            Text(tr.recoveredGroups(r.recovered, r.total), style: _sub),
           ],
         ),
       ),
@@ -357,7 +358,7 @@ class _StepsTile extends StatelessWidget {
               children: [
                 Text(fmtMoney(c.dailySteps), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -1)),
                 const SizedBox(width: 6),
-                const Text('шагов', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                Text(tr.stepsUnit, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
               ],
             ),
           ),
@@ -368,7 +369,7 @@ class _StepsTile extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Цель ${fmtMoney(goal)} · ${src == 'health' ? 'Health Connect' : src == 'manual' ? 'вручную' : 'нет данных'}',
+            tr.goalSource(fmtMoney(goal), src == 'health' ? 'Health Connect' : src == 'manual' ? tr.manualShort : tr.noData),
             style: _sub,
             maxLines: 2,
           ),
@@ -393,19 +394,19 @@ class _ProcessesTile extends StatelessWidget {
     if (active.isEmpty) {
       return _Tile(
         onTap: onAll,
-        child: const Row(
+        child: Row(
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Процессов нет', style: _label),
-                  SizedBox(height: 2),
-                  Text('Начните процесс: изучение, тренировочный цикл, накопление', style: _sub),
+                  Text(tr.noProcesses, style: _label),
+                  const SizedBox(height: 2),
+                  Text(tr.startProcessHint, style: _sub),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: AppColors.muted),
+            const Icon(Icons.chevron_right, color: AppColors.muted),
           ],
         ),
       );
@@ -464,15 +465,15 @@ class _ProcessesTile extends StatelessWidget {
                 ),
               ),
             ),
-          if (active.length > 3) TextButton(onPressed: onAll, child: Text('Все процессы (${active.length})')),
+          if (active.length > 3) TextButton(onPressed: onAll, child: Text(tr.allProcesses(active.length))),
         ],
       ),
     );
   }
 
   static String _processLine(LifeProcess p, ProcessActivity a, AppController c) => [
-        if (p.rhythm != null) rhythmNowLabel(p.rhythm!, c.rhythmOf(p.id, count: 1).first) else 'Идёт',
-        'событий ${a.resources.events}',
+        if (p.rhythm != null) rhythmNowLabel(p.rhythm!, c.rhythmOf(p.id, count: 1).first) else tr.statusActive,
+        tr.eventsN(a.resources.events),
         if (a.resources.minutesKnown > 0) fmtMinutes(a.resources.minutes),
       ].join(' · ');
 }
@@ -539,10 +540,10 @@ class _ResourcesTile extends StatelessWidget {
             lead: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Ресурсы', style: _label),
+                Text(tr.resources, style: _label),
                 const SizedBox(height: 2),
                 Text(
-                  t.events == 0 ? '7 дней · событий нет' : '7 дней · время указано в ${t.minutesKnown} из ${t.events}',
+                  t.events == 0 ? tr.resources7None : tr.resources7Time(t.minutesKnown, t.events),
                   style: _sub,
                 ),
               ],
@@ -596,7 +597,7 @@ class _HealthScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Здоровье дня')),
+        appBar: AppBar(title: Text(tr.dayHealth)),
         body: ListenableBuilder(
           listenable: controller,
           builder: (context, _) => ListView(padding: const EdgeInsets.all(16), children: [HealthCard(controller: controller)]),
@@ -626,11 +627,11 @@ class _TasksTile extends StatelessWidget {
             Row(
               children: [
                 const SizedBox(width: 4),
-                Expanded(child: Text(list.isEmpty ? 'Задач на сегодня нет' : 'Задачи на сегодня · ${list.length}', style: _label)),
-                IconButton(key: const ValueKey('hub_add_task'), tooltip: 'Новая задача', icon: const Icon(Icons.add), onPressed: () => showTaskSheet(context, c)),
+                Expanded(child: Text(list.isEmpty ? tr.noTasksToday : tr.tasksToday(list.length), style: _label)),
+                IconButton(key: const ValueKey('hub_add_task'), tooltip: tr.taskNew, icon: const Icon(Icons.add), onPressed: () => showTaskSheet(context, c)),
                 IconButton(
                   key: const ValueKey('open_tasks'),
-                  tooltip: 'Все задачи',
+                  tooltip: tr.allTasks,
                   icon: const Icon(Icons.chevron_right, color: AppColors.muted),
                   onPressed: () => push(TasksScreen(controller: c)),
                 ),
@@ -638,7 +639,7 @@ class _TasksTile extends StatelessWidget {
             ),
             for (final t in list.take(5)) TaskRow(controller: c, task: t),
             if (list.length > 5)
-              TextButton(onPressed: () => push(TasksScreen(controller: c)), child: Text('Ещё ${list.length - 5}')),
+              TextButton(onPressed: () => push(TasksScreen(controller: c)), child: Text(tr.moreN(list.length - 5))),
           ],
         ),
       ),
@@ -664,10 +665,10 @@ class _BackupReminder extends StatelessWidget {
           final days = daysSinceBackup(backup.lastAt, now);
           if (days == null && backup.error == null && controller.snapshotsByDay.length < 7) return const SizedBox.shrink();
           final (title, sub) = backup.error != null
-              ? ('Автокопия не получилась', backup.error!)
+              ? (tr.backupFailed, backup.error!)
               : days == null
-                  ? ('Резервной копии ещё нет', 'Данные только на этом телефоне. Настройте автокопию — это пара минут')
-                  : ('Резервной копии нет $days дн.', 'Последняя — ${fmtDate(backup.lastAt!)}');
+                  ? (tr.noBackupYet, tr.dataOnlyHere)
+                  : (tr.noBackupDays(days), tr.lastBackup(fmtDate(backup.lastAt!)));
           return Padding(
             padding: const EdgeInsets.only(top: 16),
             child: _Tile(
@@ -713,9 +714,9 @@ class _CheckInTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(today ? 'Как прошёл день?' : 'Как прошёл вчерашний день?', style: _label),
+              Text(today ? tr.remCheckinTitle : tr.howWasYesterday, style: _label),
               const SizedBox(height: 2),
-              const Text(DayCheckIn.ratingHint, style: _sub),
+              Text(DayCheckIn.ratingHint, style: _sub),
               const SizedBox(height: 12),
               RatingPicker(
                 value: null,
@@ -725,8 +726,8 @@ class _CheckInTile extends StatelessWidget {
                   ScaffoldMessenger.of(context)
                     ..hideCurrentSnackBar()
                     ..showSnackBar(SnackBar(
-                      content: Text('${checkInDayLabel(ask, now)}: $r из ${DayCheckIn.maxRating}'),
-                      action: SnackBarAction(label: 'Метки и заметка', onPressed: () => push(CheckInScreen(controller: c, day: ask))),
+                      content: Text(tr.dayRatingLine(checkInDayLabel(ask, now), r, DayCheckIn.maxRating)),
+                      action: SnackBarAction(label: tr.tagsAndNote, onPressed: () => push(CheckInScreen(controller: c, day: ask))),
                     ));
                 },
               ),
@@ -748,10 +749,10 @@ class _CheckInTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('День отмечен', style: _sub),
+                  Text(tr.dayChecked, style: _sub),
                   const SizedBox(height: 2),
                   Text(
-                    [if (done.rating != null) '${done.rating} из ${DayCheckIn.maxRating}', ...done.tags].join(' · '),
+                    [if (done.rating != null) tr.ofCount(done.rating, DayCheckIn.maxRating), ...done.tags].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: _label,
@@ -778,7 +779,7 @@ class _MemoryTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${memory.daysAgo >= 365 ? 'Год назад' : 'Месяц назад'} · ${dayMonth(memory.day)} ${memory.day.year}',
+              '${memory.daysAgo >= 365 ? tr.yearAgo : tr.monthAgo} · ${dayMonth(memory.day)} ${memory.day.year}',
               style: _label,
             ),
             const SizedBox(height: 6),

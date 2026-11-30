@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 import '../../core/currency.dart';
 import '../../core/utils.dart';
 import '../../state/app_controller.dart';
 import '../widgets/health_actions.dart';
+import '../../l10n/l10n.dart';
 
 /// Знакомство: имя, цели дня, деньги (по желанию), подключения и способ старта.
 /// Показывается при первом запуске и по кнопке в настройках; данные пользователя не удаляет.
@@ -70,7 +71,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(onPressed: _skip, child: const Text('Пропустить', style: TextStyle(color: AppColors.muted, fontSize: 13))),
+              child: TextButton(onPressed: _skip, child: Text(tr.skip, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
             ),
             Expanded(
               child: PageView(
@@ -85,7 +86,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 children: [
                   SizedBox(
                     width: 72,
-                    child: _page > 0 ? TextButton(onPressed: () => _go(_page - 1), child: const Text('Назад', style: TextStyle(color: AppColors.muted))) : null,
+                    child: _page > 0 ? TextButton(onPressed: () => _go(_page - 1), child: Text(tr.back, style: const TextStyle(color: AppColors.muted))) : null,
                   ),
                   Expanded(
                     child: Row(
@@ -105,7 +106,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(minimumSize: const Size(96, 40)),
                     onPressed: _next,
-                    child: Text(last ? 'Начать' : 'Далее', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+                    child: Text(last ? tr.start : tr.next, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
@@ -154,63 +155,76 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _welcome() => _shell(
         Icons.auto_awesome,
-        'Добро пожаловать в Catenna',
-        'Одно место для тела, денег, целей и связей между ними. Все данные хранятся на вашем устройстве. '
-            'Знакомство займёт минуту — всё можно изменить позже в настройках.',
-        [_field(_name, 'Как к вам обращаться?', maxLength: 40)],
+        tr.welcome,
+        tr.welcomeBody,
+        [
+          // язык — первым: по умолчанию английский, русский выбирается здесь или в настройках
+          Wrap(spacing: 8, children: [
+            for (final l in kLanguages)
+              ChoiceChip(
+                key: ValueKey('lang_$l'),
+                label: Text(kLanguageNames[l]!),
+                selected: widget.controller.language == l,
+                selectedColor: AppColors.accent.withValues(alpha: 0.3),
+                onSelected: (_) => setState(() => widget.controller.setAppLanguage(l)),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          _field(_name, tr.howToAddressYou, maxLength: 40),
+        ],
       );
 
   Widget _goals() => _shell(
         Icons.flag,
-        'Цели на день',
-        'Они показываются на главном экране рядом с шагами и белком.',
+        tr.dailyGoals,
+        tr.dailyGoalsBody,
         [
-          _field(_steps, 'Шагов в день', numeric: true),
-          _field(_protein, 'Белка в день, г', numeric: true),
+          _field(_steps, tr.stepsPerDay, numeric: true),
+          _field(_protein, tr.proteinPerDay, numeric: true),
         ],
       );
 
   Widget _money() => _shell(
         Icons.account_balance_wallet,
-        'Деньги (по желанию)',
-        'Стартовые цифры для вкладки «Капитал». Можно пропустить и заполнить позже — суммы нигде не отправляются.',
+        tr.moneyOptional,
+        tr.moneyOptionalBody,
         [
-          _field(_worth, 'Чистый капитал, $cur', numeric: true),
-          _field(_income, 'Доход в месяц, $cur', numeric: true),
-          _field(_expense, 'Расходы в месяц, $cur', numeric: true),
+          _field(_worth, tr.netWorthCur(cur), numeric: true),
+          _field(_income, tr.incomePerMonthCur(cur), numeric: true),
+          _field(_expense, tr.expensesPerMonthCur(cur), numeric: true),
         ],
       );
 
   Widget _startPage() => _shell(
         Icons.rocket_launch,
-        'Почти готово',
-        'Подключите Health Connect, чтобы шаги и калории подтягивались сами, и выберите, с чего начать.',
+        tr.almostDone,
+        tr.almostDoneBody,
         [
           if (c.healthSupported) ...[
             OutlinedButton.icon(
               onPressed: c.healthSyncing ? null : () => syncHealthWithToast(context, c),
               style: OutlinedButton.styleFrom(foregroundColor: AppColors.accent, side: const BorderSide(color: AppColors.accent), minimumSize: const Size(double.infinity, 44)),
               icon: Icon(c.healthEnabled ? Icons.check_circle : Icons.monitor_heart, size: 18),
-              label: Text(c.healthEnabled ? 'Health Connect подключён' : 'Подключить Health Connect'),
+              label: Text(c.healthEnabled ? tr.healthConnected : tr.healthConnect),
             ),
             const SizedBox(height: 6),
             Text(healthStatusLine(c), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
           ] else
-            const Text('Health Connect доступен на Android — подключить можно позже в настройках.', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+            Text(tr.healthOnAndroid, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           if (c.isBlank) ...[
             const SizedBox(height: 22),
-            const Text('С ЧЕГО НАЧАТЬ', style: AppText.caption),
+            Text(tr.howToStart, style: AppText.caption),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               children: [
-                ChoiceChip(label: const Text('Чистый старт'), selected: !_demo, selectedColor: AppColors.accent.withValues(alpha: 0.3), onSelected: (_) => setState(() => _demo = false)),
-                ChoiceChip(label: const Text('Примеры данных'), selected: _demo, selectedColor: AppColors.accent.withValues(alpha: 0.3), onSelected: (_) => setState(() => _demo = true)),
+                ChoiceChip(label: Text(tr.cleanStart), selected: !_demo, selectedColor: AppColors.accent.withValues(alpha: 0.3), onSelected: (_) => setState(() => _demo = false)),
+                ChoiceChip(label: Text(tr.sampleData), selected: _demo, selectedColor: AppColors.accent.withValues(alpha: 0.3), onSelected: (_) => setState(() => _demo = true)),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              _demo ? 'Заполним журнал, цели, граф и операции примерами — удобно, чтобы осмотреться. Удалить их можно в настройках.' : 'Всё начнётся с нуля — вы заполните только то, что нужно.',
+              _demo ? tr.sampleDataBody : tr.cleanStartBody,
               style: const TextStyle(color: AppColors.muted, fontSize: 13),
             ),
           ],

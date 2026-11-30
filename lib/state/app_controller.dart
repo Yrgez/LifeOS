@@ -32,6 +32,7 @@ import '../data/app_data.dart';
 import '../data/app_repository.dart';
 import '../data/change_set.dart';
 import '../data/health_source.dart';
+import '../l10n/l10n.dart';
 import '../models/bill.dart';
 import '../models/body.dart';
 import '../models/day_checkin.dart';
@@ -119,7 +120,7 @@ class AppController extends ChangeNotifier {
   bool get loadFailed => _loadFailed;
 
   /// Почему изменения не сохраняются — для баннера: причина и что делать. null — всё в порядке.
-  String? get storageProblem => _loadFailed ? (_storageProblem ?? 'Хранилище недоступно — изменения не сохраняются.') : null;
+  String? get storageProblem => _loadFailed ? (_storageProblem ?? tr.storageUnavailableShort) : null;
   String? _storageProblem;
 
   /// Запрещает сохранение, если предварительная проверка целостности/миграции не завершилась.
@@ -128,21 +129,20 @@ class AppController extends ChangeNotifier {
   void blockWrites(String reason, {String? problem}) {
     _writesBlocked = true;
     _loadFailed = true;
-    _storageProblem = problem ?? 'Проверка базы после шифрования не завершилась — изменения не сохраняются. '
-        'Перезапустите приложение; если не поможет — восстановите данные из копии (Настройки).';
+    _storageProblem = problem ?? tr.storageCheckFailed;
     AppLog.e('Запись отключена: $reason');
     _notify();
   }
 
   /// Названия повреждённых при загрузке данных для человека: «цели, события».
   static String _damagedLabel(List<String> damaged) {
-    const names = {
-      'goals': 'цели', 'events': 'события', 'transactions': 'операции', 'workoutSets': 'подходы', 'snapshots': 'дни',
-      'processes': 'процессы', 'checkins': 'отметки дня', 'tasks': 'задачи', 'weights': 'вес', 'accounts': 'счета',
-      'graphNodes': 'граф', 'graphEdges': 'граф', 'recurring': 'повторяющиеся операции',
-      'bills': 'счета к оплате', 'categories': 'категории', 'importRules': 'правила выписки', 'experiments': 'эксперименты',
+    final names = {
+      'goals': tr.damagedGoals, 'events': tr.damagedEvents, 'transactions': tr.damagedTransactions, 'workoutSets': tr.damagedSets, 'snapshots': tr.damagedDays,
+      'processes': tr.damagedProcesses, 'checkins': tr.damagedCheckins, 'tasks': tr.damagedTasks, 'weights': tr.damagedWeight, 'accounts': tr.damagedAccounts,
+      'graphNodes': tr.damagedGraph, 'graphEdges': tr.damagedGraph, 'recurring': tr.damagedRecurring,
+      'bills': tr.damagedBills, 'categories': tr.damagedCategories, 'importRules': tr.damagedImportRules, 'experiments': tr.damagedExperiments,
     };
-    return {for (final d in damaged) names[d.split(' ').first] ?? 'настройки'}.join(', ');
+    return {for (final d in damaged) names[d.split(' ').first] ?? tr.damagedSettings}.join(', ');
   }
 
   /// Капитал: сумма последних остатков счетов; пока счетов нет — значение, указанное вручную.
@@ -282,8 +282,8 @@ class AppController extends ChangeNotifier {
     } catch (e, st) {
       _loadFailed = true;
       _storageProblem = e is SchemaTooNewException
-          ? 'Данные записаны более новой версией приложения — обновите его. Изменения не сохраняются.'
-          : 'Хранилище недоступно — изменения не сохраняются, чтобы не затереть данные. Перезапустите приложение.';
+          ? tr.storageTooNew
+          : tr.storageUnavailable;
       AppLog.e('Не удалось загрузить данные — запись отключена, чтобы не затереть сохранённое', e, st);
     }
     _rollOverDays();
@@ -404,6 +404,7 @@ class AppController extends ChangeNotifier {
   void _syncDerived() {
     _derived.clear();
     currentCurrency = currencyByCode(_d.currency) ?? currencies.first;
+    setLanguage(_d.language);
     setCustomFinCategories([for (final x in _d.categories) customFinCategory(x.id, x.name, x.isIncome, x.icon)],
         archived: {for (final x in _d.categories) if (x.archivedAt != null) x.id});
     for (final n in _d.graphNodes) {
@@ -481,11 +482,11 @@ class AppController extends ChangeNotifier {
       if (g.isComplete && !g.celebrated) {
         g.celebrated = true;
         _addAutoMilestone(g);
-        _logGoal(g, 'Цель достигнута');
+        _logGoal(g, tr.logGoalAchieved);
       } else if (!g.isComplete && g.celebrated) {
         g.celebrated = false;
         _voidAutoMilestone(g);
-        _logGoal(g, 'Цель снова не выполнена (изменились чекпоинты или исправлены данные)');
+        _logGoal(g, tr.logGoalUndone);
       }
     }
   }
@@ -496,7 +497,7 @@ class AppController extends ChangeNotifier {
     if (_d.events.length >= _maxEvents) return;
     final now = _clock();
     final dims = goalFact(g.id, currentEvents(_d.events), _d.processes).dimensions;
-    final title = 'Достигнута цель: ${g.title}';
+    final title = tr.milestoneGoalAchieved(g.title);
     final e = LifeEvent(
       id: 'ev_${now.microsecondsSinceEpoch}_${_random.nextInt(1 << 20)}',
       at: now,
@@ -663,8 +664,8 @@ class AppController extends ChangeNotifier {
     final parts = <String>[];
     final p = a.type == NodeRef.process ? a : (b.type == NodeRef.process ? b : null);
     final g = a.type == NodeRef.goal ? a : (b.type == NodeRef.goal ? b : null);
-    if (p != null && g != null && (processById(p.id)?.goalIds.contains(g.id) ?? false)) parts.add('процесс указан для этой цели');
-    parts.add(both == 0 ? 'событий, связанных с обоими, нет' : 'событий, связанных с обоими: $both');
+    if (p != null && g != null && (processById(p.id)?.goalIds.contains(g.id) ?? false)) parts.add(tr.linkProcessServesGoal);
+    parts.add(both == 0 ? tr.linkNoSharedEvents : tr.linkSharedEvents(both));
     return parts.join(' · ');
   }
 
@@ -704,13 +705,13 @@ class AppController extends ChangeNotifier {
     try {
       final granted = await h.requestPermission();
       if (!granted) {
-        _healthMessage = 'Доступ к Health Connect не выдан';
+        _healthMessage = tr.healthDenied;
         _notify();
         return HealthSyncStatus.permissionDenied;
       }
     } catch (e, st) {
       AppLog.e('Health Connect: запрос разрешений не удался', e, st);
-      _healthMessage = 'Не удалось открыть запрос разрешений. Проверьте, что Health Connect установлен';
+      _healthMessage = tr.healthRequestFailed;
       _notify();
       return HealthSyncStatus.failed;
     }
@@ -736,7 +737,7 @@ class AppController extends ChangeNotifier {
     try {
       if (!await h.hasPermission()) {
         _d.healthEnabled = false;
-        _healthMessage = 'Нет доступа к Health Connect — подключите заново';
+        _healthMessage = tr.healthNoAccess;
         _commit(() {});
         return HealthSyncStatus.permissionDenied;
       }
@@ -766,7 +767,7 @@ class AppController extends ChangeNotifier {
       return HealthSyncStatus.ok;
     } catch (e, st) {
       AppLog.e('Health Connect: синхронизация не удалась', e, st);
-      _healthMessage = 'Не удалось прочитать данные Health Connect';
+      _healthMessage = tr.healthReadFailed;
       return HealthSyncStatus.failed;
     } finally {
       _syncing = false;
@@ -791,6 +792,16 @@ class AppController extends ChangeNotifier {
 
   /// Код основной валюты (RUB, USD…).
   String get currency => _d.currency;
+
+  /// Язык интерфейса: выбранный человеком или язык по умолчанию (английский).
+  String get language => currentLanguage;
+
+  /// Выбрать язык интерфейса. Уже записанные тексты (журналы целей, правок) остаются на языке записи.
+  bool setAppLanguage(String code) {
+    if (!kLanguages.contains(code)) return false;
+    _commit(() => _d.language = code);
+    return true;
+  }
 
   /// Меняет обозначение валюты. Суммы НЕ пересчитываются: курс неизвестен, а выдумывать его нельзя.
   bool setCurrency(String code) {
@@ -850,6 +861,7 @@ class AppController extends ChangeNotifier {
       ..proteinGoal = _d.proteinGoal
       ..healthEnabled = _d.healthEnabled
       ..currency = _d.currency
+      ..language = _d.language
       ..heightCm = _d.heightCm
       ..bodyGoal = _d.bodyGoal
       ..lastHealthSyncMs = _d.lastHealthSyncMs

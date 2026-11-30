@@ -4,13 +4,14 @@
 // история оплат не теряется. Если оплата создала операцию расхода, хранится её id.
 
 import 'day_snapshot.dart' show isValidDayKey, dayFromKey;
+import '../l10n/l10n.dart';
 
 class BillRepeat {
   static const none = 'none';
   static const month = 'month';
   static const year = 'year';
   static const all = [none, month, year];
-  static const labels = {none: 'разово', month: 'каждый месяц', year: 'каждый год'};
+  static Map<String, String> get labels => {none: tr.billOnce, month: tr.billMonthly, year: tr.billYearly};
 }
 
 class BillPayment {

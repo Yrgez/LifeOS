@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme.dart';
@@ -11,6 +11,7 @@ import 'confirm_dialog.dart';
 import 'form_dialog.dart';
 import 'progress_dialog.dart';
 import 'toast.dart';
+import '../../l10n/l10n.dart';
 
 /// Предел файла копии: десятилетия журналов — единицы мегабайт; больше — точно не наша копия.
 const maxBackupFileBytes = 100 * 1024 * 1024;
@@ -20,15 +21,15 @@ const maxBackupFileBytes = 100 * 1024 * 1024;
 Future<void> exportBackup(BuildContext context, AppController c, {BackupCipher cipher = const BackupCipher(useIsolate: true)}) async {
   final r = await showFormDialog(
     context,
-    title: 'Экспорт резервной копии',
-    actionLabel: 'Экспортировать',
-    fields: const [
-      FieldSpec('mode', 'Формат', initial: 'enc', options: {
-        'enc': 'Зашифровать паролем (рекомендуется)',
-        'plain': 'Без шифрования — читается любым приложением',
+    title: tr.backupExport,
+    actionLabel: tr.exportAction,
+    fields: [
+      FieldSpec('mode', tr.format, initial: 'enc', options: {
+        'enc': tr.encryptWithPassword,
+        'plain': tr.noEncryptionReadable,
       }),
-      FieldSpec('p', 'Пароль', help: 'От 8 символов; нужен только для шифрования', obscure: true),
-      FieldSpec('p2', 'Повторите пароль', obscure: true),
+      FieldSpec('p', tr.password, help: tr.passwordHelp, obscure: true),
+      FieldSpec('p2', tr.repeatPassword, obscure: true),
     ],
     validate: (v) => v['mode'] == 'plain' || (v['p']!.length >= BackupCipher.minPassphraseLength && v['p'] == v['p2']),
   );
@@ -38,26 +39,26 @@ Future<void> exportBackup(BuildContext context, AppController c, {BackupCipher c
   final encrypted = r['mode'] == 'enc';
   if (encrypted) {
     try {
-      text = await runWithProgress(context, 'Шифрование копии…', () => cipher.encrypt(text, r['p']!));
+      text = await runWithProgress(context, tr.encryptingBackup, () => cipher.encrypt(text, r['p']!));
     } catch (_) {
-      if (context.mounted) showToast(context, 'Не удалось зашифровать копию');
+      if (context.mounted) showToast(context, tr.encryptBackupFailed);
       return;
     }
     if (!context.mounted) return;
   }
   await Clipboard.setData(ClipboardData(text: text));
   if (!context.mounted) return;
-  showToast(context, encrypted ? 'Зашифрованная копия скопирована. Не забудьте пароль — восстановить его нельзя' : 'Копия скопирована в буфер обмена (без шифрования)');
+  showToast(context, encrypted ? tr.encryptedBackupCopied : tr.plainBackupCopied);
 }
 
 Future<void> importBackupDialog(BuildContext context, AppController c, {BackupCipher cipher = const BackupCipher(useIsolate: true)}) async {
   final r = await showFormDialog(
     context,
-    title: 'Импорт резервной копии',
-    actionLabel: 'Далее',
+    title: tr.backupImport,
+    actionLabel: tr.next,
     accent: AppColors.red,
     actionTextColor: Colors.white,
-    fields: const [FieldSpec('json', 'Вставьте копию', help: 'Обычную или зашифрованную', lines: 6)],
+    fields: [FieldSpec('json', tr.pasteBackup, help: tr.plainOrEncrypted, lines: 6)],
     validate: (v) => v['json']!.isNotEmpty,
   );
   if (r == null || !context.mounted) return;
@@ -75,20 +76,20 @@ Future<void> restoreFromFile(
   try {
     f = await files.pickFile();
   } on FileTooLargeException {
-    if (context.mounted) showToast(context, 'Файл слишком большой для резервной копии');
+    if (context.mounted) showToast(context, tr.fileTooBigForBackup);
     return;
   } catch (_) {
-    if (context.mounted) showToast(context, 'Не удалось открыть файл');
+    if (context.mounted) showToast(context, tr.fileOpenFailedShort);
     return;
   }
   if (f == null || !context.mounted) return;
   final d = decodeStatementBytes(f.bytes);
   if (d == null) {
-    showToast(context, 'Это не файл резервной копии Catenna');
+    showToast(context, tr.notCatennaBackup);
     return;
   }
   final ok = await confirmDialog(context,
-      title: 'Восстановить из «${f.name}»?', message: 'Текущие данные будут заменены данными из копии.', confirmLabel: 'Продолжить', danger: true);
+      title: tr.restoreFromQ(f.name), message: tr.restoreReplaces, confirmLabel: tr.continueAction, danger: true);
   if (!ok || !context.mounted) return;
   await importBackupText(context, c, d.text, cipher: cipher);
 }
@@ -99,16 +100,16 @@ Future<void> importBackupText(BuildContext context, AppController c, String raw,
   if (BackupCipher.looksEncrypted(text)) {
     final pr = await showFormDialog(
       context,
-      title: 'Копия зашифрована',
-      actionLabel: 'Расшифровать и заменить данные',
+      title: tr.backupEncrypted,
+      actionLabel: tr.decryptAndReplace,
       accent: AppColors.red,
       actionTextColor: Colors.white,
-      fields: const [FieldSpec('p', 'Пароль', obscure: true)],
+      fields: [FieldSpec('p', tr.password, obscure: true)],
       validate: (v) => v['p']!.isNotEmpty,
     );
     if (pr == null || !context.mounted) return;
     try {
-      text = await runWithProgress(context, 'Расшифровка…', () => cipher.decrypt(text, pr['p']!));
+      text = await runWithProgress(context, tr.decryptingProgress, () => cipher.decrypt(text, pr['p']!));
     } on BackupDecryptException catch (e) {
       if (context.mounted) showToast(context, e.message);
       return;
@@ -117,5 +118,5 @@ Future<void> importBackupText(BuildContext context, AppController c, String raw,
   }
 
   final ok = c.importBackup(text);
-  showToast(context, ok ? 'Данные восстановлены' : 'Не удалось прочитать копию — данные не изменены');
+  showToast(context, ok ? tr.dataRestored : tr.backupReadFailed);
 }

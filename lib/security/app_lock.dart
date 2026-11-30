@@ -6,6 +6,7 @@ import '../core/app_log.dart';
 import 'biometric_authenticator.dart';
 import 'screen_security.dart';
 import 'security_settings.dart';
+import '../l10n/l10n.dart';
 
 /// Блокировка приложения: запрос биометрии/PIN при запуске и возврате из фона, «шторка» над содержимым
 /// в списке приложений. Чистая логика (без UI): жизненный цикл подаётся методом [onLifecycle].
@@ -100,7 +101,7 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
   Future<AuthOutcome> unlock() async {
     if (!locked) return AuthOutcome.success;
     if (_authenticating) return AuthOutcome.cancelled;
-    final out = await _authenticate('Разблокируйте Catenna');
+    final out = await _authenticate(tr.lockUnlockReason);
     switch (out) {
       case AuthOutcome.success:
         _locked = false;
@@ -110,11 +111,11 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
         _locked = false;
         settings.lockEnabled = false;
         await settings.save();
-        _message = 'На устройстве не настроена защита экрана — блокировка приложения отключена.';
+        _message = tr.lockNoScreenLock;
       case AuthOutcome.lockedOut:
-        _message = 'Слишком много попыток. Подождите или разблокируйте телефон другим способом.';
+        _message = tr.lockTooManyAttempts;
       case AuthOutcome.failed:
-        _message = 'Не удалось подтвердить личность. Попробуйте ещё раз.';
+        _message = tr.lockAuthFailed;
       case AuthOutcome.cancelled:
         _message = null;
     }
@@ -127,11 +128,11 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
   Future<AuthOutcome> setEnabled(bool value) async {
     if (value == enabled) return AuthOutcome.success;
     if (!await authenticator.isAvailable()) {
-      _message = 'Сначала настройте на устройстве биометрию или PIN/пароль экрана.';
+      _message = tr.lockSetupFirst;
       notifyListeners();
       return AuthOutcome.notAvailable;
     }
-    final out = await _authenticate(value ? 'Подтвердите, чтобы включить блокировку' : 'Подтвердите, чтобы отключить блокировку');
+    final out = await _authenticate(value ? tr.lockConfirmEnable : tr.lockConfirmDisable);
     if (out != AuthOutcome.success) {
       notifyListeners();
       return out;

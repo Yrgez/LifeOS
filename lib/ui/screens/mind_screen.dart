@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/sections.dart';
 import '../../core/theme.dart';
@@ -13,6 +13,7 @@ import 'events_screen.dart';
 import 'experiments_screen.dart';
 import 'graph_screen.dart';
 import 'processes_screen.dart';
+import '../../l10n/l10n.dart';
 
 /// Вкладка «Разум» (MIND): цели, вехи, вход в граф связей и процессы.
 class MindScreen extends StatefulWidget {
@@ -29,7 +30,7 @@ class _MindScreenState extends State<MindScreen> {
   /// Веха — событие вида «веха»: тот же журнал, версии и отмена, что у любого события.
   Future<void> _addMilestone() async {
     if (c.eventsFull) {
-      showToast(context, 'Журнал событий заполнен — новые события не принимаются');
+      showToast(context, tr.eventsFull);
       return;
     }
     final d = await showEventDialog(context, now: c.now, goals: c.goalChoices(), processes: c.processes, presetKind: LifeEventKind.milestone);
@@ -44,7 +45,7 @@ class _MindScreenState extends State<MindScreen> {
       goalIds: d.goalIds,
       processIds: d.processIds,
     );
-    showToast(context, id == null ? 'Веха не сохранена: проверьте данные' : 'Веха зафиксирована');
+    showToast(context, id == null ? tr.milestoneNotSaved : tr.milestoneSaved);
   }
 
   void _openMilestones() =>
@@ -59,9 +60,9 @@ class _MindScreenState extends State<MindScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Разум', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(tr.dimMind, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
           const SizedBox(height: 2),
-          const Text('Цели, вехи, связи', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+          Text(tr.mindSubtitle, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 20),
           AdaptivePair(
             spacing: 8,
@@ -71,12 +72,12 @@ class _MindScreenState extends State<MindScreen> {
                   key: const ValueKey('open_graph'),
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GraphScreen(controller: c))),
                   icon: const Icon(Icons.hub_outlined, size: 18),
-                  label: const Text('Граф связей'),
+                  label: Text(tr.secGraph),
                 ),
               OutlinedButton.icon(
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProcessesScreen(controller: c))),
                 icon: const Icon(Icons.autorenew, size: 18),
-                label: const Text('Процессы'),
+                label: Text(tr.processes),
               ),
             ],
           ),
@@ -88,7 +89,7 @@ class _MindScreenState extends State<MindScreen> {
                 key: const ValueKey('open_experiments'),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ExperimentsScreen(controller: c))),
                 icon: const Icon(Icons.science_outlined, size: 18),
-                label: const Text('Эксперименты'),
+                label: Text(tr.secExperiments),
               ),
             ),
           ],
@@ -96,8 +97,8 @@ class _MindScreenState extends State<MindScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Flexible(child: Text('Цели', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-              IconButton(tooltip: 'Новая цель', onPressed: _addNewGoalDialog, icon: const Icon(Icons.add_circle_outline, color: AppColors.text, size: 26)),
+              Flexible(child: Text(tr.goals, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+              IconButton(tooltip: tr.goalNew, onPressed: _addNewGoalDialog, icon: const Icon(Icons.add_circle_outline, color: AppColors.text, size: 26)),
             ],
           ),
           const SizedBox(height: 12),
@@ -108,14 +109,14 @@ class _MindScreenState extends State<MindScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Flexible(child: Text('Вехи', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-              IconButton(tooltip: 'Новая веха', onPressed: _addMilestone, icon: const Icon(Icons.add_circle_outline, color: AppColors.text, size: 26)),
+              Flexible(child: Text(tr.milestones, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+              IconButton(tooltip: tr.milestoneNew, onPressed: _addMilestone, icon: const Icon(Icons.add_circle_outline, color: AppColors.text, size: 26)),
             ],
           ),
           const SizedBox(height: 10),
           if (c.milestones.isEmpty)
-            const Text('Вех пока нет. Веха — событие-результат: «пробежал 10 км», «закрыл кредит». Достигнутые цели записываются сами.',
-                style: TextStyle(color: AppColors.muted, fontSize: 13)),
+            Text(tr.milestonesEmpty,
+                style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           for (final e in c.milestones.take(5))
             Container(
               margin: const EdgeInsets.only(bottom: 8),
@@ -148,7 +149,7 @@ class _MindScreenState extends State<MindScreen> {
               child: TextButton(
                 key: const ValueKey('all_milestones'),
                 onPressed: _openMilestones,
-                child: Text(c.milestones.length > 5 ? 'Все вехи (${c.milestones.length})' : 'Править и отменять — в журнале вех'),
+                child: Text(c.milestones.length > 5 ? tr.allMilestones(c.milestones.length) : tr.milestonesEditHint),
               ),
             ),
         ],

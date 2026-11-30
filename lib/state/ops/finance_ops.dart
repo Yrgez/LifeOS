@@ -148,15 +148,15 @@ extension FinanceOps on AppController {
     // при счетах ручной капитал скрыт: отметка «учитывать в капитале» у операции не меняется
     final nw = _manualNetWorth ? affectsNetWorth : old.affectsNetWorth;
     final was = [
-      if (old.amount != amount || old.isIncome != cat.isIncome) 'сумма ${old.isIncome ? '+' : '−'}${fmtCur(old.amount)}',
-      if (old.at != at) 'дата ${fmtDate(old.at)}',
-      if (old.categoryId != categoryId) 'категория «${finCategory(old.categoryId)?.name ?? old.categoryId}»',
-      if (old.note != n) old.note.isEmpty ? 'без заметки' : 'заметка «${old.note}»',
-      if (old.affectsNetWorth != nw) old.affectsNetWorth ? 'в капитале' : 'вне капитала',
+      if (old.amount != amount || old.isIncome != cat.isIncome) tr.wasAmount(old.isIncome ? '+' : '−', fmtCur(old.amount)),
+      if (old.at != at) tr.wasDate(fmtDate(old.at)),
+      if (old.categoryId != categoryId) tr.wasCategory(finCategory(old.categoryId)?.name ?? old.categoryId),
+      if (old.note != n) old.note.isEmpty ? tr.wasNoNote : tr.wasNote(old.note),
+      if (old.affectsNetWorth != nw) old.affectsNetWorth ? tr.wasInNetWorth : tr.wasOutOfNetWorth,
     ];
     if (was.isEmpty) return true;
     final history = [...old.history];
-    ChangeNote.append(history, _clock(), 'Было: ${was.join(', ')}');
+    ChangeNote.append(history, _clock(), tr.wasPrefix(was.join(', ')));
     final updated = MoneyTx(
       id: old.id,
       at: at,

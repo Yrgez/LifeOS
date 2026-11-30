@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/chart_text.dart';
 import '../../core/theme.dart';
@@ -8,6 +8,7 @@ import '../../state/app_controller.dart';
 import '../painters/chart_painters.dart';
 import 'chart_semantics.dart';
 import 'form_dialog.dart';
+import '../../l10n/l10n.dart';
 
 /// Сравнение двух метрик на одном графике с коэффициентом корреляции.
 class ComparisonCard extends StatefulWidget {
@@ -19,19 +20,19 @@ class ComparisonCard extends StatefulWidget {
 }
 
 class _ComparisonCardState extends State<ComparisonCard> {
-  static const Map<String, String> _metricNames = {
-    'steps': 'Шаги (7 дн)',
-    'calories': 'Калории (7 дн)',
-    'chest': 'Грудь · расч. 1RM',
-    'quads': 'Квадрицепсы · расч. 1RM',
-    'graph': 'Узлы Графа',
+  static Map<String, String> get _metricNames => {
+    'steps': tr.cmpSteps,
+    'calories': tr.cmpCalories,
+    'chest': tr.cmpChest,
+    'quads': tr.cmpQuads,
+    'graph': tr.cmpGraph,
   };
-  static const Map<String, String> _metricUnits = {
-    'steps': 'шагов',
-    'calories': 'ккал',
-    'chest': 'кг',
-    'quads': 'кг',
-    'graph': 'узлов',
+  static Map<String, String> get _metricUnits => {
+    'steps': tr.stepsUnit,
+    'calories': tr.kcalUnit,
+    'chest': tr.kg,
+    'quads': tr.kg,
+    'graph': tr.nodesUnit,
   };
   static const Set<String> _weeklyMetrics = {'steps', 'calories', 'graph'};
 
@@ -56,8 +57,7 @@ class _ComparisonCardState extends State<ComparisonCard> {
 
     // Коэффициент корреляции по 7 точкам не говорит о связи ничего надёжного (и дни без данных здесь — нули),
     // поэтому число и вердикт не показываются: только сами кривые и честное число точек.
-    final pointsNote = 'Точек: $n. Этого мало для вывода о связи — сравнивайте форму кривых сами; '
-        'дни без данных показаны нулём.';
+    final pointsNote = tr.cmpTooFewPoints(n);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -65,12 +65,12 @@ class _ComparisonCardState extends State<ComparisonCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.compare_arrows, color: AppColors.text, size: 18),
-              SizedBox(width: 8),
+              const Icon(Icons.compare_arrows, color: AppColors.text, size: 18),
+              const SizedBox(width: 8),
               Flexible(
-                child: Text('Сравнение метрик', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                child: Text(tr.compareMetrics, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
               ),
             ],
           ),
@@ -79,7 +79,7 @@ class _ComparisonCardState extends State<ComparisonCard> {
             children: [
               Expanded(
                 child: LabeledDropdown(
-                  label: 'Метрика A (белая)',
+                  label: tr.metricAWhite,
                   labelColor: AppColors.text,
                   value: _compareMetricA,
                   items: _metricNames,
@@ -89,7 +89,7 @@ class _ComparisonCardState extends State<ComparisonCard> {
               const SizedBox(width: 12),
               Expanded(
                 child: LabeledDropdown(
-                  label: 'Метрика B (серая)',
+                  label: tr.metricBGrey,
                   labelColor: AppColors.muted,
                   value: _compareMetricB,
                   items: _metricNames,
@@ -100,8 +100,7 @@ class _ComparisonCardState extends State<ComparisonCard> {
           ),
           const SizedBox(height: 16),
           ChartSemantics(
-            label: 'Сравнение. ${_metricNames[_compareMetricA]}: ${describeSeries(seriesA, labels: labels)}. '
-                '${_metricNames[_compareMetricB]}: ${describeSeries(seriesB, labels: labels)}',
+            label: tr.comparisonChart(_metricNames[_compareMetricA], describeSeries(seriesA, labels: labels), _metricNames[_compareMetricB], describeSeries(seriesB, labels: labels)),
             child: SizedBox(
               height: 170,
               width: double.infinity,
@@ -123,7 +122,7 @@ class _ComparisonCardState extends State<ComparisonCard> {
           const SizedBox(height: 8),
           Text(pointsNote, style: const TextStyle(color: AppColors.text, fontSize: 11, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
-          const Text('Каждая кривая приведена к своему диапазону (от минимума до максимума), чтобы сравнить форму.', style: TextStyle(color: AppColors.muted, fontSize: 11)),
+          Text(tr.cmpNormalized, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
         ],
       ),
     );

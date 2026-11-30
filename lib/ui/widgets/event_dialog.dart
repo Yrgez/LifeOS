@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 import '../../core/currency.dart';
@@ -6,6 +6,7 @@ import '../../core/utils.dart';
 import '../../models/life_event.dart';
 import '../../models/life_process.dart';
 import '../../models/models.dart';
+import '../../l10n/l10n.dart';
 
 Color dimensionColor(String d) => switch (d) {
       LifeDimension.body => AppColors.body,
@@ -206,12 +207,12 @@ class _EventDialogState extends State<_EventDialog> {
               children: [
                 Expanded(
                   child: Text(
-                    editing ? 'Новая версия события' : 'Новое событие',
+                    editing ? tr.eventNewVersion : tr.eventNew,
                     style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -0.4),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Закрыть',
+                  tooltip: tr.close,
                   onPressed: () => Navigator.pop(context),
                   style: IconButton.styleFrom(backgroundColor: AppColors.raised, side: const BorderSide(color: AppColors.border)),
                   icon: const Icon(Icons.close, size: 18, color: Color(0xFFC8C8CC)),
@@ -220,18 +221,18 @@ class _EventDialogState extends State<_EventDialog> {
             ),
             const SizedBox(height: 12),
             if (editing)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 10),
-                child: Text('Прежняя версия останется в истории.', style: TextStyle(color: AppColors.muted, fontSize: 11)),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(tr.previousVersionStays, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
               ),
             TextField(
               key: const ValueKey('event_title'),
               controller: _title,
               maxLength: LifeEvent.maxTitle,
-              decoration: _dec('Что произошло?'),
+              decoration: _dec(tr.whatHappened),
               onChanged: (_) => setState(() {}),
             ),
-            fieldLabel('ИЗМЕРЕНИЯ'),
+            fieldLabel(tr.dimensionsCaps),
             Wrap(
               spacing: 8,
               children: [
@@ -245,11 +246,11 @@ class _EventDialogState extends State<_EventDialog> {
                   ),
               ],
             ),
-            fieldLabel('ВИД'),
+            fieldLabel(tr.kindCaps),
             DropdownButtonFormField<String>(
               initialValue: _kind,
               isExpanded: true, // длинное название вида при крупном шрифте обрезается, а не вылезает за край
-              decoration: _dec('Вид события'),
+              decoration: _dec(tr.eventKind),
               items: [
                 // «обзор» создаётся только экраном обзора недели
                   for (final e in LifeEventKind.labels.entries)
@@ -257,20 +258,20 @@ class _EventDialogState extends State<_EventDialog> {
               ],
               onChanged: (v) => setState(() => _kind = v ?? _kind),
             ),
-            fieldLabel('КОГДА'),
+            fieldLabel(tr.whenCaps),
             OutlinedButton.icon(
               onPressed: _pickDate,
               icon: const Icon(Icons.event, size: 16),
               label: Text('${fmtDate(_at)} ${fmtTime(_at)}'),
             ),
-            fieldLabel('РЕСУРСЫ (НЕОБЯЗАТЕЛЬНО)'),
+            fieldLabel(tr.resourcesOptionalCaps),
             Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: _minutes,
                     keyboardType: TextInputType.number,
-                    decoration: _dec('Время, мин'),
+                    decoration: _dec(tr.timeMin),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
@@ -279,7 +280,7 @@ class _EventDialogState extends State<_EventDialog> {
                   child: TextField(
                     controller: _money,
                     keyboardType: TextInputType.number,
-                    decoration: _dec('Деньги, $cur'),
+                    decoration: _dec(tr.moneyCur(cur)),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
@@ -301,7 +302,7 @@ class _EventDialogState extends State<_EventDialog> {
               ),
             ],
             const SizedBox(height: 8),
-            const Text('Энергия — ваша оценка, сколько сил ушло (1 — почти не ушло, 5 — всё)', style: TextStyle(color: AppColors.muted, fontSize: 11)),
+            Text(tr.energyHelp, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
             const SizedBox(height: 4),
             Wrap(
               spacing: 6,
@@ -315,7 +316,7 @@ class _EventDialogState extends State<_EventDialog> {
               ],
             ),
             if (widget.goals.isNotEmpty) ...[
-              fieldLabel('ВЕДЁТ К ЦЕЛЯМ'),
+              fieldLabel(tr.leadsToGoalsCaps),
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
@@ -330,7 +331,7 @@ class _EventDialogState extends State<_EventDialog> {
               ),
             ],
             if (_processOptions.isNotEmpty) ...[
-              fieldLabel('В ПРОЦЕССЕ'),
+              fieldLabel(tr.inProcessCaps),
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
@@ -345,8 +346,8 @@ class _EventDialogState extends State<_EventDialog> {
                 ],
               ),
             ],
-            fieldLabel('ЗАМЕТКА'),
-            TextField(controller: _note, maxLines: 3, maxLength: LifeEvent.maxNote, decoration: _dec('Подробности, контекст')),
+            fieldLabel(tr.noteCaption),
+            TextField(controller: _note, maxLines: 3, maxLength: LifeEvent.maxNote, decoration: _dec(tr.detailsContext)),
             const SizedBox(height: 20),
             ElevatedButton(
               key: const ValueKey('event_save'),
@@ -373,7 +374,7 @@ class _EventDialogState extends State<_EventDialog> {
                   : null,
               child: Row(
                 children: [
-                  Expanded(child: Text(editing ? 'Сохранить версию' : 'Зафиксировать', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+                  Expanded(child: Text(editing ? tr.saveVersion : tr.recordAction, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
                   Container(
                     width: 40,
                     height: 40,

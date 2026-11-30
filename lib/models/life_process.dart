@@ -7,6 +7,7 @@
 // Целостность истории: смена статуса не затирает прежний, а дописывается в [statusLog].
 
 import 'life_event.dart';
+import '../l10n/l10n.dart';
 
 const int _maxMs = 8640000000000000;
 
@@ -24,7 +25,7 @@ class ProcessStatus {
   static const stopped = 'stopped'; // прекращён: решено не продолжать
 
   static const all = [active, paused, completed, stopped];
-  static const labels = {active: 'Идёт', paused: 'На паузе', completed: 'Завершён', stopped: 'Прекращён'};
+  static Map<String, String> get labels => {active: tr.statusActive, paused: tr.statusPaused, completed: tr.statusCompleted, stopped: tr.statusStopped};
   static bool isValid(String s) => labels.containsKey(s);
   static bool isOpen(String s) => s == active || s == paused;
 }
@@ -59,7 +60,7 @@ class RhythmPeriod {
   static const month = 'month';
   static const all = [week, month];
   static const maxTimes = {week: 7, month: 31};
-  static const labels = {week: 'в неделю', month: 'в месяц'};
+  static Map<String, String> get labels => {week: tr.perWeek, month: tr.perMonth};
 }
 
 /// Запись журнала ритма: с момента [at] процесс задуман как [times] раз за [period].

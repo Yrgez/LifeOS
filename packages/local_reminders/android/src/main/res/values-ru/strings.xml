@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="catenna_reminders_channel">Напоминания</string>
+    <string name="catenna_reminders_channel_description">Отметка дня, сроки счетов, обзор недели</string>
+    <string name="catenna_reminder_public">Напоминание</string>
+</resources>

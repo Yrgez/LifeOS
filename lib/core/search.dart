@@ -6,6 +6,7 @@ import '../models/life_task.dart';
 import '../models/models.dart';
 import 'currency.dart';
 import 'finance_categories.dart';
+import '../l10n/l10n.dart';
 
 /// Поиск по записям человека: события, операции, отметки дня, процессы, цели, достижения, счета.
 /// Чистая логика без Flutter. Без «умных» догадок: ищется то, что написано, без учёта регистра и «ё/е»;
@@ -20,14 +21,14 @@ class SearchKind {
   static const bill = 'bill';
   static const task = 'task';
 
-  static const labels = {
-    event: 'Событие',
-    transaction: 'Операция',
-    checkIn: 'Отметка дня',
-    process: 'Процесс',
-    goal: 'Цель',
-    bill: 'Счёт',
-    task: 'Задача',
+  static Map<String, String> get labels => {
+    event: tr.kindEventLabel,
+    transaction: tr.kindTransactionLabel,
+    checkIn: tr.checkIn,
+    process: tr.process,
+    goal: tr.goal,
+    bill: tr.bill,
+    task: tr.task,
   };
 }
 
@@ -107,7 +108,7 @@ List<SearchHit> searchRecords(
       kind: SearchKind.checkIn,
       refId: c.day,
       at: DateTime(day.year, day.month, day.day, 21),
-      title: [if (c.rating != null) 'день ${c.rating} из ${DayCheckIn.maxRating}', ...c.tags].join(' · '),
+      title: [if (c.rating != null) tr.dayRatingOf(c.rating!, DayCheckIn.maxRating), ...c.tags].join(' · '),
       snippet: c.note,
     ));
   }
@@ -121,7 +122,7 @@ List<SearchHit> searchRecords(
   }
   for (final t in tasks) {
     if (!_matches(tokens, [t.title, t.note])) continue;
-    final status = switch (t.status) { TaskStatus.done => 'сделано', TaskStatus.cancelled => 'отменена', TaskStatus.open => '' };
+    final status = switch (t.status) { TaskStatus.done => tr.taskDoneShort, TaskStatus.cancelled => tr.taskCancelledShort, TaskStatus.open => '' };
     out.add(SearchHit(
       kind: SearchKind.task,
       refId: t.id,

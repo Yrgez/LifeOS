@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/graph_stats.dart';
 import '../../core/theme.dart';
@@ -12,17 +12,18 @@ import '../widgets/form_dialog.dart';
 import '../widgets/toast.dart';
 import '../widgets/confirm_dialog.dart';
 import 'events_screen.dart';
+import '../../l10n/l10n.dart';
 
 /// Сферы узлов (хранятся как есть) — показываются через измерения жизни.
-const _categoryNames = {
-  'mind': 'Разум · смыслы, цели',
-  'wealth': 'Материальное · деньги, капитал',
-  'gym': 'Тело · тренировки',
-  'health': 'Тело · здоровье, отдых',
+Map<String, String> get _categoryNames => {
+  'mind': tr.sphereMind,
+  'wealth': tr.sphereWealth,
+  'gym': tr.sphereGym,
+  'health': tr.sphereHealth,
 };
 
 /// Фильтр по измерению → какие сферы узлов он показывает.
-const _filters = {'all': 'Все', 'body': 'Тело', 'mind': 'Разум', 'material': 'Материальное'};
+Map<String, String> get _filters => {'all': tr.all, 'body': tr.dimBody, 'mind': tr.dimMind, 'material': tr.dimMaterial};
 const _filterCategories = {
   'body': {'gym', 'health'},
   'mind': {'mind'},
@@ -30,7 +31,7 @@ const _filterCategories = {
 };
 
 
-const _weightNames = {'1': 'Слабая', '2': 'Средняя', '3': 'Сильная'};
+Map<String, String> get _weightNames => {'1': tr.strengthWeak, '2': tr.strengthMedium, '3': tr.strengthStrong};
 
 /// Граф связей: зум и панорама (щипок / перетаскивание пустого места), перетаскивание узлов,
 /// правка узлов и связей, типы и сила связей, анализ влияния.
@@ -163,13 +164,13 @@ class _GraphScreenState extends State<GraphScreen> {
   Map<String, String> _refOptions({GraphNode? node}) {
     bool free(NodeRef r) => c.nodeForRef(r) == null || c.nodeForRef(r)!.id == node?.id;
     return {
-      '': 'Не связан',
+      '': tr.notLinked,
       for (final p in c.processes)
-        if (free(NodeRef(NodeRef.process, p.id))) 'process:${p.id}': 'Процесс: ${p.title}',
+        if (free(NodeRef(NodeRef.process, p.id))) 'process:${p.id}': tr.processTitle(p.title),
       for (final g in c.goalChoices([node?.ref?.id]))
-        if (free(NodeRef(NodeRef.goal, g.id))) 'goal:${g.id}': 'Цель: ${g.title}',
+        if (free(NodeRef(NodeRef.goal, g.id))) 'goal:${g.id}': tr.goalTitle(g.title),
       // связь с удалённой сущностью остаётся выбранной, пока её не сменят явно
-      if (node?.ref != null && c.refTitle(node!.ref!) == null) _refKey(node.ref): '${node.label} (удалён)',
+      if (node?.ref != null && c.refTitle(node!.ref!) == null) _refKey(node.ref): tr.labelDeleted(node.label),
     };
   }
 
@@ -185,8 +186,8 @@ class _GraphScreenState extends State<GraphScreen> {
     showToast(
       context,
       r.nodes == 0 && r.edges == 0
-          ? 'Все процессы и цели уже на графе'
-          : 'Добавлено узлов: ${r.nodes}, связей «процесс → цель»: ${r.edges}',
+          ? tr.allOnGraph
+          : tr.nodesAdded(r.nodes, r.edges),
     );
   }
 
@@ -194,14 +195,14 @@ class _GraphScreenState extends State<GraphScreen> {
     final refs = _refOptions();
     final r = await showFormDialog(
       context,
-      title: 'Создать узел графа',
-      actionLabel: 'Создать',
+      title: tr.nodeCreate,
+      actionLabel: tr.create,
       accent: AppColors.accent,
       actionTextColor: Colors.black,
       fields: [
-        if (refs.length > 1) FieldSpec('ref', 'Связать с процессом или целью', initial: '', options: refs),
-        const FieldSpec('title', 'Название узла', help: 'У связанного узла название берётся из процесса или цели'),
-        const FieldSpec('cat', 'Сфера жизни', initial: 'mind', options: _categoryNames),
+        if (refs.length > 1) FieldSpec('ref', tr.linkToProcessOrGoal, initial: '', options: refs),
+        FieldSpec('title', tr.nodeName, help: tr.nodeNameFromLink),
+        FieldSpec('cat', tr.lifeSphere, initial: 'mind', options: _categoryNames),
       ],
       validate: (v) => v['title']!.isNotEmpty || (v['ref'] ?? '').isNotEmpty,
     );
@@ -217,15 +218,15 @@ class _GraphScreenState extends State<GraphScreen> {
   Future<void> _editNodeDialog(GraphNode n) async {
     final r = await showFormDialog(
       context,
-      title: 'Изменить узел',
-      actionLabel: 'Сохранить',
+      title: tr.nodeEdit,
+      actionLabel: tr.save,
       accent: AppColors.accent,
       actionTextColor: Colors.black,
       fields: [
         // подписи «живых» и связанных узлов подставляются из данных — переименовать их нельзя
-        if (n.ref == null) FieldSpec('title', 'Название узла', initial: n.label),
-        FieldSpec('ref', 'Связь с процессом или целью', initial: _refKey(n.ref), options: _refOptions(node: n)),
-        FieldSpec('cat', 'Сфера жизни', initial: n.category, options: _categoryNames),
+        if (n.ref == null) FieldSpec('title', tr.nodeName, initial: n.label),
+        FieldSpec('ref', tr.linkToProcessOrGoalShort, initial: _refKey(n.ref), options: _refOptions(node: n)),
+        FieldSpec('cat', tr.lifeSphere, initial: n.category, options: _categoryNames),
       ],
       validate: (v) => n.ref != null || v['title']!.isNotEmpty,
     );
@@ -242,26 +243,26 @@ class _GraphScreenState extends State<GraphScreen> {
 
     final r = await showFormDialog(
       context,
-      title: 'Связать узлы графа',
-      actionLabel: 'Соединить',
+      title: tr.linkNodes,
+      actionLabel: tr.connect,
       accent: AppColors.accent,
       actionTextColor: Colors.black,
       fields: [
-        FieldSpec('from', 'Откуда', initial: from, options: options),
-        FieldSpec('to', 'Куда', initial: to, options: options),
-        const FieldSpec('kind', 'Тип связи', initial: EdgeKind.related, options: {
-          EdgeKind.related: 'Связаны (без направления)',
-          EdgeKind.supports: 'Откуда → помогает → куда',
-          EdgeKind.conflicts: 'Откуда → мешает → куда',
+        FieldSpec('from', tr.from, initial: from, options: options),
+        FieldSpec('to', tr.to, initial: to, options: options),
+        FieldSpec('kind', tr.linkType, initial: EdgeKind.related, options: {
+          EdgeKind.related: tr.linkRelatedOpt,
+          EdgeKind.supports: tr.linkSupportsOpt,
+          EdgeKind.conflicts: tr.linkConflictsOpt,
         }),
-        const FieldSpec('w', 'Сила связи', initial: '1', options: _weightNames),
+        FieldSpec('w', tr.linkStrength, initial: '1', options: _weightNames),
       ],
       validate: (v) => v['from'] != v['to'],
     );
     if (r == null || !mounted) return;
     final ok = c.addEdge(r['from']!, r['to']!, kind: r['kind']!, weight: int.parse(r['w']!));
     if (!ok) {
-      showToast(context, 'Эти узлы уже связаны — выберите связь на графе и измените её');
+      showToast(context, tr.nodesAlreadyLinked);
     }
   }
 
@@ -271,18 +272,18 @@ class _GraphScreenState extends State<GraphScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Граф связей'),
+        title: Text(tr.secGraph),
         backgroundColor: AppColors.panel,
         elevation: 0,
         actions: [
           IconButton(
             key: const ValueKey('graph_from_entities'),
             icon: const Icon(Icons.account_tree_outlined),
-            tooltip: 'Собрать из процессов и целей',
+            tooltip: tr.buildFromProcesses,
             onPressed: _fromEntities,
           ),
-          IconButton(key: const ValueKey('graph_add_node'), icon: const Icon(Icons.add), tooltip: 'Добавить узел', onPressed: _addNodeDialog),
-          IconButton(icon: const Icon(Icons.link), tooltip: 'Связать узлы', onPressed: () => _addEdgeDialog(_selectedNodeId)),
+          IconButton(key: const ValueKey('graph_add_node'), icon: const Icon(Icons.add), tooltip: tr.nodeAdd, onPressed: _addNodeDialog),
+          IconButton(icon: const Icon(Icons.link), tooltip: tr.linkNodesShort, onPressed: () => _addEdgeDialog(_selectedNodeId)),
           const SizedBox(width: 4),
         ],
       ),
@@ -303,8 +304,8 @@ class _GraphScreenState extends State<GraphScreen> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
           child: Text(
             [
-              '${c.graphNodes.length} узлов · ${c.graphEdges.length} связей',
-              if (isolated.isNotEmpty) 'без связей: ${isolated.length}',
+              tr.nodesAndLinks(c.graphNodes.length, c.graphEdges.length),
+              if (isolated.isNotEmpty) tr.withoutLinks(isolated.length),
             ].join(' · '),
             key: const ValueKey('graph_counts'),
             style: const TextStyle(color: AppColors.muted, fontSize: 13),
@@ -363,11 +364,11 @@ class _GraphScreenState extends State<GraphScreen> {
           ),
         Expanded(child: _canvas(isolated)),
         if (c.graphNodes.isNotEmpty && node == null && edge == null)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
             child: Text(
-              'Зелёная стрелка — помогает, красный пунктир — мешает, серая линия — связаны; толщина — сила. Щипок — масштаб.',
-              style: TextStyle(color: AppColors.muted, fontSize: 11),
+              tr.graphLegend,
+              style: const TextStyle(color: AppColors.muted, fontSize: 11),
             ),
           ),
         if (node != null) _nodePanel(node),
@@ -384,18 +385,18 @@ class _GraphScreenState extends State<GraphScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Граф пуст. Его можно собрать из ваших процессов и целей — связи «процесс → цель» берутся из того, что вы уже указали.',
+              Text(
+                tr.graphEmpty,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted, fontSize: 13),
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
               const SizedBox(height: 16),
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.black),
                 onPressed: _fromEntities,
-                child: const Text('Собрать из процессов и целей'),
+                child: Text(tr.buildFromProcesses),
               ),
-              TextButton(onPressed: _addNodeDialog, child: const Text('Добавить узел вручную')),
+              TextButton(onPressed: _addNodeDialog, child: Text(tr.nodeAddManually)),
             ],
           ),
         ),
@@ -446,7 +447,7 @@ class _GraphScreenState extends State<GraphScreen> {
                               visibleCategories: _filterCategories[_filter],
                               semanticLabels: {
                                 for (final n in c.graphNodes)
-                                  n.id: '${n.label}. ${isolated.contains(n.id) ? 'Без связей' : 'Связей: ${c.graphEdges.where((e) => e.fromId == n.id || e.toId == n.id).length}'}',
+                                  n.id: '${n.label}. ${isolated.contains(n.id) ? tr.noLinksCap : tr.linksCount(c.graphEdges.where((e) => e.fromId == n.id || e.toId == n.id).length)}',
                               },
                               onSelect: (id) => setState(() {
                                 _selectedNodeId = id;
@@ -464,12 +465,12 @@ class _GraphScreenState extends State<GraphScreen> {
                   right: 10,
                   child: Column(
                     children: [
-                      _canvasButton(Icons.donut_large_outlined, 'Расставить по кругу', () {
+                      _canvasButton(Icons.donut_large_outlined, tr.arrangeInCircle, () {
                         c.autoLayoutRadial();
                         _tc.value = Matrix4.identity();
                       }),
                       const SizedBox(height: 8),
-                      _canvasButton(Icons.center_focus_strong_outlined, 'Сбросить масштаб', () => _tc.value = Matrix4.identity()),
+                      _canvasButton(Icons.center_focus_strong_outlined, tr.resetZoom, () => _tc.value = Matrix4.identity()),
                     ],
                   ),
                 ),
@@ -515,20 +516,20 @@ class _GraphScreenState extends State<GraphScreen> {
             const SizedBox(width: 10),
           ],
           Expanded(child: Text(text, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-          IconButton(tooltip: 'Закрыть', icon: const Icon(Icons.close, color: AppColors.muted, size: 20), onPressed: _clearSelection),
+          IconButton(tooltip: tr.close, icon: const Icon(Icons.close, color: AppColors.muted, size: 20), onPressed: _clearSelection),
         ],
       );
 
   Future<void> _deleteNode(GraphNode node) async {
     final ok = await confirmDialog(context,
-        title: 'Удалить узел?', message: '«${node.label}» и его связи исчезнут с графа. Процессы, цели и журналы не затрагиваются.', confirmLabel: 'Удалить', danger: true);
+        title: tr.nodeDeleteQ, message: tr.nodeDeleteMsg(node.label), confirmLabel: tr.delete, danger: true);
     if (!ok || !mounted) return;
     c.deleteNode(node.id);
     _clearSelection();
   }
 
   Future<void> _deleteEdge(GraphEdge edge) async {
-    final ok = await confirmDialog(context, title: 'Удалить связь?', message: 'Узлы останутся на графе.', confirmLabel: 'Удалить', danger: true);
+    final ok = await confirmDialog(context, title: tr.linkDeleteQ, message: tr.nodesStay, confirmLabel: tr.delete, danger: true);
     if (!ok || !mounted) return;
     c.removeEdge(edge.key);
     _clearSelection();
@@ -548,7 +549,7 @@ class _GraphScreenState extends State<GraphScreen> {
         if (node.ref != null) _refLine(node.ref!),
         const SizedBox(height: 10),
         if (links.isEmpty)
-          const Text('Связей нет', style: TextStyle(color: AppColors.muted, fontSize: 13))
+          Text(tr.noLinks, style: const TextStyle(color: AppColors.muted, fontSize: 13))
         else
           Wrap(
             spacing: 6,
@@ -559,7 +560,7 @@ class _GraphScreenState extends State<GraphScreen> {
                   visualDensity: VisualDensity.compact,
                   label: Text(
                     '${EdgeKind.isDirected(l.edge.kind) ? (l.outgoing ? '→ ' : '← ') : '— '}'
-                    '${l.edge.kind == EdgeKind.conflicts ? 'мешает: ' : ''}${l.other.label}',
+                    '${l.edge.kind == EdgeKind.conflicts ? tr.hindersPrefix : ''}${l.other.label}',
                     style: const TextStyle(fontSize: 13),
                   ),
                   onPressed: () => setState(() {
@@ -572,7 +573,7 @@ class _GraphScreenState extends State<GraphScreen> {
         if (reachNames.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(
-            'По цепочке связей ведёт к ${reachNames.length}: ${reachNames.take(4).join(', ')}${reachNames.length > 4 ? '…' : ''}',
+            tr.chainLeadsTo(reachNames.length, reachNames.take(4).join(', '), reachNames.length > 4 ? '…' : ''),
             style: const TextStyle(color: AppColors.muted, fontSize: 13),
           ),
         ],
@@ -583,14 +584,14 @@ class _GraphScreenState extends State<GraphScreen> {
             Expanded(
               child: Wrap(
                 children: [
-                  TextButton.icon(onPressed: () => _addEdgeDialog(node.id), icon: const Icon(Icons.link, size: 18), label: const Text('Связать')),
-                  TextButton.icon(onPressed: () => _editNodeDialog(node), icon: const Icon(Icons.edit_outlined, size: 18), label: const Text('Изменить')),
+                  TextButton.icon(onPressed: () => _addEdgeDialog(node.id), icon: const Icon(Icons.link, size: 18), label: Text(tr.link)),
+                  TextButton.icon(onPressed: () => _editNodeDialog(node), icon: const Icon(Icons.edit_outlined, size: 18), label: Text(tr.edit)),
                 ],
               ),
             ),
             IconButton(
               key: const ValueKey('graph_delete_node'),
-              tooltip: 'Удалить узел',
+              tooltip: tr.nodeDelete,
               onPressed: () => _deleteNode(node),
               icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.muted),
             ),
@@ -603,9 +604,9 @@ class _GraphScreenState extends State<GraphScreen> {
   /// Строка связи узла: что это за сущность, переход к ней, или пометка, что она удалена.
   Widget _refLine(NodeRef ref) {
     final title = c.refTitle(ref);
-    final kind = ref.type == NodeRef.process ? 'Процесс' : 'Цель';
+    final kind = ref.type == NodeRef.process ? tr.process : tr.goal;
     if (title == null) {
-      return Text('$kind удалён(а) — узел хранит последнее название', style: const TextStyle(color: AppColors.muted, fontSize: 13));
+      return Text(tr.entityDeleted(kind), style: const TextStyle(color: AppColors.muted, fontSize: 13));
     }
     final open = ref.type == NodeRef.process
         ? EventsScreen(controller: c, processId: ref.id)
@@ -617,7 +618,7 @@ class _GraphScreenState extends State<GraphScreen> {
         style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32)),
         onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => open)),
         icon: Icon(ref.type == NodeRef.process ? Icons.autorenew : Icons.flag_outlined, size: 16),
-        label: Text('$kind: события и ресурсы', style: const TextStyle(fontSize: 13)),
+        label: Text(tr.entityEventsResources(kind), style: const TextStyle(fontSize: 13)),
       ),
     );
   }
@@ -631,9 +632,9 @@ class _GraphScreenState extends State<GraphScreen> {
       children: [
         _panelTitle('$from $arrow $to'),
         if (c.edgeEvidence(edge) case final ev?)
-          Text('По журналу: $ev', key: const ValueKey('edge_evidence'), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+          Text(tr.fromLog(ev), key: const ValueKey('edge_evidence'), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
         const SizedBox(height: 12),
-        const Text('ТИП СВЯЗИ', style: AppText.caption),
+        Text(tr.linkTypeCaps, style: AppText.caption),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -649,7 +650,7 @@ class _GraphScreenState extends State<GraphScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        const Text('СИЛА СВЯЗИ', style: AppText.caption),
+        Text(tr.linkStrengthCaps, style: AppText.caption),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -668,7 +669,7 @@ class _GraphScreenState extends State<GraphScreen> {
         TextButton.icon(
           onPressed: () => _deleteEdge(edge),
           icon: const Icon(Icons.link_off, size: 18, color: AppColors.muted),
-          label: const Text('Удалить связь', style: TextStyle(color: AppColors.muted)),
+          label: Text(tr.linkDelete, style: const TextStyle(color: AppColors.muted)),
         ),
       ],
     );

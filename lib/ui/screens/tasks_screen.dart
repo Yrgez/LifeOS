@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../models/life_task.dart';
 import '../../state/app_controller.dart';
 import '../widgets/task_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// Все задачи: на сегодня (с невыполненными с прошлых дней), дальше по дням, без даты, сделанные за неделю.
 class TasksScreen extends StatelessWidget {
@@ -16,12 +17,12 @@ class TasksScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Задачи'), backgroundColor: AppColors.panel, elevation: 0),
+      appBar: AppBar(title: Text(tr.secTasks), backgroundColor: AppColors.panel, elevation: 0),
       floatingActionButton: FloatingActionButton(
         key: const ValueKey('add_task'),
         backgroundColor: AppColors.accent,
         foregroundColor: Colors.black,
-        tooltip: 'Новая задача',
+        tooltip: tr.taskNew,
         onPressed: () => showTaskSheet(context, c),
         child: const Icon(Icons.add),
       ),
@@ -40,17 +41,17 @@ class TasksScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
             children: [
-              const Text(
-                'Задача — намерение. «Сделано» записывает событие в журнал: с него считаются время, процессы и цели.',
-                style: TextStyle(color: AppColors.muted, fontSize: 13),
+              Text(
+                tr.tasksIntro,
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
-              _Group(title: 'СЕГОДНЯ', empty: 'На сегодня задач нет', children: [for (final t in today) TaskRow(controller: c, task: t)]),
+              _Group(title: tr.todayCaps, empty: tr.noTasksForToday, children: [for (final t in today) TaskRow(controller: c, task: t)]),
               for (final e in byDay.entries)
                 _Group(title: taskDayLabel(e.key, now).toUpperCase(), children: [for (final t in e.value) TaskRow(controller: c, task: t, showDay: false)]),
-              if (someday.isNotEmpty) _Group(title: 'БЕЗ ДАТЫ', children: [for (final t in someday) TaskRow(controller: c, task: t, showDay: false)]),
+              if (someday.isNotEmpty) _Group(title: tr.noDateCaps, children: [for (final t in someday) TaskRow(controller: c, task: t, showDay: false)]),
               if (done.isNotEmpty)
                 _Group(
-                  title: 'СДЕЛАНО ЗА НЕДЕЛЮ',
+                  title: tr.doneThisWeekCaps,
                   children: [
                     for (final t in done)
                       Row(
@@ -61,7 +62,7 @@ class TasksScreen extends StatelessWidget {
                             child: Text('${t.title} · ${shortDate(t.doneChange!.at)}',
                                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                           ),
-                          TextButton(onPressed: () => c.reopenTask(t.id), child: const Text('Вернуть')),
+                          TextButton(onPressed: () => c.reopenTask(t.id), child: Text(tr.restore)),
                         ],
                       ),
                   ],

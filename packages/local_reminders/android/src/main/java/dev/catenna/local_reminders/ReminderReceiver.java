@@ -19,8 +19,8 @@ public class ReminderReceiver extends BroadcastReceiver {
     static void ensureChannel(Context context) {
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm.getNotificationChannel(CHANNEL) == null) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "Напоминания", NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("Отметка дня, сроки счетов, обзор недели");
+            NotificationChannel ch = new NotificationChannel(CHANNEL, context.getString(R.string.catenna_reminders_channel), NotificationManager.IMPORTANCE_DEFAULT);
+            ch.setDescription(context.getString(R.string.catenna_reminders_channel_description));
             nm.createNotificationChannel(ch);
         }
     }
@@ -42,7 +42,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         Notification publicVersion = new Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_catenna_reminder)
                 .setContentTitle("Catenna")
-                .setContentText("Напоминание")
+                .setContentText(context.getString(R.string.catenna_reminder_public))
                 .build();
         Notification.Builder b = new Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_catenna_reminder)

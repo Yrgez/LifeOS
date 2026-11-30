@@ -1,6 +1,7 @@
 import '../models/life_event.dart';
 import '../models/life_process.dart';
 import 'utils.dart';
+import '../l10n/l10n.dart';
 
 /// Ритм процесса: сколько раз за неделю (месяц) он задуман и сколько было на деле. Чистая логика без Flutter.
 /// «Раз» — день, в котором есть событие процесса: две записи за день — один раз.
@@ -62,16 +63,12 @@ List<RhythmSpan> rhythmHistory(LifeProcess p, List<LifeEvent> current, DateTime 
   return out;
 }
 
-/// «1 раз», «3 раза», «5 раз».
-String timesLabel(int n) {
-  final m10 = n % 10, m100 = n % 100;
-  final word = m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'раза' : 'раз';
-  return '$n $word';
-}
+/// «1 раз», «3 раза», «5 раз» / «1 time», «3 times».
+String timesLabel(int n) => tr.timesCount(n);
 
 /// «3 раза в неделю».
 String rhythmLabel(ProcessRhythm r) => '${timesLabel(r.times)} ${RhythmPeriod.labels[r.period]}';
 
 /// «на этой неделе 2 из 3» — факт текущего периода.
 String rhythmNowLabel(ProcessRhythm r, RhythmSpan s) =>
-    '${r.period == RhythmPeriod.month ? 'в этом месяце' : 'на этой неделе'} ${s.done} из ${r.times}';
+    tr.rhythmNow(r.period == RhythmPeriod.month ? tr.thisMonth : tr.thisWeek, s.done, r.times);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/app.dart';
 import 'package:catenna/data/app_data.dart';
@@ -452,12 +452,16 @@ void main() {
       await tester.pumpAndSettle();
       await openSettings(tester);
 
+      await tester.ensureVisible(find.text('Загрузить примеры данных')); // в настройках появился пункт «Язык»
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Загрузить примеры данных'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Отмена'));
       await tester.pumpAndSettle();
       expect(c.goals, isEmpty);
 
+      await tester.ensureVisible(find.text('Загрузить примеры данных'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Загрузить примеры данных'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Заменить'));

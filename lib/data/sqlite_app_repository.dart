@@ -46,7 +46,7 @@ class SqliteAppRepository implements AppRepository {
   static const _kvKeys = [
     'netWorth', 'monthlyIncome', 'monthlyExpense', 'dailySteps', 'activeCalories', 'proteinGrams', 'lastDay',
     'healthEnabled', 'lastHealthSyncMs',
-    'userName', 'stepsGoal', 'proteinGoal', 'onboardingDone', 'currency', 'heightCm', 'bodyGoal',
+    'userName', 'stepsGoal', 'proteinGoal', 'onboardingDone', 'currency', 'language', 'heightCm', 'bodyGoal',
     'hiddenSections',
   ];
 

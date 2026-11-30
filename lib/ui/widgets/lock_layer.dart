@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 import '../../security/app_lock.dart';
+import '../../l10n/l10n.dart';
 
 /// Слой защиты поверх всего приложения (включая открытые экраны и диалоги):
 /// экран блокировки, когда приложение заблокировано, и «шторка» вместо содержимого в списке приложений.
@@ -74,9 +75,9 @@ class _LockScreenState extends State<LockScreen> {
                   child: const Icon(Icons.lock, color: AppColors.accent, size: 36),
                 ),
                 const SizedBox(height: 20),
-                const Text('Catenna заблокирован', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(tr.catennaLocked, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                const Text('Подтвердите личность, чтобы продолжить', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                Text(tr.confirmIdentity, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                 if (lock.message != null) ...[
                   const SizedBox(height: 14),
                   Text(lock.message!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.text, fontSize: 13)),
@@ -86,7 +87,7 @@ class _LockScreenState extends State<LockScreen> {
                   style: ElevatedButton.styleFrom(minimumSize: const Size(200, 46)),
                   onPressed: lock.authenticating ? null : lock.unlock,
                   icon: const Icon(Icons.fingerprint, color: Colors.black),
-                  label: const Text('Разблокировать', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+                  label: Text(tr.unlock, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
                 ),
               ],
             ),

@@ -85,7 +85,7 @@ extension BillOps on AppController {
           isIncome: false,
           amount: sum,
           categoryId: b.categoryId,
-          note: 'Счёт: ${b.title}',
+          note: tr.billTxNote(b.title),
           affectsNetWorth: _manualNetWorth,
         );
         _insertTx(tx, applyNetWorth: true);

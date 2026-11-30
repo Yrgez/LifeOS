@@ -1,4 +1,5 @@
 import 'utils.dart';
+import '../l10n/l10n.dart';
 
 /// Разбор банковской выписки в CSV. Чистая логика без Flutter.
 ///
@@ -226,11 +227,11 @@ ParsedStatement parseStatement(String text, ColumnMapping mapping, {required Dat
     final line = k < lines.length ? lines[k] : t.headerLine + k + 1;
     final at = parseStatementDate(cell(r, mapping.date));
     if (at == null) {
-      rejected.add(RejectedRow(line, 'не распознана дата «${cell(r, mapping.date).trim()}»'));
+      rejected.add(RejectedRow(line, tr.rejDate(cell(r, mapping.date).trim())));
       continue;
     }
     if (at.isAfter(now.add(const Duration(days: 1)))) {
-      rejected.add(RejectedRow(line, 'дата в будущем'));
+      rejected.add(RejectedRow(line, tr.rejFuture));
       continue;
     }
     int? signed;
@@ -242,11 +243,11 @@ ParsedStatement parseStatement(String text, ColumnMapping mapping, {required Dat
       if (inc != null || exp != null) signed = (inc?.abs() ?? 0) - (exp?.abs() ?? 0);
     }
     if (signed == null) {
-      rejected.add(RejectedRow(line, 'не распознана сумма'));
+      rejected.add(RejectedRow(line, tr.rejAmount));
       continue;
     }
     if (signed == 0) {
-      rejected.add(RejectedRow(line, 'нулевая сумма'));
+      rejected.add(RejectedRow(line, tr.rejZero));
       continue;
     }
     final note = cell(r, mapping.note).trim();

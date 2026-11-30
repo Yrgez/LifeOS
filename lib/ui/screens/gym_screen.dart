@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/sections.dart';
 import '../../core/theme.dart';
@@ -14,6 +14,7 @@ import '../widgets/comparison_card.dart';
 import '../widgets/log_set_dialog.dart';
 import 'journal_screen.dart';
 import '../widgets/adaptive_pair.dart';
+import '../../l10n/l10n.dart';
 
 /// Вкладка «Тело»: карта тела, вход в журнал, список мышечных групп.
 class GymScreen extends StatefulWidget {
@@ -61,10 +62,10 @@ class _GymScreenState extends State<GymScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Журнал тренировок', style: TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
+                    Text(tr.workoutLog, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
                     const SizedBox(height: 2),
                     Text(
-                      sets.isEmpty ? 'История подходов, прогрессия и объём' : 'За 7 дней: $cnt подх. · ${fmtVolume(vol)} кг',
+                      sets.isEmpty ? tr.workoutLogHint : tr.last7Sets(cnt, fmtVolume(vol)),
                       style: const TextStyle(color: AppColors.muted, fontSize: 13),
                     ),
                   ],
@@ -92,9 +93,9 @@ class _GymScreenState extends State<GymScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Тренировка сегодня', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                Text(tr.workoutToday, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 2),
-                Text('${sets.length} подх. · ${fmtVolume(volume)} кг — ещё не в хронике', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                Text(tr.setsNotInChronicle(sets.length, fmtVolume(volume)), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
               ],
             ),
           ),
@@ -104,9 +105,9 @@ class _GymScreenState extends State<GymScreen> {
             style: ElevatedButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
             onPressed: () {
               final id = c.recordWorkoutEvent(c.now);
-              showToast(context, id == null ? 'Не удалось записать событие' : 'Тренировка записана событием');
+              showToast(context, id == null ? tr.eventNotRecorded : tr.workoutRecorded);
             },
-            child: const Text('В события'),
+            child: Text(tr.toEvents),
           ),
         ],
       ),
@@ -123,18 +124,17 @@ class _GymScreenState extends State<GymScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Тело', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(tr.dimBody, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
           const SizedBox(height: 2),
-          const Text('Вес, восстановление, тренировки', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+          Text(tr.bodySubtitle, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 20),
           if (!c.isShown(Sections.weight) && !c.isShown(Sections.workouts))
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
               child: Text(
-                'Разделы «Вес и ИМТ» и «Тренировки» скрыты. Включить — в настройках, «Разделы». '
-                'События и процессы тела по-прежнему в «Событиях» и Хронике.',
-                key: ValueKey('body_all_hidden'),
-                style: TextStyle(color: AppColors.muted, fontSize: 13),
+                tr.bodySectionsHidden,
+                key: const ValueKey('body_all_hidden'),
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
             ),
           if (c.isShown(Sections.weight)) ...[BodyMetrics(controller: c), const SizedBox(height: 12)],
@@ -146,7 +146,7 @@ class _GymScreenState extends State<GymScreen> {
             const SizedBox(height: 16),
             ComparisonCard(controller: c),
             const SizedBox(height: 16),
-            const Text('Группы мышц', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+            Text(tr.muscleGroups, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
             const SizedBox(height: 10),
           ],
           for (final muscle in c.isShown(Sections.workouts) ? visible : const <MuscleGroup>[])
@@ -165,10 +165,10 @@ class _GymScreenState extends State<GymScreen> {
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('расч. 1RM ${muscle.maxWeight.toInt()} кг · ${muscle.lastTrainedOn(c.now)}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                      Text(tr.est1rmLine(muscle.maxWeight.toInt(), muscle.lastTrainedOn(c.now)), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                       // при крупном шрифте кнопка — под текстом: иначе название мышцы рвётся посередине
                       if (largeText(context))
-                        OutlinedButton(onPressed: () => _logWorkoutForMuscle(muscle), child: const Text('+ Подход', style: TextStyle(fontSize: 13))),
+                        OutlinedButton(onPressed: () => _logWorkoutForMuscle(muscle), child: Text(tr.addSet, style: const TextStyle(fontSize: 13))),
                     ],
                   ),
                   trailing: largeText(context)
@@ -176,7 +176,7 @@ class _GymScreenState extends State<GymScreen> {
                       : OutlinedButton(
                           style: OutlinedButton.styleFrom(minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 12)),
                           onPressed: () => _logWorkoutForMuscle(muscle),
-                          child: const Text('+ Подход', style: TextStyle(fontSize: 13)),
+                          child: Text(tr.addSet, style: const TextStyle(fontSize: 13)),
                         ),
                 ),
               ),

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Тексты уведомлений: английский — основной, русский — values-ru (по языку системы; тексты самих напоминаний приходят из Dart на языке приложения) -->
+<resources>
+    <string name="catenna_reminders_channel">Reminders</string>
+    <string name="catenna_reminders_channel_description">Day check-in, bill due dates, weekly review</string>
+    <string name="catenna_reminder_public">Reminder</string>
+</resources>

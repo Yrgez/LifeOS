@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
 import '../core/currency.dart';
 import '../core/utils.dart';
+import '../l10n/l10n.dart';
 
 // ---------------- безопасный разбор JSON ----------------
 
@@ -79,8 +80,27 @@ class MuscleGroup {
   };
 
   final String id;
-  final String name;
+  final String _name; // как записано в данных (на языке записи)
   final double recoveryHours; // за сколько часов мышца восстанавливается полностью
+
+  /// Название на текущем языке: у двенадцати встроенных групп — из перевода, иначе — как записано.
+  String get name => builtinMuscleName(id) ?? _name;
+
+  static String? builtinMuscleName(String id) => switch (id) {
+        'delts' => tr.muscleDelts,
+        'chest' => tr.muscleChest,
+        'abs' => tr.muscleAbs,
+        'biceps' => tr.muscleBiceps,
+        'forearms' => tr.muscleForearms,
+        'quads' => tr.muscleQuads,
+        'traps' => tr.muscleTraps,
+        'lats' => tr.muscleLats,
+        'triceps' => tr.muscleTriceps,
+        'glutes' => tr.muscleGlutes,
+        'hamstrings' => tr.muscleHamstrings,
+        'calves' => tr.muscleCalves,
+        _ => null,
+      };
   DateTime? lastTrainedAt;
   double maxWeight;
   List<String> lastSets;
@@ -96,7 +116,7 @@ class MuscleGroup {
 
   MuscleGroup({
     required this.id,
-    required this.name,
+    required String name,
     required this.recoveryHours,
     required this.lastTrainedAt,
     required this.maxWeight,
@@ -105,7 +125,8 @@ class MuscleGroup {
     double? baseMax,
     this.baseTrainedAt,
     List<String>? baseSets,
-  })  : baseMax = baseMax ?? maxWeight,
+  })  : _name = name,
+        baseMax = baseMax ?? maxWeight,
         baseSets = List<String>.of(baseSets ?? lastSets);
 
   /// Восстановление на момент [now] (часы контроллера) — оценка по типовому времени восстановления.
@@ -120,16 +141,16 @@ class MuscleGroup {
   /// «2 дн. назад» на момент [now].
   String lastTrainedOn(DateTime now) {
     final t = lastTrainedAt;
-    if (t == null) return 'Не тренировалась';
+    if (t == null) return tr.notTrainedYet;
     final h = now.difference(t).inHours;
-    if (h < 1) return 'Только что';
-    if (h < 24) return '$hч назад';
-    return '${h ~/ 24} дн. назад';
+    if (h < 1) return tr.justNow;
+    if (h < 24) return tr.hoursAgo(h);
+    return tr.daysAgo(h ~/ 24);
   }
 
   Map<String, dynamic> toJson() => {
         'id': id,
-        'name': name,
+        'name': _name,
         'recoveryHours': recoveryHours,
         'lastTrainedAtMs': lastTrainedAt?.millisecondsSinceEpoch,
         'maxWeight': maxWeight,
@@ -191,7 +212,7 @@ class WorkoutSet {
   /// Расчётный 1RM, округлённый до 0.1 кг.
   double get estimated1RM => round1(oneRM(weight, reps));
 
-  String get label => '${trimNum(weight)}кг × $reps';
+  String get label => tr.setLabel(trimNum(weight), reps);
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -229,7 +250,7 @@ class MetricLink {
 
   const MetricLink({required this.kind, this.muscleId, required this.target});
 
-  String get unit => kind == oneRM ? 'кг' : cur;
+  String get unit => kind == oneRM ? tr.kg : cur;
 
   Map<String, dynamic> toJson() => {'kind': kind, 'muscleId': muscleId, 'target': target};
 
@@ -385,7 +406,7 @@ class GlobalGoal {
       plan: plan == null || plan.isEmpty ? null : plan,
       id: id,
       title: title,
-      category: json['category'] as String? ?? 'Стратегия',
+      category: json['category'] as String? ?? tr.goalCategoryDefault,
       deadline: _dt(json['deadlineMs']),
       checkpoints: parseList(json['checkpoints'], GoalCheckpoint.tryFromJson, 'checkpoint', onSkip: onSkip),
       createdAt: _dt(json['ct']),
@@ -521,7 +542,7 @@ class EdgeKind {
   static const supports = 'supports'; // A помогает B (направленная)
   static const conflicts = 'conflicts'; // A мешает B (направленная)
 
-  static const labels = {related: 'Связаны', supports: 'Помогает', conflicts: 'Мешает'};
+  static Map<String, String> get labels => {related: tr.edgeRelated, supports: tr.edgeSupports, conflicts: tr.edgeConflicts};
   static bool isValid(String k) => labels.containsKey(k);
   static bool isDirected(String k) => k != related;
 }

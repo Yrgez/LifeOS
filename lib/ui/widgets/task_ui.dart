@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 import '../../core/utils.dart';
@@ -9,14 +9,15 @@ import '../../models/life_task.dart';
 import '../../state/app_controller.dart';
 import 'confirm_dialog.dart';
 import 'toast.dart';
+import '../../l10n/l10n.dart';
 
 /// «Сегодня», «завтра», «чт, 21 ноя» — день задачи словами.
 String taskDayLabel(String? day, DateTime now) {
-  if (day == null) return 'без даты';
+  if (day == null) return tr.noDate;
   final today = dayKey(now);
   final tomorrow = dayKey(DateTime(now.year, now.month, now.day + 1));
-  if (day == today) return 'сегодня';
-  if (day == tomorrow) return 'завтра';
+  if (day == today) return tr.dueToday;
+  if (day == tomorrow) return tr.dueTomorrow;
   return shortDate(dayFromKey(day));
 }
 
@@ -32,14 +33,14 @@ class TaskRow extends StatelessWidget {
   void _done(BuildContext context) {
     final ev = c.completeTask(task.id);
     if (ev == null) {
-      showToast(context, 'Не получилось отметить задачу');
+      showToast(context, tr.taskMarkFailed);
       return;
     }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: const Text('Сделано — событие записано в журнал'),
-        action: SnackBarAction(label: 'Отменить', onPressed: () => c.reopenTask(task.id)),
+        content: Text(tr.taskDoneRecorded),
+        action: SnackBarAction(label: tr.undo, onPressed: () => c.reopenTask(task.id)),
       ));
   }
 
@@ -59,7 +60,7 @@ class TaskRow extends StatelessWidget {
         if (context.mounted) await showTaskSheet(context, c, initial: task);
       case 'cancel':
         final ok = await confirmDialog(context,
-            title: 'Отменить задачу?', message: '«${task.title}» уйдёт из списков. Задача и её история сохранятся.', confirmLabel: 'Отменить задачу');
+            title: tr.taskCancelQ, message: tr.taskCancelMsg(task.title), confirmLabel: tr.taskCancel);
         if (ok) c.cancelTask(task.id);
     }
   }
@@ -72,11 +73,11 @@ class TaskRow extends StatelessWidget {
     final link = task.processId != null ? c.processById(task.processId!)?.title : null;
     final goal = task.goalId != null ? c.goals.where((g) => g.id == task.goalId).firstOrNull?.title : null;
     final meta = [
-      if (day != null && day.compareTo(today) < 0) 'назначена на ${fmtDate(dayFromKey(day))}' else if (showDay && day != today) taskDayLabel(day, now),
+      if (day != null && day.compareTo(today) < 0) tr.scheduledFor(fmtDate(dayFromKey(day))) else if (showDay && day != today) taskDayLabel(day, now),
       if (link != null) link,
       if (goal != null) '→ $goal',
-      if (task.minutes != null) '~${task.minutes} мин',
-      if (task.postponed > 0) 'переносилась: ${task.postponed}',
+      if (task.minutes != null) tr.approxMinutes(task.minutes),
+      if (task.postponed > 0) tr.postponedN(task.postponed),
     ];
     return InkWell(
       key: ValueKey('task_${task.id}'),
@@ -88,7 +89,7 @@ class TaskRow extends StatelessWidget {
           children: [
             IconButton(
               key: ValueKey('task_done_${task.id}'),
-              tooltip: 'Сделано',
+              tooltip: tr.done,
               onPressed: () => _done(context),
               icon: const Icon(Icons.radio_button_unchecked, color: AppColors.muted),
             ),
@@ -106,12 +107,12 @@ class TaskRow extends StatelessWidget {
               icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 20),
               onSelected: (v) => _menu(context, v),
               itemBuilder: (_) => [
-                if (day != today) const PopupMenuItem(value: 'today', child: Text('На сегодня')),
-                const PopupMenuItem(value: 'tomorrow', child: Text('На завтра')),
-                const PopupMenuItem(value: 'date', child: Text('На дату…')),
-                if (day != null) const PopupMenuItem(value: 'someday', child: Text('Без даты')),
-                const PopupMenuItem(value: 'edit', child: Text('Изменить')),
-                const PopupMenuItem(value: 'cancel', child: Text('Отменить задачу')),
+                if (day != today) PopupMenuItem(value: 'today', child: Text(tr.forToday)),
+                PopupMenuItem(value: 'tomorrow', child: Text(tr.forTomorrow)),
+                PopupMenuItem(value: 'date', child: Text(tr.forDate)),
+                if (day != null) PopupMenuItem(value: 'someday', child: Text(tr.noDateCap)),
+                PopupMenuItem(value: 'edit', child: Text(tr.edit)),
+                PopupMenuItem(value: 'cancel', child: Text(tr.taskCancel)),
               ],
             ),
           ],
@@ -189,7 +190,7 @@ class _TaskSheetState extends State<_TaskSheet> {
         ? c.addTask(title: _title.text, dimensions: dims, day: _pickedDay, processId: _processId, goalId: _goalId, minutes: _min, note: _note.text) != null
         : c.updateTask(widget.initial!.id, title: _title.text, dimensions: dims, note: _note.text, processId: _processId, goalId: _goalId, minutes: _min);
     if (!ok) {
-      showToast(context, 'Задача не сохранена: проверьте данные');
+      showToast(context, tr.taskNotSaved);
       return;
     }
     Navigator.of(context).pop();
@@ -207,14 +208,14 @@ class _TaskSheetState extends State<_TaskSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(editing ? 'Задача' : 'Новая задача', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+            Text(editing ? tr.task : tr.taskNew, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
             const SizedBox(height: 12),
             TextField(
               key: const ValueKey('task_title'),
               controller: _title,
               autofocus: !editing,
               maxLength: LifeTask.maxTitle,
-              decoration: const InputDecoration(hintText: 'Что сделать', counterText: ''),
+              decoration: InputDecoration(hintText: tr.whatToDo, counterText: ''),
               onChanged: (_) => setState(() {}),
             ),
             if (!editing) ...[
@@ -223,10 +224,10 @@ class _TaskSheetState extends State<_TaskSheet> {
                 spacing: 6,
                 runSpacing: 4,
                 children: [
-                  for (final (d, label) in [(_Day.today, 'Сегодня'), (_Day.tomorrow, 'Завтра'), (_Day.none, 'Без даты')])
+                  for (final (d, label) in [(_Day.today, tr.tabToday), (_Day.tomorrow, tr.tomorrowCap), (_Day.none, tr.noDateCap)])
                     ChoiceChip(key: ValueKey('task_day_${d.name}'), label: Text(label), selected: _day == d, onSelected: (_) => setState(() => _day = d)),
                   ChoiceChip(
-                    label: Text(_day == _Day.date && _date != null ? fmtDate(_date!) : 'Дата…'),
+                    label: Text(_day == _Day.date && _date != null ? fmtDate(_date!) : tr.dateEllipsis),
                     selected: _day == _Day.date,
                     onSelected: (_) async {
                       final n = c.now;
@@ -247,9 +248,9 @@ class _TaskSheetState extends State<_TaskSheet> {
               DropdownButton<String?>(
                 isExpanded: true,
                 value: _processId,
-                hint: const Text('Процесс (необязательно)'),
+                hint: Text(tr.processOptional),
                 items: [
-                  const DropdownMenuItem<String?>(value: null, child: Text('Без процесса')),
+                  DropdownMenuItem<String?>(value: null, child: Text(tr.noProcess)),
                   for (final LifeProcess p in processes) DropdownMenuItem<String?>(value: p.id, child: Text(p.title, overflow: TextOverflow.ellipsis)),
                 ],
                 onChanged: (v) => setState(() => _processId = v),
@@ -259,15 +260,15 @@ class _TaskSheetState extends State<_TaskSheet> {
               DropdownButton<String?>(
                 isExpanded: true,
                 value: c.goalChoices([_goalId]).any((g) => g.id == _goalId) ? _goalId : null,
-                hint: const Text('Цель (необязательно)'),
+                hint: Text(tr.goalOptional),
                 items: [
-                  const DropdownMenuItem<String?>(value: null, child: Text('Без цели')),
+                  DropdownMenuItem<String?>(value: null, child: Text(tr.noGoal)),
                   for (final g in c.goalChoices([_goalId])) DropdownMenuItem<String?>(value: g.id, child: Text(g.title, overflow: TextOverflow.ellipsis)),
                 ],
                 onChanged: (v) => setState(() => _goalId = v),
               ),
             const SizedBox(height: 8),
-            Text(_processId != null || _goalId != null ? 'Измерения (по умолчанию — от процесса или цели)' : 'Измерения',
+            Text(_processId != null || _goalId != null ? tr.dimensionsDefault : tr.dimensions,
                 style: const TextStyle(color: AppColors.muted, fontSize: 13)),
             Wrap(
               spacing: 6,
@@ -284,7 +285,7 @@ class _TaskSheetState extends State<_TaskSheet> {
             TextField(
               controller: _minutes,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(hintText: 'Примерно минут (необязательно)'),
+              decoration: InputDecoration(hintText: tr.approxMinutesOptional),
               onChanged: (_) => setState(() {}),
             ),
             TextField(
@@ -292,14 +293,14 @@ class _TaskSheetState extends State<_TaskSheet> {
               maxLines: 3,
               minLines: 1,
               maxLength: LifeTask.maxNote,
-              decoration: const InputDecoration(hintText: 'Заметка (необязательно)', counterText: ''),
+              decoration: InputDecoration(hintText: tr.noteOptional, counterText: ''),
             ),
             const SizedBox(height: 16),
             FilledButton(
               key: const ValueKey('task_save'),
               style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.black, minimumSize: const Size.fromHeight(48)),
               onPressed: _ok ? _save : null,
-              child: const Text('Сохранить'),
+              child: Text(tr.save),
             ),
           ],
         ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/currency.dart';
 import '../../core/finance_stats.dart';
@@ -13,6 +13,8 @@ import '../widgets/confirm_dialog.dart';
 import '../widgets/form_dialog.dart';
 import 'bills_screen.dart';
 import 'finance_screen.dart';
+import '../../l10n/l10n.dart';
+import '../widgets/adaptive_pair.dart';
 
 /// Вкладка «Капитал»: капитал, доход и траты, вход в учёт операций, график зарплаты.
 class WealthScreen extends StatefulWidget {
@@ -49,11 +51,11 @@ class _WealthScreenState extends State<WealthScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Учёт операций', style: TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
+                    Text(tr.txAccounting, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
                     const SizedBox(height: 2),
                     Text(
                       fact.isEmpty
-                          ? 'Доходы и расходы по категориям, динамика по месяцам'
+                          ? tr.txAccountingHint
                           : '${monthYear(c.now)}: +${fmtMoney(fact.income)} / −${fmtCur(fact.expense)}',
                       style: const TextStyle(color: AppColors.muted, fontSize: 11),
                     ),
@@ -71,14 +73,14 @@ class _WealthScreenState extends State<WealthScreen> {
   Future<void> _editWealthDialog() async {
     final r = await showFormDialog(
       context,
-      title: 'План и капитал',
-      actionLabel: 'Сохранить',
+      title: tr.planAndNetWorth,
+      actionLabel: tr.save,
       accent: AppColors.accent,
       fields: [
         // при счетах капитал считается по остаткам — вручную не задаётся
-        if (!c.netWorthFromAccounts) FieldSpec('w', 'Чистый капитал, $cur', help: 'Если счетов нет; со счетами считается по их остаткам', initial: '${c.netWorth}', numeric: true),
-        FieldSpec('i', 'Доход в месяц, $cur', help: 'План: ориентир, факт — по журналу операций', initial: '${c.monthlyIncome}', numeric: true),
-        FieldSpec('e', 'Расходы в месяц, $cur', help: 'План: ориентир, факт — по журналу операций', initial: '${c.monthlyExpense}', numeric: true),
+        if (!c.netWorthFromAccounts) FieldSpec('w', tr.netWorthCur(cur), help: tr.netWorthManualHelp, initial: '${c.netWorth}', numeric: true),
+        FieldSpec('i', tr.incomePerMonthCur(cur), help: tr.planHint, initial: '${c.monthlyIncome}', numeric: true),
+        FieldSpec('e', tr.expensesPerMonthCur(cur), help: tr.planHint, initial: '${c.monthlyExpense}', numeric: true),
       ],
     );
     if (r == null || !mounted) return;
@@ -88,12 +90,12 @@ class _WealthScreenState extends State<WealthScreen> {
   Future<void> _addAccountDialog() async {
     final r = await showFormDialog(
       context,
-      title: 'Новый счёт',
-      actionLabel: 'Добавить',
+      title: tr.accountNew,
+      actionLabel: tr.add,
       accent: AppColors.accent,
       fields: [
-        const FieldSpec('n', 'Название', help: 'Вклад, брокер, карта, наличные'),
-        FieldSpec('b', 'Остаток сейчас, $cur', help: 'Долг — со знаком минус', numeric: true),
+        FieldSpec('n', tr.name, help: tr.accountKindsHint),
+        FieldSpec('b', tr.balanceNowCur(cur), help: tr.debtMinusHint, numeric: true),
       ],
       validate: (v) => v['n']!.trim().isNotEmpty && parseInt(v['b']!.replaceAll('−', '-')) != null,
     );
@@ -105,11 +107,11 @@ class _WealthScreenState extends State<WealthScreen> {
     final r = await showFormDialog(
       context,
       title: a.name,
-      actionLabel: 'Записать остаток',
+      actionLabel: tr.recordBalance,
       accent: AppColors.accent,
       fields: [
-        FieldSpec('b', 'Остаток сейчас ($cur)', numeric: true, initial: '${a.latest.amount}'),
-        FieldSpec('n', 'Название', initial: a.name),
+        FieldSpec('b', tr.balanceNowParen(cur), numeric: true, initial: '${a.latest.amount}'),
+        FieldSpec('n', tr.name, initial: a.name),
       ],
       validate: (v) => v['n']!.trim().isNotEmpty && parseInt(v['b']!.replaceAll('−', '-')) != null,
     );
@@ -122,10 +124,9 @@ class _WealthScreenState extends State<WealthScreen> {
   Future<void> _removeAccount(Account a) async {
     final ok = await confirmDialog(
       context,
-      title: 'Удалить счёт?',
-      message: 'Счёт «${a.name}» и история его остатков (${a.history.length}) будут удалены навсегда.'
-          '${c.accounts.length == 1 ? ' Это последний счёт: капитал снова будет указан вручную — ${fmtCur(c.manualNetWorth)}.' : ''}',
-      confirmLabel: 'Удалить',
+      title: tr.accountDeleteQ,
+      message: tr.accountDeleteMsg(a.name, a.history.length, c.accounts.length == 1 ? tr.lastAccountNote(fmtCur(c.manualNetWorth)) : ''),
+      confirmLabel: tr.delete,
       danger: true,
     );
     if (ok && mounted) c.removeAccount(a.id);
@@ -141,12 +142,12 @@ class _WealthScreenState extends State<WealthScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(accounts.isEmpty ? 'Чистый капитал · указан вручную' : 'Чистый капитал · по счетам', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+          Text(accounts.isEmpty ? tr.netWorthManual : tr.netWorthByAccounts, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 6),
           FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(fmtCur(c.netWorth), key: const ValueKey('net_worth'), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
           const SizedBox(height: 4),
           Text(
-            'Норма сбережений ${isFact ? 'за месяц (по операциям)' : '(по плану)'}: $savingsRate%',
+            tr.savingsRateLine(isFact ? tr.perMonthByTx : tr.byPlan, savingsRate),
             style: TextStyle(color: savingsRate >= 0 ? AppColors.green : AppColors.red, fontSize: 13, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 10),
@@ -163,7 +164,7 @@ class _WealthScreenState extends State<WealthScreen> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(fmtCur(a.latest.amount), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                        Text('снимок ${fmtDate(a.latest.at)}', style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                        Text(tr.snapshotOn(fmtDate(a.latest.at)), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
                       ],
                     ),
                   ],
@@ -171,14 +172,14 @@ class _WealthScreenState extends State<WealthScreen> {
               ),
             ),
           if (accounts.isEmpty)
-            const Text('Добавьте счета — капитал будет считаться по их остаткам, с датой каждого.', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+            Text(tr.accountsEmpty, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               key: const ValueKey('add_account'),
               onPressed: _addAccountDialog,
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Счёт'),
+              label: Text(tr.account),
             ),
           ),
         ],
@@ -191,12 +192,12 @@ class _WealthScreenState extends State<WealthScreen> {
     final old = (index != null && index >= 0 && index < c.salaryHistory.length) ? c.salaryHistory[index] : null;
     final r = await showFormDialog(
       context,
-      title: old == null ? 'Новая точка на графике ЗП' : 'Изменить точку графика ЗП',
-      actionLabel: old == null ? 'Добавить' : 'Сохранить',
+      title: old == null ? tr.salaryPointNew : tr.salaryPointEdit,
+      actionLabel: old == null ? tr.add : tr.save,
       fields: [
-        FieldSpec('y', 'Год / Период', initial: old?.year ?? ''),
-        FieldSpec('r', 'Должность', initial: old?.role ?? ''),
-        FieldSpec('s', 'Зарплата ($cur)', numeric: true, initial: old == null ? '' : '${old.salary}'),
+        FieldSpec('y', tr.yearPeriod, initial: old?.year ?? ''),
+        FieldSpec('r', tr.position, initial: old?.role ?? ''),
+        FieldSpec('s', tr.salaryParen(cur), numeric: true, initial: old == null ? '' : '${old.salary}'),
       ],
       validate: (v) => v['y']!.isNotEmpty && (parseInt(v['s']!) ?? 0) > 0,
     );
@@ -226,18 +227,18 @@ class _WealthScreenState extends State<WealthScreen> {
               ],
             ),
           ),
-          IconButton(icon: const Icon(Icons.edit, size: 16, color: AppColors.muted), tooltip: 'Изменить', onPressed: () => _addSalaryStepDialog(i)),
+          IconButton(icon: const Icon(Icons.edit, size: 16, color: AppColors.muted), tooltip: tr.edit, onPressed: () => _addSalaryStepDialog(i)),
           IconButton(
             icon: const Icon(Icons.close, size: 16, color: AppColors.muted),
-            tooltip: 'Удалить точку',
+            tooltip: tr.pointDelete,
             onPressed: () {
               final removed = c.removeSalaryStep(i);
               if (removed == null) return;
               ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
                 ..showSnackBar(SnackBar(
-                  content: const Text('Точка удалена'),
-                  action: SnackBarAction(label: 'Отменить', onPressed: () => c.insertSalaryStep(i, removed)),
+                  content: Text(tr.pointDeleted),
+                  action: SnackBarAction(label: tr.undo, onPressed: () => c.insertSalaryStep(i, removed)),
                 ));
             },
           ),
@@ -253,10 +254,10 @@ class _WealthScreenState extends State<WealthScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('$title · ${monthNames[c.now.month - 1].toLowerCase()}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+            Text('$title · ${isRussian ? monthNames[c.now.month - 1].toLowerCase() : monthShortName(c.now.month)}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
             const SizedBox(height: 6),
-            Text(noTx ? 'нет операций' : fmtCur(fact), style: TextStyle(fontSize: noTx ? 15 : 18, fontWeight: FontWeight.w600, color: noTx ? AppColors.muted : color)),
-            if (plan > 0) Text('план ${fmtCur(plan)}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+            Text(noTx ? tr.noTransactions : fmtCur(fact), style: TextStyle(fontSize: noTx ? 15 : 18, fontWeight: FontWeight.w600, color: noTx ? AppColors.muted : color)),
+            if (plan > 0) Text(tr.planValue(fmtCur(plan)), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           ],
         ),
       );
@@ -276,28 +277,27 @@ class _WealthScreenState extends State<WealthScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Материальное', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
-                    SizedBox(height: 2),
-                    Text('Капитал, доход, финансы', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                    FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(tr.dimMaterial, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
+                    const SizedBox(height: 2),
+                    Text(tr.materialSubtitle, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                   ],
                 ),
               ),
-              IconButton(tooltip: 'Изменить капитал и доход', onPressed: _editWealthDialog, icon: const Icon(Icons.edit_outlined, color: AppColors.text, size: 22)),
+              IconButton(tooltip: tr.editNetWorthIncome, onPressed: _editWealthDialog, icon: const Icon(Icons.edit_outlined, color: AppColors.text, size: 22)),
             ],
           ),
           const SizedBox(height: 12),
           _capitalTile(isFact, savingsRate),
           const SizedBox(height: 16),
           // факт — из журнала операций; ручные цифры — план и подписаны так
-          Row(
+          AdaptivePair(
             children: [
-              Expanded(child: _flowTile('Доход', fact.income, c.monthlyIncome, fact.isEmpty, AppColors.text)),
-              const SizedBox(width: 12),
-              Expanded(child: _flowTile('Траты', fact.expense, c.monthlyExpense, fact.isEmpty, AppColors.red)),
+              _flowTile(tr.income, fact.income, c.monthlyIncome, fact.isEmpty, AppColors.text),
+              _flowTile(tr.spending, fact.expense, c.monthlyExpense, fact.isEmpty, AppColors.red),
             ],
           ),
           const SizedBox(height: 12),
@@ -327,15 +327,15 @@ class _WealthScreenState extends State<WealthScreen> {
             children: [
               Row(
                 children: [
-                  const Expanded(child: Text('Счета к оплате', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500))),
-                  Text(total == 0 ? 'добавить' : 'всего $total', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                  Expanded(child: Text(tr.secBills, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500))),
+                  Text(total == 0 ? tr.addLower : tr.totalValue(total), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                   const Icon(Icons.chevron_right, color: AppColors.muted),
                 ],
               ),
               if (total == 0)
-                const Text('Интернет, аренда, страховка — срок и сумма перед глазами', style: TextStyle(color: AppColors.muted, fontSize: 13))
+                Text(tr.billsHint, style: const TextStyle(color: AppColors.muted, fontSize: 13))
               else if (up.isEmpty)
-                const Text('В ближайшие 14 дней платежей нет', style: TextStyle(color: AppColors.muted, fontSize: 13))
+                Text(tr.noPayments14, style: const TextStyle(color: AppColors.muted, fontSize: 13))
               else
                 for (final (b, due) in up.take(3))
                   Padding(
@@ -357,9 +357,9 @@ class _WealthScreenState extends State<WealthScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Flexible(child: Text('Рост зарплаты', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+            Flexible(child: Text(tr.secSalary, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
             IconButton(
-                tooltip: 'Добавить точку зарплаты',
+                tooltip: tr.salaryPointAdd,
                 onPressed: _addSalaryStepDialog,
                 icon: const Icon(Icons.add_circle_outline, color: AppColors.text, size: 24)),
           ],
@@ -370,7 +370,7 @@ class _WealthScreenState extends State<WealthScreen> {
           height: 200,
           decoration: tileDecoration(radius: AppRadii.card),
           child: ChartSemantics(
-            label: 'График зарплаты: ${c.salaryHistory.isEmpty ? 'нет данных' : [for (final st in c.salaryHistory) '${st.year} — ${fmtCur(st.salary)}'].join(', ')}',
+            label: tr.salaryChart(c.salaryHistory.isEmpty ? tr.noData : [for (final st in c.salaryHistory) '${st.year} — ${fmtCur(st.salary)}'].join(', ')),
             child: CustomPaint(size: Size.infinite, painter: SalaryLineChartPainter(steps: c.salaryHistory)),
           ),
         ),

@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import 'utils.dart';
 
 /// Основная валюта приложения. Одна на все данные: смена валюты меняет только обозначение,
@@ -5,23 +6,27 @@ import 'utils.dart';
 class Currency {
   final String code;
   final String symbol;
-  final String name;
-  const Currency(this.code, this.symbol, this.name);
+  final String _nameRu;
+  final String _nameEn;
+  const Currency(this.code, this.symbol, this._nameRu, this._nameEn);
+
+  /// Название на текущем языке.
+  String get name => isRussian ? _nameRu : _nameEn;
 }
 
 const currencies = [
-  Currency('RUB', '₽', 'Российский рубль'),
-  Currency('USD', '\$', 'Доллар США'),
-  Currency('EUR', '€', 'Евро'),
-  Currency('GBP', '£', 'Фунт стерлингов'),
-  Currency('CNY', '¥', 'Китайский юань'),
-  Currency('KZT', '₸', 'Казахстанский тенге'),
-  Currency('BYN', 'Br', 'Белорусский рубль'),
-  Currency('UAH', '₴', 'Украинская гривна'),
-  Currency('GEL', '₾', 'Грузинский лари'),
-  Currency('AMD', '֏', 'Армянский драм'),
-  Currency('TRY', '₺', 'Турецкая лира'),
-  Currency('AED', 'AED', 'Дирхам ОАЭ'),
+  Currency('RUB', '₽', 'Российский рубль', 'Russian ruble'),
+  Currency('USD', '\$', 'Доллар США', 'US dollar'),
+  Currency('EUR', '€', 'Евро', 'Euro'),
+  Currency('GBP', '£', 'Фунт стерлингов', 'Pound sterling'),
+  Currency('CNY', '¥', 'Китайский юань', 'Chinese yuan'),
+  Currency('KZT', '₸', 'Казахстанский тенге', 'Kazakhstani tenge'),
+  Currency('BYN', 'Br', 'Белорусский рубль', 'Belarusian ruble'),
+  Currency('UAH', '₴', 'Украинская гривна', 'Ukrainian hryvnia'),
+  Currency('GEL', '₾', 'Грузинский лари', 'Georgian lari'),
+  Currency('AMD', '֏', 'Армянский драм', 'Armenian dram'),
+  Currency('TRY', '₺', 'Турецкая лира', 'Turkish lira'),
+  Currency('AED', 'AED', 'Дирхам ОАЭ', 'UAE dirham'),
 ];
 
 const kDefaultCurrency = 'RUB';
@@ -42,5 +47,5 @@ set currentCurrency(Currency c) => _current = c;
 /// Обозначение текущей валюты: «₽», «$»…
 String get cur => _current.symbol;
 
-/// Сумма с обозначением валюты: «1 000 ₽».
-String fmtCur(int v) => '${fmtMoney(v)} $cur';
+/// Сумма с обозначением валюты: «1 000 ₽» по-русски, «₽1,000» / «-$500» по-английски.
+String fmtCur(int v) => isRussian ? '${fmtMoney(v)} $cur' : '${v < 0 ? '-' : ''}$cur${cur.length > 1 ? ' ' : ''}${fmtMoney(v.abs())}';

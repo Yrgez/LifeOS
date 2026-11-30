@@ -4,6 +4,7 @@ import '../models/life_event.dart';
 import '../models/life_process.dart';
 import '../models/models.dart';
 import 'utils.dart';
+import '../l10n/l10n.dart';
 
 /// «В этот день»: доказательства пройденного пути. Сравнение «тогда → сейчас» только по фактам журналов:
 /// замеры веса, рекорды 1RM из подходов, снимки дней, события и начала процессов того дня.
@@ -21,7 +22,7 @@ class Memory {
   const Memory(this.daysAgo, this.day, this.lines);
 }
 
-String fmtKgShort(double v) => '${trimNum(round1(v)).replaceAll('.', ',')} кг';
+String fmtKgShort(double v) => tr.kgValue(isRussian ? trimNum(round1(v)).replaceAll('.', ',') : trimNum(round1(v)));
 
 /// Ближайший к [day] замер в пределах [toleranceDays].
 WeightEntry? _weightNear(List<WeightEntry> ws, DateTime day, int toleranceDays) {
@@ -53,7 +54,7 @@ Memory? memoryFor({
     final wThen = _weightNear(weights, day, 7);
     final wNow = weights.isEmpty ? null : weights.last;
     if (wThen != null && wNow != null && !identical(wThen, wNow)) {
-      lines.add(MemoryLine('Вес ${fmtKgShort(wThen.kg)} → сейчас ${fmtKgShort(wNow.kg)}'));
+      lines.add(MemoryLine(tr.memWeight(fmtKgShort(wThen.kg), fmtKgShort(wNow.kg))));
     }
 
     // рекорды 1RM: лучший до того дня и лучший сейчас — по группам, где они выросли (до двух строк)
@@ -69,14 +70,14 @@ Memory? memoryFor({
         if ((nowBest[e.key] ?? 0) > e.value + 0.5) (id: e.key, then: e.value, now: nowBest[e.key]!),
     ]..sort((a, b) => (b.now - b.then).compareTo(a.now - a.then));
     for (final g in grown.take(2)) {
-      lines.add(MemoryLine('1RM, ${muscles[g.id]?.name ?? g.id}: ${g.then.round()} → сейчас ${g.now.round()} кг'));
+      lines.add(MemoryLine(tr.memOneRm(muscles[g.id]?.name ?? g.id, g.then.round(), g.now.round())));
     }
 
     final snap = snapshots[dayKey(day)];
-    if (snap?.steps != null) lines.add(MemoryLine('Шаги в тот день: ${fmtMoney(snap!.steps!)}'));
+    if (snap?.steps != null) lines.add(MemoryLine(tr.memSteps(fmtMoney(snap!.steps!))));
 
     for (final p in processes) {
-      if (dayKey(p.startedAt) == dayKey(day)) lines.add(MemoryLine('Начат процесс «${p.title}»'));
+      if (dayKey(p.startedAt) == dayKey(day)) lines.add(MemoryLine(tr.memProcessStarted(p.title)));
     }
     for (final e in currentEvents) {
       if (dayKey(e.at) == dayKey(day) && e.kind != LifeEventKind.review) lines.add(MemoryLine(e.title));

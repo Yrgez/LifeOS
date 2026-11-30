@@ -5,6 +5,7 @@ import '../core/currency.dart';
 import '../core/finance_categories.dart';
 import '../core/sections.dart';
 import '../core/utils.dart';
+import '../l10n/l10n.dart';
 import '../models/bill.dart';
 import '../models/body.dart';
 import '../models/day_checkin.dart';
@@ -39,7 +40,8 @@ import 'default_data.dart';
 /// 22 — задачи (`tasks`) с журналом постановки, переносов и выполнения; ссылка события на задачу (`refs[].type: task`).
 /// 23 — достижения стали событиями-вехами (`achievements` → `events`), закрытие цели (`goals[].closed`),
 ///      дата выполнения чекпоинта (`goals[].checkpoints[].at`), журнал правок операции (`transactions[].hist`).
-const int kSchemaVersion = 23;
+/// 24 — язык интерфейса (`language`: 'en' | 'ru'; null — не выбран, английский).
+const int kSchemaVersion = 24;
 
 /// Самая старая читаемая схема. Схемы до 22 писали только тестовые сборки LIFE OS — их данные не переносятся.
 const int kMinSchemaVersion = 22;
@@ -103,6 +105,7 @@ class AppData {
   bool onboardingDone; // знакомство пройдено
   bool healthEnabled; // подключён Health Connect (автосинхронизация включена)
   String currency; // код основной валюты (RUB, USD…): только обозначение, суммы не пересчитываются
+  String? language; // язык интерфейса ('en', 'ru'); null — не выбран (см. l10n.dart)
   int? lastHealthSyncMs;
 
   /// Что при обычной загрузке оказалось повреждённым (поле целиком или пропущенные записи). Не сохраняется.
@@ -147,6 +150,7 @@ class AppData {
     this.onboardingDone = true,
     this.healthEnabled = false,
     this.currency = kDefaultCurrency,
+    this.language,
     this.lastHealthSyncMs,
   })  : workoutSets = workoutSets ?? <WorkoutSet>[],
         transactions = transactions ?? <MoneyTx>[],
@@ -181,7 +185,7 @@ class AppData {
         graphEdges: defaultGraphEdges(),
         snapshots: defaultSnapshots(now: now),
         workoutSets: <WorkoutSet>[],
-        userName: 'Александр',
+        userName: tr.demoUserName,
         onboardingDone: true,
       );
 
@@ -247,6 +251,7 @@ class AppData {
         'onboardingDone': onboardingDone,
         'healthEnabled': healthEnabled,
         'currency': currency,
+        'language': language,
         'lastHealthSyncMs': lastHealthSyncMs,
       };
 
@@ -263,7 +268,7 @@ class AppData {
       if (v == null) {
         // отсутствие поля допустимо (поле новее копии), а явный null — нет; рост, цель по весу и время синхронизации
         // бывают пустыми по смыслу
-        if (strict && j.containsKey(key) && !const {'lastHealthSyncMs', 'heightCm', 'bodyGoal'}.contains(key)) {
+        if (strict && j.containsKey(key) && !const {'lastHealthSyncMs', 'heightCm', 'bodyGoal', 'language'}.contains(key)) {
           throw FormatException('AppData: поле "$key" не может быть null');
         }
         return fallback;
@@ -470,6 +475,10 @@ class AppData {
         if (v is! String || !BodyGoal.isValid(v)) throw FormatException('AppData: неизвестная цель по весу "$v"');
         return v;
       }, null),
+      language: pick<String?>('language', (v) {
+        if (v is! String || !kLanguages.contains(v)) throw FormatException('AppData: неизвестный язык "$v"');
+        return v;
+      }, null),
       currency: pick<String>('currency', (v) {
         if (v is! String || currencyByCode(v) == null) throw FormatException('AppData: неизвестная валюта "$v"');
         return v;
@@ -520,8 +529,8 @@ class AppData {
       final goalId = id.startsWith('goal_done_') ? id.substring('goal_done_'.length) : null;
       final goal = goalId == null ? null : byId[goalId];
       final note = [
-        if (category.isNotEmpty) 'Категория: $category',
-        if (ms is! int) 'Дата: известен только месяц ($month)',
+        if (category.isNotEmpty) tr.noteCategory(category),
+        if (ms is! int) tr.noteMonthOnly(month),
       ].join('\n');
       final e = LifeEvent(
         id: 'ev_ach_$id',

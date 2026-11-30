@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
+import '../../l10n/l10n.dart';
 
 class FieldSpec {
   final String key;
@@ -129,7 +130,7 @@ class _FormDialogState extends State<_FormDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Отмена', style: TextStyle(color: AppColors.muted)),
+          child: Text(tr.cancel, style: const TextStyle(color: AppColors.muted)),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(backgroundColor: widget.accent),

@@ -2,12 +2,13 @@ import '../models/life_event.dart';
 import '../models/life_process.dart';
 import 'life_events.dart';
 import 'resource_stats.dart';
+import '../l10n/l10n.dart';
 
 /// Еженедельный обзор (стадия «осмысление» личной информатики): факты за 7 дней и три вопроса.
 /// Обзор сохраняется как событие вида [LifeEventKind.review]: ответы — в заметке под постоянными заголовками,
 /// поэтому их можно прочитать и через год, и без приложения. Приложение ничего не оценивает.
 
-const reviewQuestions = ['Что получилось?', 'Что мешало?', 'Что меняю на следующей неделе?'];
+List<String> get reviewQuestions => [tr.reviewQ1, tr.reviewQ2, tr.reviewQ3];
 
 /// Через сколько дней после прошлого обзора предлагать новый.
 const reviewEveryDays = 7;

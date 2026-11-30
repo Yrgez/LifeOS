@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/body_stats.dart';
 import '../../core/chart_text.dart';
@@ -11,8 +11,9 @@ import 'adaptive_pair.dart';
 import 'chart_semantics.dart';
 import 'form_dialog.dart';
 import 'toast.dart';
+import '../../l10n/l10n.dart';
 
-String fmtKg(double v) => '${trimNum(round1(v)).replaceAll('.', ',')} кг';
+String fmtKg(double v) => tr.kgValue(trimNum(round1(v)).replaceAll('.', ','));
 
 /// Вес, ИМТ и цель по весу. Только факты: последний замер, изменение за 30 дней в килограммах,
 /// ИМТ с категорией ВОЗ и оговоркой. Без оценок «хорошо/плохо» — цель задаёт человек.
@@ -26,11 +27,11 @@ class BodyMetrics extends StatelessWidget {
     final last = c.latestWeightEntry;
     final r = await showFormDialog(
       context,
-      title: 'Замер веса',
-      actionLabel: 'Записать',
+      title: tr.weightMeasurement,
+      actionLabel: tr.record,
       fields: [
-        FieldSpec('w', 'Вес, кг', numeric: true, initial: last == null ? '' : trimNum(last.kg)),
-        const FieldSpec('d', 'Дата (дд.мм.гггг)', help: 'Пусто — сегодня', initial: ''),
+        FieldSpec('w', tr.weightKg, numeric: true, initial: last == null ? '' : trimNum(last.kg)),
+        FieldSpec('d', tr.dateField, help: tr.emptyToday, initial: ''),
       ],
       validate: (v) {
         final kg = parseNum(v['w']!);
@@ -43,15 +44,15 @@ class BodyMetrics extends StatelessWidget {
     final now = c.now;
     final at = day == null ? null : DateTime(day.year, day.month, day.day, now.hour, now.minute);
     final id = c.addWeight(parseNum(r['w']!)!, at: at);
-    if (id == null) showToast(context, 'Замер не сохранён: проверьте вес и дату (не в будущем)');
+    if (id == null) showToast(context, tr.weightNotSaved);
   }
 
   Future<void> _editHeight(BuildContext context) async {
     final r = await showFormDialog(
       context,
-      title: 'Рост',
-      actionLabel: 'Сохранить',
-      fields: [FieldSpec('h', 'Рост, см', help: 'Пусто — не указан', numeric: true, initial: c.heightCm?.toString() ?? '')],
+      title: tr.height,
+      actionLabel: tr.save,
+      fields: [FieldSpec('h', tr.heightCm, help: tr.emptyNotSpecified, numeric: true, initial: c.heightCm?.toString() ?? '')],
       validate: (v) {
         if (v['h']!.trim().isEmpty) return true;
         final h = parseInt(v['h']!);
@@ -82,7 +83,7 @@ class BodyMetrics extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Вес', style: _sub),
+                  Text(tr.metricWeight, style: _sub),
                   const SizedBox(height: 6),
                   FittedBox(
                     fit: BoxFit.scaleDown,
@@ -94,7 +95,7 @@ class BodyMetrics extends StatelessWidget {
                     Builder(builder: (context) {
                       final recent = [for (final w in c.weights.skip(c.weights.length > 30 ? c.weights.length - 30 : 0)) w.kg];
                       return ChartSemantics(
-                        label: 'Вес, последние замеры, кг: ${describeSeries(recent)}',
+                        label: tr.weightChart(describeSeries(recent)),
                         child: SizedBox(
                           height: 28,
                           width: double.infinity,
@@ -105,10 +106,10 @@ class BodyMetrics extends StatelessWidget {
                   const Spacer(),
                   Text(
                     last == null
-                        ? 'Нажмите, чтобы записать'
+                        ? tr.tapToRecord
                         : change == null
-                            ? 'Замер ${fmtDate(last.at)}'
-                            : '30 дней: ${change.delta > 0 ? '+' : change.delta < 0 ? '−' : '±'}${fmtKg(change.delta.abs())}',
+                            ? tr.measuredOn(fmtDate(last.at))
+                            : tr.days30Change(change.delta > 0 ? '+' : change.delta < 0 ? '−' : '±', fmtKg(change.delta.abs())),
                     style: _sub,
                   ),
                 ],
@@ -120,18 +121,18 @@ class BodyMetrics extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('ИМТ', style: _sub),
+                  Text(tr.bmi, style: _sub),
                   const SizedBox(height: 6),
                   Text(index == null ? '—' : index.toStringAsFixed(1).replaceAll('.', ','), style: _big),
                   const SizedBox(height: 4),
                   Text(
                     index == null
-                        ? (c.heightCm == null ? 'Укажите рост' : 'Нужен замер веса')
-                        : '${bmiCategory(index)} · рост ${c.heightCm} см',
+                        ? (c.heightCm == null ? tr.enterHeight : tr.needWeight)
+                        : tr.bmiLine(bmiCategory(index), c.heightCm),
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                   ),
                   const Spacer(),
-                  const Text('Не учитывает мышцы и жир — грубый ориентир', style: _sub),
+                  Text(tr.bmiCaveat, style: _sub),
                 ],
               ),
             ),
@@ -143,14 +144,17 @@ class BodyMetrics extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
+              // при крупном шрифте кнопка — под заголовком: иначе заголовок рвётся посередине слова
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Expanded(child: Text('Цель по весу', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500))),
+                  Text(tr.weightGoal, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
                   TextButton.icon(
                     key: const ValueKey('add_weight'),
                     onPressed: () => _addWeight(context),
                     icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Замер'),
+                    label: Text(tr.measurement),
                   ),
                 ],
               ),
@@ -165,7 +169,7 @@ class BodyMetrics extends StatelessWidget {
                           button: true,
                           selected: c.bodyGoal == g,
                           label: BodyGoal.labels[g],
-                          hint: c.bodyGoal == g ? 'нажмите ещё раз, чтобы снять цель' : null,
+                          hint: c.bodyGoal == g ? tr.tapAgainToClear : null,
                           onTap: () => c.setBodyGoal(c.bodyGoal == g ? null : g),
                           excludeSemantics: true,
                           child: GestureDetector(
@@ -199,7 +203,7 @@ class BodyMetrics extends StatelessWidget {
                 const SizedBox(height: 10),
                 // факт рядом с целью — без оценки
                 Text(
-                  'За 30 дней вес ${change.delta == 0 ? 'не изменился' : '${change.delta > 0 ? 'вырос' : 'снизился'} на ${fmtKg(change.delta.abs())}'}',
+                  tr.weight30Days(change.delta == 0 ? tr.unchanged : tr.changedBy(change.delta > 0 ? tr.increased : tr.decreased, fmtKg(change.delta.abs()))),
                   style: _sub,
                 ),
               ],
@@ -237,13 +241,13 @@ class _WeightHistoryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     return Scaffold(
-      appBar: AppBar(title: const Text('Замеры веса')),
+      appBar: AppBar(title: Text(tr.weightMeasurements)),
       body: ListenableBuilder(
         listenable: c,
         builder: (context, _) {
           final list = c.weights.reversed.toList();
           if (list.isEmpty) {
-            return const Center(child: Text('Замеров нет', style: _sub));
+            return Center(child: Text(tr.noMeasurements, style: _sub));
           }
           return ListView.separated(
             padding: const EdgeInsets.all(16),
@@ -259,14 +263,14 @@ class _WeightHistoryScreen extends StatelessWidget {
                     Expanded(child: Text(fmtKg(w.kg), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
                     Text('${fmtDate(w.at)}${w.source == 'health' ? ' · Health Connect' : ''}', style: _sub),
                     IconButton(
-                      tooltip: 'Удалить замер',
+                      tooltip: tr.measurementDelete,
                       icon: const Icon(Icons.close, size: 18, color: AppColors.muted),
                       onPressed: () {
                         final removed = c.removeWeight(w.id);
                         if (removed == null) return;
                         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content: const Text('Замер удалён'),
-                          action: SnackBarAction(label: 'Отменить', onPressed: () => c.restoreWeight(removed)),
+                          content: Text(tr.measurementDeleted),
+                          action: SnackBarAction(label: tr.undo, onPressed: () => c.restoreWeight(removed)),
                         ));
                       },
                     ),

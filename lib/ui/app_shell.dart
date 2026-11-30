@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
 import '../security/security_service.dart';
@@ -12,6 +12,7 @@ import 'screens/mind_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/wealth_screen.dart';
 import 'widgets/body_map_card.dart';
+import '../l10n/l10n.dart';
 
 /// Оболочка приложения: навигация, предупреждение о хранилище, жизненный цикл.
 /// Экраны лежат в `screens/`, переиспользуемые блоки — в `widgets/`.
@@ -119,12 +120,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
 }
 
 /// Вкладки: PRESENT, три измерения жизни, PAST.
-const _tabs = [
-  (key: 'tab_today', label: 'Сегодня', icon: Icons.grid_view_rounded),
-  (key: 'tab_body', label: 'Тело', icon: Icons.accessibility_new),
-  (key: 'tab_mind', label: 'Разум', icon: Icons.hub_outlined),
-  (key: 'tab_material', label: 'Материальное', icon: Icons.account_balance_wallet_outlined),
-  (key: 'tab_chronicle', label: 'Хроника', icon: Icons.history),
+List<({String key, String label, IconData icon})> get _tabs => [
+  (key: 'tab_today', label: tr.tabToday, icon: Icons.grid_view_rounded),
+  (key: 'tab_body', label: tr.dimBody, icon: Icons.accessibility_new),
+  (key: 'tab_mind', label: tr.dimMind, icon: Icons.hub_outlined),
+  (key: 'tab_material', label: tr.dimMaterial, icon: Icons.account_balance_wallet_outlined),
+  (key: 'tab_chronicle', label: tr.chronicle, icon: Icons.history),
 ];
 
 /// Плавающая нижняя панель: скруглённая «таблетка» над фоном, активная вкладка — в круге.

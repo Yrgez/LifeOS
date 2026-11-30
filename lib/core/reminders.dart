@@ -1,6 +1,7 @@
 import '../models/bill.dart';
 import 'bills.dart';
 import 'currency.dart';
+import '../l10n/l10n.dart';
 
 /// Расписание локальных напоминаний. Чистая логика без Flutter.
 ///
@@ -75,7 +76,7 @@ List<ReminderPlan> planReminders({
     for (var i = 0; i < reminderHorizonDays; i++) {
       final d = day(i);
       if (checkedDays.contains(key(d))) continue;
-      out.add(ReminderPlan(prefs.checkInTime.on(d), 'Как прошёл день?', 'Оценка дня — одно нажатие, метки и строка — по желанию', 'checkin'));
+      out.add(ReminderPlan(prefs.checkInTime.on(d), tr.remCheckinTitle, tr.remCheckinBody, 'checkin'));
     }
   }
 
@@ -85,12 +86,12 @@ List<ReminderPlan> planReminders({
       final dueDay = DateTime(due.year, due.month, due.day);
       if (dueDay.isBefore(today)) {
         // просрочен: одно напоминание — сегодня в обычное время (если оно ещё впереди)
-        out.add(ReminderPlan(prefs.billsTime.on(today), b.title, 'Срок оплаты прошёл$amount', 'bill'));
+        out.add(ReminderPlan(prefs.billsTime.on(today), b.title, tr.remBillOverdue(amount), 'bill'));
         continue;
       }
       final before = DateTime(dueDay.year, dueDay.month, dueDay.day - 1);
-      out.add(ReminderPlan(prefs.billsTime.on(before), b.title, 'Завтра срок оплаты$amount', 'bill'));
-      out.add(ReminderPlan(prefs.billsTime.on(dueDay), b.title, 'Сегодня срок оплаты$amount', 'bill'));
+      out.add(ReminderPlan(prefs.billsTime.on(before), b.title, tr.remBillTomorrow(amount), 'bill'));
+      out.add(ReminderPlan(prefs.billsTime.on(dueDay), b.title, tr.remBillToday(amount), 'bill'));
     }
   }
 
@@ -100,7 +101,7 @@ List<ReminderPlan> planReminders({
     for (var d = start; d.isBefore(day(reminderHorizonDays)); d = DateTime(d.year, d.month, d.day + 1)) {
       final at = prefs.reviewTime.on(d);
       if (at.isAfter(now)) {
-        out.add(ReminderPlan(at, 'Обзор недели', 'Факты за 7 дней и три вопроса — пара минут', 'review'));
+        out.add(ReminderPlan(at, tr.weekReview, tr.remReviewBody, 'review'));
         break; // одно напоминание: дальше — когда обзор так и не сделан, следующий пересчёт поставит новое
       }
     }

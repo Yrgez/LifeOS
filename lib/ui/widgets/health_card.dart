@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/chart_text.dart';
 import '../../core/theme.dart';
@@ -9,6 +9,7 @@ import 'chart_semantics.dart';
 import 'form_dialog.dart';
 import 'health_actions.dart';
 import 'process_ui.dart';
+import '../../l10n/l10n.dart';
 
 /// Карточка «Здоровье и активность»: шаги, калории, белок, 7-дневная динамика, Health Connect.
 class HealthCard extends StatefulWidget {
@@ -27,12 +28,12 @@ class _HealthCardState extends State<HealthCard> {
     final auto = c.healthEnabled;
     final r = await showFormDialog(
       context,
-      title: auto ? 'Белок за день' : 'Сводка активности дня',
-      actionLabel: 'Обновить',
+      title: auto ? tr.proteinToday : tr.activitySummary,
+      actionLabel: tr.update,
       fields: [
-        if (!auto) FieldSpec('s', 'Шаги', initial: '${c.dailySteps}', numeric: true),
-        if (!auto) FieldSpec('c', 'Активные калории (ккал)', initial: '${c.activeCalories}', numeric: true),
-        FieldSpec('p', 'Белок (г)', initial: '${c.proteinGrams}', numeric: true),
+        if (!auto) FieldSpec('s', tr.steps, initial: '${c.dailySteps}', numeric: true),
+        if (!auto) FieldSpec('c', tr.activeCaloriesKcal, initial: '${c.activeCalories}', numeric: true),
+        FieldSpec('p', tr.proteinGParen, initial: '${c.proteinGrams}', numeric: true),
       ],
     );
     if (r == null || !mounted) return;
@@ -53,20 +54,20 @@ class _HealthCardState extends State<HealthCard> {
         children: [
           Row(
             children: [
-              const Expanded(child: Text('HEALTH & ACTIVITY (7 ДНЕЙ)', style: TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold))),
+              Expanded(child: Text(tr.healthActivity7, style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold))),
               if (c.healthSyncing)
                 const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))
               else if (c.healthSupported)
                 IconButton(
                   icon: const Icon(Icons.sync, color: AppColors.accent, size: 20),
-                  tooltip: c.healthEnabled ? 'Синхронизировать' : 'Подключить Health Connect',
+                  tooltip: c.healthEnabled ? tr.sync : tr.healthConnect,
                   onPressed: () => syncHealthWithToast(context, c),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 ),
               IconButton(
                 icon: const Icon(Icons.edit, color: AppColors.muted, size: 18),
-                tooltip: 'Ввести вручную',
+                tooltip: tr.enterManually,
                 onPressed: _editHealthMetricsDialog,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -85,7 +86,7 @@ class _HealthCardState extends State<HealthCard> {
                 TextButton(
                   onPressed: c.disconnectHealth,
                   style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 24)),
-                  child: const Text('Отключить', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                  child: Text(tr.turnOff, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
                 ),
             ],
           ),
@@ -94,24 +95,24 @@ class _HealthCardState extends State<HealthCard> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // равные доли ширины: на узком экране колонки переносят текст, а не вылезают за край
-              Expanded(child: _MetricCol('Шаги', fmtMoney(c.dailySteps), 'Цель: ${fmtMoney(c.stepsGoal)}')),
-              Expanded(child: _MetricCol('Активность', '${c.activeCalories} ккал', 'Калории')),
-              Expanded(child: _MetricCol('Белок', '${c.proteinGrams}г', 'Норма: ${c.proteinGoal}г')),
+              Expanded(child: _MetricCol(tr.steps, fmtMoney(c.dailySteps), tr.goalValue(fmtMoney(c.stepsGoal)))),
+              Expanded(child: _MetricCol(tr.activity, tr.kcalValue(c.activeCalories), tr.calories)),
+              Expanded(child: _MetricCol(tr.protein, tr.gramsCompact(c.proteinGrams), tr.targetGrams(c.proteinGoal))),
             ],
           ),
           const SizedBox(height: 14),
           if (c.snapshotFor(c.now)?.sleepMinutes != null) ...[
             Text(
-              'Сон прошлой ночью: ${fmtMinutes(c.snapshotFor(c.now)!.sleepMinutes!)} · Health Connect',
+              tr.sleepLastNight(fmtMinutes(c.snapshotFor(c.now)!.sleepMinutes!)),
               key: const ValueKey('sleep_line'),
               style: const TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 10),
           ],
-          const Text('ДИНАМИКА ШАГОВ ЗА НЕДЕЛЮ', style: AppText.caption),
+          Text(tr.stepsWeekCaps, style: AppText.caption),
           const SizedBox(height: 6),
           ChartSemantics(
-            label: 'Шаги за неделю: ${describeSeries(c.stepsWeekHistory, labels: c.weekLabels)}',
+            label: tr.stepsWeekChart(describeSeries(c.stepsWeekHistory, labels: c.weekLabels)),
             child: SizedBox(
               height: 48,
               width: double.infinity,
