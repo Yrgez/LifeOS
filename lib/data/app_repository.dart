@@ -24,6 +24,9 @@ class MemoryAppRepository implements AppRepository {
   Object? loadError;
   int saveCalls = 0;
 
+  /// Сколько следующих сохранений провалить (имитация сбоя записи: нет места, файл занят).
+  int failSaves = 0;
+
   MemoryAppRepository({this.data, this.loadError});
 
   @override
@@ -35,6 +38,10 @@ class MemoryAppRepository implements AppRepository {
   @override
   Future<void> save(AppData d, {ChangeSet? changes}) async {
     saveCalls++;
+    if (failSaves > 0) {
+      failSaves--;
+      throw StateError('simulated write failure');
+    }
     data = AppData.fromJson(d.toJson()); // имитируем сериализацию: ловит ошибки toJson/fromJson
   }
 }

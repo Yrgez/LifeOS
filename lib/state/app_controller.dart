@@ -77,6 +77,7 @@ class AppController extends ChangeNotifier {
     int maxTransactions = kMaxTransactions,
     int maxEvents = kMaxLifeEvents,
     this.saveDelay = const Duration(milliseconds: 400),
+    this.saveRetryDelays = const [Duration(seconds: 2), Duration(seconds: 10), Duration(minutes: 1)],
   })  : _clock = clock ?? DateTime.now,
         _random = random ?? Random(),
         _health = health,
@@ -99,6 +100,9 @@ class AppController extends ChangeNotifier {
   ChangeSet _pending = ChangeSet();
   final Duration saveDelay;
 
+  /// Паузы перед повтором неудавшегося сохранения; после последней — повтор с ней же, пока запись не пройдёт.
+  final List<Duration> saveRetryDelays;
+
   late AppData _d = _initialData(_clock());
   bool _loaded = false;
   bool _disposed = false;
@@ -108,6 +112,8 @@ class AppController extends ChangeNotifier {
   bool _reportedUnsaved = false;
   String? _healthMessage;
   Timer? _saveTimer;
+  Timer? _retryTimer;
+  int _saveFailures = 0; // неудачных сохранений подряд
 
   /// Производные данные (актуальные события, хроника, ресурсы, факт целей…) считаются один раз после изменения,
   /// а не при каждой перерисовке: экраны читают их много раз за кадр, а раз в минуту перерисовываются без изменений.
@@ -126,8 +132,12 @@ class AppController extends ChangeNotifier {
   /// true — последняя попытка чтения хранилища провалилась (UI показывает предупреждение).
   bool get loadFailed => _loadFailed;
 
+  /// Последнее сохранение не удалось: изменения пока только в памяти (повтор идёт сам).
+  bool get saveFailing => _saveFailures > 0;
+
   /// Почему изменения не сохраняются — для баннера: причина и что делать. null — всё в порядке.
-  String? get storageProblem => _loadFailed ? (_storageProblem ?? tr.storageUnavailableShort) : null;
+  String? get storageProblem =>
+      _loadFailed ? (_storageProblem ?? tr.storageUnavailableShort) : (saveFailing ? tr.saveFailing : null);
   String? _storageProblem;
 
   /// Запрещает сохранение, если предварительная проверка целостности/миграции не завершилась.
@@ -380,9 +390,21 @@ class AppController extends ChangeNotifier {
       await _repo.save(_d, changes: changes);
     } catch (e, st) {
       // Что именно не записалось — неизвестно, а параллельные записи могли уйти раньше: безопаснее
-      // переписать журналы целиком при следующем сохранении.
+      // переписать журналы целиком при следующем сохранении. Повтор — сам, с паузой; человек видит предупреждение.
       _pending.markFull();
-      AppLog.e('storage', 'saving failed — the next save rewrites the logs in full', e, st, {'full': changes.full});
+      _saveFailures++;
+      final delay = saveRetryDelays[min(_saveFailures, saveRetryDelays.length) - 1];
+      AppLog.e('storage', 'saving failed — retrying with a full rewrite', e, st, {'full': changes.full, 'attempt': _saveFailures, 'retryIn': delay});
+      _retryTimer?.cancel();
+      if (!_disposed) _retryTimer = Timer(delay, () => unawaited(flush()));
+      _notify();
+      return;
+    }
+    if (_saveFailures > 0) {
+      AppLog.i('storage', 'saving recovered', {'failedAttempts': _saveFailures});
+      _saveFailures = 0;
+      _retryTimer?.cancel();
+      _notify();
     }
   }
 
@@ -390,6 +412,7 @@ class AppController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _saveTimer?.cancel();
+    _retryTimer?.cancel();
     unawaited(flush());
     super.dispose();
   }

@@ -278,6 +278,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupNoPassword => 'пароль копий не найден — задайте его заново';
 
   @override
+  String get backupNotConfirmed =>
+      'Копия записана, но папка не подтвердила её целиком — прежние копии сохранены. Проверьте папку и свободное место.';
+
+  @override
   String get backupNotEncrypted => 'Это не зашифрованная копия Catenna';
 
   @override
@@ -3691,6 +3695,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get saveConclusion => 'Сохранить вывод';
+
+  @override
+  String get saveFailing =>
+      'Изменения пока не сохранены: запись не удалась. Повторяю автоматически — проверьте свободное место на телефоне.';
 
   @override
   String get saveReview => 'Сохранить обзор';

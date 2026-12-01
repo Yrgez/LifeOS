@@ -109,7 +109,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
       body: SafeArea(
         child: Column(
           children: [
-            if (c.loadFailed) _storageBanner(),
+            if (c.storageProblem != null) _storageBanner(),
             Expanded(child: _screen()),
           ],
         ),

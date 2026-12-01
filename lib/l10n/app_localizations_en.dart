@@ -278,6 +278,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupNoPassword => 'backup password not found — set it again';
 
   @override
+  String get backupNotConfirmed =>
+      'The backup was written, but the folder did not confirm it in full — previous backups are kept. Check the folder and free space.';
+
+  @override
   String get backupNotEncrypted => 'This is not an encrypted Catenna backup';
 
   @override
@@ -3742,6 +3746,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saveConclusion => 'Save conclusion';
+
+  @override
+  String get saveFailing =>
+      'Changes are not saved yet: writing to storage failed. Retrying automatically — check free space on the phone.';
 
   @override
   String get saveReview => 'Save review';

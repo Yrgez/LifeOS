@@ -31,11 +31,11 @@ void main() {
   late DateTime now;
   setUp(() => now = DateTime(2026, 11, 20, 12));
 
-  Future<AppController> boot(WidgetTester tester, {AppData Function(DateTime)? data, HealthDataSource? health}) async {
+  Future<AppController> boot(WidgetTester tester, {AppData Function(DateTime)? data, HealthDataSource? health, MemoryAppRepository? repo}) async {
     tester.view.physicalSize = const Size(420, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final c = AppController(MemoryAppRepository(),
+    final c = AppController(repo ?? MemoryAppRepository(),
         clock: () => now, saveDelay: Duration.zero, health: health, initialData: (n) => (data ?? (n) => AppData.defaults(now: n))(n)..onboardingDone = true); // знакомство пройдено
     await c.load();
     await tester.pumpWidget(CatennaApp(controller: c, security: SecurityService.disabled()));
@@ -627,4 +627,23 @@ void main() {
       expect(c.tasks.single.isOpen, isFalse);
     });
   });
+
+  group('хранилище', () {
+    testWidgets('запись не удалась — предупреждение на экране, повтор сам; прошла — предупреждение исчезает', (tester) async {
+      final repo = MemoryAppRepository();
+      final c = await boot(tester, data: (n) => AppData.blank(now: n), repo: repo);
+      repo.failSaves = 1;
+      c.addTransaction(categoryId: 'food', amount: 40);
+      await c.flush();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('storage_banner')), findsOneWidget);
+      expect(find.text(tr.saveFailing), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 3)); // первый повтор — через 2 с
+      await tester.pump();
+      expect(find.byKey(const ValueKey('storage_banner')), findsNothing);
+      expect(repo.data!.transactions.single.amount, 40);
+    });
+  });
 }
+
