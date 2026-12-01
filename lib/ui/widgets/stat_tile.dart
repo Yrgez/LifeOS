@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme.dart';
+import '../theme.dart';
 
 /// Плитка показателя: «ЗАГОЛОВОК», число, подпись. Итоги месяца в деньгах, сводка журнала тренировок.
 class StatTile extends StatelessWidget {

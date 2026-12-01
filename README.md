@@ -6,7 +6,7 @@ lib/
   app.dart                     MaterialApp
   l10n/                        тексты интерфейса: app_en.arb (основной язык, шаблон), app_ru.arb, l10n.dart (tr, язык); классы — gen-l10n
   core/                        чистая логика без Flutter-состояния
-    utils, workout_stats, finance_stats, finance_categories, graph_stats, life_events, resource_stats, chronicle, goal_stats, recovery_stats, body_stats, review, memories, experiments, open_export, currency, theme, app_log
+    utils, workout_stats, finance_stats, finance_categories, graph_stats, life_events, resource_stats, chronicle, goal_stats, recovery_stats, body_stats, review, memories, experiments, open_export, currency, palette, app_log
   models/models.dart           модели данных + JSON
   models/life_event.dart       ядро Catenna: событие жизни (измерения, ресурсы, версии), чистый Dart
   models/life_process.dart     процесс жизни (длительное направление) и журнал его статусов
@@ -88,7 +88,7 @@ docs/SECURITY_SETUP.md         настройка и модель угроз: б
 - Тесты репозитория используют `sqflite_common_ffi` и системную библиотеку sqlite3.
 
 ## Дизайн
-Практичный минимализм (`core/theme.dart`): чёрный фон, тёмно-серые плитки (радиус 28, тонкая рамка), белое главное
+Практичный минимализм (`ui/theme.dart`): чёрный фон, тёмно-серые плитки (радиус 28, тонкая рамка), белое главное
 действие, шрифт Inter (в `assets/fonts`, лицензия OFL — из сети не загружается). Цвет — только со смыслом: метки
 измерений, доход/расход, предупреждения. Нижняя панель плавающая, вкладки — иконки с подсказками.
 

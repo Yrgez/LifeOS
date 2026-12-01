@@ -27,6 +27,10 @@ class Reminders extends ChangeNotifier {
   SharedPreferences? _store;
 
   ReminderPrefs _prefs = const ReminderPrefs();
+
+  /// Напоминать о счетах без названий и сумм. Выставляет [SecurityService] по шифрованию базы: тексты напоминаний
+  /// хранятся у системы открыто (иначе напоминание не сработало бы без запуска приложения).
+  bool privateBills = false;
   bool _permitted = false;
   List<ReminderPlan> _scheduled = const [];
 
@@ -118,12 +122,13 @@ class Reminders extends ChangeNotifier {
               checkedDays: controller.checkInsByDay.keys.toSet(),
               bills: controller.bills,
               reviewDueAt: controller.nextReviewDueAt,
+              privateBills: privateBills,
             );
       await scheduler.replaceAll(_scheduled);
       if (effective.any && !_permitted) {
         AppLog.w('reminders', 'reminders are on but notifications are not permitted — nothing scheduled');
       } else if (effective.any) {
-        AppLog.i('reminders', 'schedule updated', {'count': _scheduled.length, 'next': _scheduled.isEmpty ? null : _scheduled.map((x) => x.at).reduce((a, b) => a.isBefore(b) ? a : b)});
+        AppLog.i('reminders', 'schedule updated', {'count': _scheduled.length, 'privateBills': privateBills, 'next': _scheduled.isEmpty ? null : _scheduled.map((x) => x.at).reduce((a, b) => a.isBefore(b) ? a : b)});
       }
     } catch (e, st) {
       AppLog.e('reminders', 'updating the schedule failed', e, st);

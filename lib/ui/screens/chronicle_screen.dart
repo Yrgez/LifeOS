@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/chronicle.dart';
 import '../../core/currency.dart';
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../core/utils.dart';
 import '../../models/day_checkin.dart';
 import '../../models/day_snapshot.dart';

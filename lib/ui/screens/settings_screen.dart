@@ -6,7 +6,7 @@ import '../../core/backup_schedule.dart';
 import '../../core/currency.dart';
 import '../../core/reminders.dart';
 import '../../core/sections.dart';
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../core/open_export.dart';
 import '../../core/utils.dart';
 import '../../data/app_data.dart';

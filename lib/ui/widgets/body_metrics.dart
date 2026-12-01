@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/body_stats.dart';
 import '../../core/chart_text.dart';
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../core/utils.dart';
 import '../../models/body.dart';
 import '../../state/app_controller.dart';

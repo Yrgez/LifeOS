@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/core/graph_stats.dart';
+import 'package:catenna/core/palette.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/models/life_event.dart';
@@ -8,7 +8,7 @@ import 'package:catenna/models/life_process.dart';
 import 'package:catenna/models/models.dart';
 import 'package:catenna/state/app_controller.dart';
 
-GraphNode node(String id) => GraphNode(id: id, label: id, category: 'mind', position: const Offset(0.5, 0.5), color: Colors.white);
+GraphNode node(String id) => GraphNode(id: id, label: id, category: 'mind', position: const Offset(0.5, 0.5), colorArgb: 0xFFFFFFFF);
 
 void main() {
   group('анализ графа', () {
@@ -125,7 +125,7 @@ void main() {
       final n = c.nodeById(id)!;
       expect(n.label, 'Новая идея');
       expect(n.category, 'wealth');
-      expect(n.color, nodeColorFor('wealth'));
+      expect(n.argb, nodeArgbFor('wealth'));
     });
 
     test('updateNode: пустое название отклоняется; узел примера — обычный узел', () {
@@ -199,15 +199,15 @@ void main() {
 
   test('цвет по сфере не записывается и следует за палитрой; выбранный цвет сохраняется', () {
     final plain = GraphNode.fromJson({'id': 'a', 'label': 'A', 'category': 'wealth', 'fx': 0.5, 'fy': 0.5});
-    expect(plain.color, nodeColorFor('wealth'));
+    expect(plain.argb, nodeArgbFor('wealth'));
     expect(plain.toJson().containsKey('color'), isFalse);
     plain.category = 'mind';
-    expect(plain.color, nodeColorFor('mind')); // цвет следует за сферой
-    final same = GraphNode.fromJson({'id': 'b', 'label': 'B', 'category': 'gym', 'fx': 0.5, 'fy': 0.5, 'color': nodeColorFor('gym').toARGB32()});
+    expect(plain.argb, nodeArgbFor('mind')); // цвет следует за сферой
+    final same = GraphNode.fromJson({'id': 'b', 'label': 'B', 'category': 'gym', 'fx': 0.5, 'fy': 0.5, 'color': nodeArgbFor('gym')});
     expect(same.toJson().containsKey('color'), isFalse);
     final custom = GraphNode.fromJson({'id': 'c', 'label': 'C', 'category': 'mind', 'fx': 0.5, 'fy': 0.5, 'color': 0xFF123456});
-    expect(custom.color.toARGB32(), 0xFF123456);
+    expect(custom.argb, 0xFF123456);
     expect(custom.toJson()['color'], 0xFF123456);
-    expect(nodeColorFor('gym'), nodeColorFor('health')); // обе сферы — измерение «Тело»
+    expect(nodeArgbFor('gym'), nodeArgbFor('health')); // обе сферы — измерение «Тело»
   });
 }

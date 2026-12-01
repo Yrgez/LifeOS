@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/app_log.dart';
 import '../core/currency.dart';
+import '../core/palette.dart';
 import '../core/bills.dart';
 import '../core/body_stats.dart';
 import '../core/chronicle.dart';
@@ -203,11 +204,11 @@ class AppController extends ChangeNotifier {
   int get dailySteps => _d.dailySteps;
   int get activeCalories => _d.activeCalories;
   int get proteinGrams => _d.proteinGrams;
-  Map<String, MuscleGroup> get muscles => _d.muscles;
-  List<GlobalGoal> get goals => _d.goals;
-  List<SalaryStep> get salaryHistory => _d.salaryHistory;
-  List<GraphNode> get graphNodes => _d.graphNodes;
-  List<GraphEdge> get graphEdges => _d.graphEdges;
+  Map<String, MuscleGroup> get muscles => UnmodifiableMapView(_d.muscles);
+  List<GlobalGoal> get goals => UnmodifiableListView(_d.goals);
+  List<SalaryStep> get salaryHistory => UnmodifiableListView(_d.salaryHistory);
+  List<GraphNode> get graphNodes => UnmodifiableListView(_d.graphNodes);
+  List<GraphEdge> get graphEdges => UnmodifiableListView(_d.graphEdges);
   /// Дневные снимки (по возрастанию дат). Дня без снимка нет в списке: данных за него нет.
   List<DaySnapshot> get snapshots => List.unmodifiable(_d.snapshots.values);
   DaySnapshot? snapshotFor(DateTime day) => _d.snapshots[dayKey(day)];

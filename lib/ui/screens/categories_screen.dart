@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/finance_categories.dart';
-import '../../core/theme.dart';
+import '../category_style.dart';
+import '../theme.dart';
 import '../../models/finance_rules.dart';
 import '../../state/app_controller.dart';
 import '../widgets/confirm_dialog.dart';
@@ -165,7 +166,7 @@ class CategoriesScreen extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.field), side: const BorderSide(color: AppColors.border)),
         clipBehavior: Clip.antiAlias,
         child: ListTile(
-          leading: Icon(customCategoryIcons[x.icon] ?? Icons.sell_outlined, color: archived ? AppColors.muted : AppColors.text),
+          leading: Icon(categoryIcons[x.icon] ?? Icons.sell_outlined, color: archived ? AppColors.muted : AppColors.text),
           title: Text(x.name, style: TextStyle(color: archived ? AppColors.muted : AppColors.text)),
           subtitle: Text(tr.categoryLine(x.isIncome ? tr.incomeShort : tr.expenseShort, n, archived ? tr.archivedSuffix : ''),
               style: const TextStyle(color: AppColors.muted, fontSize: 13)),

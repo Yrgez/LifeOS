@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../models/life_event.dart';
 import '../../models/life_process.dart';
 import '../../state/app_controller.dart';

@@ -168,4 +168,40 @@ void main() {
     }
     expect(problems, isEmpty);
   });
+
+  test('интерфейс не меняет данные мимо контроллера: ни полей моделей, ни коллекций', () {
+    // присваивание поля чужому объекту (кроме полей ввода: text, value, selection) и изменение коллекции контроллера
+    final field = RegExp(r'\b([a-z_]\w*)\.([a-z]\w*)\s*(?:=(?![=>])|\+=|-=)');
+    final collection = RegExp(r'\b(?:c|controller|widget\.controller)\.\w+\.(?:add|addAll|insert|remove|removeAt|removeWhere|removeLast|clear|sort|shuffle)\(');
+    final problems = <String>[];
+    for (final f in Directory('lib/ui').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        final code = lines[i].replaceFirst(RegExp(r'//.*'), '');
+        for (final m in field.allMatches(code)) {
+          if (m.group(1) == 'this' || const {'text', 'value', 'selection'}.contains(m.group(2))) continue;
+          problems.add('${f.path}:${i + 1}: ${code.trim()}');
+        }
+        if (collection.hasMatch(code)) problems.add('${f.path}:${i + 1}: ${code.trim()}');
+      }
+    }
+    expect(problems, isEmpty, reason: 'данные меняются только операциями AppController (внутри _commit)');
+  });
+
+  test('слои: логика, модели, данные и состояние — без интерфейса', () {
+    // допускаются dart:ui (типы-значения Offset), flutter/foundation и flutter/services (каналы плагинов);
+    // подписи через tr — осознанный компромисс (CLAUDE.md). Нельзя: виджеты, иконки, цвета темы, файлы lib/ui.
+    final ui = RegExp(r'''^import\s+'(package:material_ui/|package:flutter/(material|widgets|cupertino|painting|rendering)\.dart|package:catenna/ui/|(\.\./)+ui/)''',
+        multiLine: true);
+    final problems = <String>[];
+    for (final dir in ['lib/core', 'lib/models', 'lib/data', 'lib/state']) {
+      for (final f in Directory(dir).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+        for (final m in ui.allMatches(f.readAsStringSync())) {
+          problems.add('${f.path}: ${m.group(0)}');
+        }
+      }
+    }
+    expect(problems, isEmpty);
+  });
 }
+

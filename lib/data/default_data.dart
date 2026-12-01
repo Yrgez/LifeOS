@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:ui' show Offset;
 
 import '../core/utils.dart';
 import '../models/day_snapshot.dart';

@@ -5,15 +5,32 @@ import 'package:catenna/core/sections.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/data/reminder_scheduler.dart';
+import 'package:catenna/data/sqlite_app_repository.dart';
 import 'package:catenna/models/bill.dart';
 import 'package:catenna/security/app_lock.dart';
 import 'package:catenna/security/biometric_authenticator.dart';
+import 'package:catenna/security/db_encryption.dart';
+import 'package:catenna/security/key_store.dart';
 import 'package:catenna/security/security_service.dart';
 import 'package:catenna/security/security_settings.dart';
 import 'package:catenna/state/app_controller.dart';
 import 'package:catenna/state/reminders.dart';
 import 'package:catenna/ui/screens/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeManager extends DbEncryptionManager {
+  _FakeManager() : super(open: (p, {String? password}) => throw UnimplementedError(), keys: MemoryKeyStore(), path: '/nonexistent', tables: SqliteAppRepository.tables);
+
+  bool encrypted = false;
+
+  @override
+  Future<bool> isEncrypted() async => encrypted;
+
+  @override
+  Future<void> setEncrypted(bool enable) async => encrypted = enable;
+}
+
+Future<T> _run<T>(Future<T> Function() a) => a();
 
 void main() {
   // 18.11.2026, среда, 12:00
@@ -45,6 +62,24 @@ void main() {
         '19.10 Интернет: Завтра срок оплаты · 650 ₽',
         '20.10 Интернет: Сегодня срок оплаты · 650 ₽',
       ]);
+    });
+
+    test('счета без подробностей (база зашифрована): ни названий, ни сумм; на один срок — одно напоминание с числом', () {
+      final bills = [
+        Bill(id: 'a', title: 'Интернет', amount: 650, firstDue: '2026-11-20', createdAt: now),
+        Bill(id: 'd', title: 'Телефон', amount: 400, firstDue: '2026-11-20', createdAt: now),
+        Bill(id: 'b', title: 'Аренда', firstDue: '2026-11-16', createdAt: now),
+      ];
+      final p = planReminders(now: DateTime(2026, 11, 18, 8), prefs: const ReminderPrefs(bills: true), checkedDays: {}, bills: bills, privateBills: true);
+      expect([for (final r in p) '${r.at.day}.${r.at.hour} ${r.title}: ${r.body}'], [
+        '18.10 Счёт просрочен: Подробности — в приложении',
+        '19.10 2 счёта к оплате завтра: Подробности — в приложении',
+        '20.10 2 счёта к оплате сегодня: Подробности — в приложении',
+      ]);
+      final text = p.map((r) => '${r.title} ${r.body}').join(' ');
+      for (final secret in ['Интернет', 'Телефон', 'Аренда', '650', '400']) {
+        expect(text, isNot(contains(secret)));
+      }
     });
 
     test('обзор: одно напоминание в день, когда пора; нет обзоров — нет напоминаний', () {
@@ -119,6 +154,34 @@ void main() {
       expect(scheduler.scheduled, isEmpty);
       final again = await make();
       expect((again.prefs.checkIn, again.prefs.checkInTime.label), (true, '22:30'));
+    });
+
+    test('шифрование базы включили — счета перепланированы без подробностей; выключили — с подробностями', () async {
+      final r = await make();
+      await r.update(const ReminderPrefs(bills: true));
+      c.addBill(title: 'Интернет', amount: 650, firstDue: DateTime(2026, 11, 20));
+      await r.resync();
+      expect(scheduler.scheduled.first.title, 'Интернет');
+
+      final lock = AppLock(authenticator: FakeAuthenticator(available: false), settings: SecuritySettings())..start();
+      final manager = _FakeManager();
+      final security = SecurityService(lock: lock, encryption: manager, exclusive: _run, reminders: r);
+      await security.init();
+      expect(r.privateBills, isFalse);
+
+      expect((await security.setEncryption(true)).ok, isTrue);
+      await pumpEventQueue();
+      expect(r.privateBills, isTrue);
+      expect(scheduler.scheduled.map((x) => '${x.title} ${x.body}').join(' '), allOf(isNot(contains('Интернет')), isNot(contains('650'))));
+
+      expect((await security.setEncryption(false)).ok, isTrue);
+      await pumpEventQueue();
+      expect(scheduler.scheduled.first.title, 'Интернет');
+
+      manager.encrypted = true; // запуск с уже зашифрованной базой: признак выставлен до первого расписания
+      final r2 = await make();
+      await SecurityService(lock: lock, encryption: manager, exclusive: _run, reminders: r2).init();
+      expect(r2.privateBills, isTrue);
     });
 
     test('без плагина (не Android) — молча ничего', () async {

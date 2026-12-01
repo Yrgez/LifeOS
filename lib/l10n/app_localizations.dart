@@ -5883,6 +5883,30 @@ abstract class AppLocalizations {
   /// **'Payment due tomorrow{p0}'**
   String remBillTomorrow(Object? p0);
 
+  /// No description provided for @remBillsDueTodayN.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{A bill is due today} other{{n} bills are due today}}'**
+  String remBillsDueTodayN(int n);
+
+  /// No description provided for @remBillsDueTomorrowN.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{A bill is due tomorrow} other{{n} bills are due tomorrow}}'**
+  String remBillsDueTomorrowN(int n);
+
+  /// No description provided for @remBillsNeutralBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Details are in the app'**
+  String get remBillsNeutralBody;
+
+  /// No description provided for @remBillsOverdueN.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{A bill is overdue} other{{n} bills are overdue}}'**
+  String remBillsOverdueN(int n);
+
   /// No description provided for @remBillsWhen.
   ///
   /// In en, this message translates to:

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'core/theme.dart';
+import 'ui/theme.dart';
 import 'l10n/l10n.dart';
 import 'security/security_service.dart';
 import 'state/app_controller.dart';

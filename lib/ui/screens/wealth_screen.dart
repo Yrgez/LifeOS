@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/currency.dart';
 import '../../core/finance_stats.dart';
 import '../../core/sections.dart';
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../core/utils.dart';
 import '../../models/models.dart';
 import '../../state/app_controller.dart';

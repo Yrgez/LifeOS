@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/chart_text.dart';
 import '../../core/recovery_stats.dart';
-import '../../core/theme.dart';
+import '../theme.dart';
 import '../../state/app_controller.dart';
 import '../painters/anatomy_geometry.dart';
 import '../painters/body_painter.dart';
