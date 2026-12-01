@@ -6,7 +6,10 @@ import 'dart:typed_data';
 class StoredBackup {
   final String id;
   final String name;
-  const StoredBackup(this.id, this.name);
+
+  /// Размер в байтах; 0 — папка его не сообщила (так бывает у облачных папок).
+  final int size;
+  const StoredBackup(this.id, this.name, [this.size = 0]);
 }
 
 abstract class BackupStorage {
@@ -53,6 +56,10 @@ class MemoryBackupStorage implements BackupStorage {
   bool access = true;
   Object? writeError;
 
+  /// Имитация папки, которая сообщила об успехе, но записала не всё ([truncateTo] байт) или не записала вовсе.
+  int? truncateTo;
+  bool dropWrites = false;
+
   /// Файлы, сохранённые через «Сохранить как»; [saveAsCancelled] — человек закрыл диалог.
   final Map<String, Uint8List> savedAs = {};
   bool saveAsCancelled = false;
@@ -80,11 +87,12 @@ class MemoryBackupStorage implements BackupStorage {
   @override
   Future<void> write(String folder, String name, Uint8List bytes) async {
     if (writeError != null) Error.throwWithStackTrace(writeError!, StackTrace.current);
-    (folders[folder] ??= {})[name] = bytes;
+    if (dropWrites) return;
+    (folders[folder] ??= {})[name] = truncateTo == null ? bytes : Uint8List.sublistView(bytes, 0, truncateTo);
   }
 
   @override
-  Future<List<StoredBackup>> list(String folder) async => [for (final n in folders[folder]?.keys ?? const <String>[]) StoredBackup(n, n)];
+  Future<List<StoredBackup>> list(String folder) async => [for (final e in (folders[folder] ?? const <String, Uint8List>{}).entries) StoredBackup(e.key, e.key, e.value.length)];
 
   @override
   Future<void> delete(String folder, String id) async => folders[folder]?.remove(id);

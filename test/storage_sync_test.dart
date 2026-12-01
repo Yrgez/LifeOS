@@ -3,6 +3,7 @@ import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/data/change_set.dart';
 import 'package:catenna/data/sqlite_app_repository.dart';
+import 'package:catenna/models/day_snapshot.dart';
 import 'package:catenna/models/models.dart';
 import 'package:catenna/state/app_controller.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -306,4 +307,74 @@ void main() {
     expect([for (final t in again.transactions) t.note], order);
     expect(again.exportBackup(), c.exportBackup());
   });
+
+  test('сбой записи: повтор сам, с паузами; предупреждение — пока запись не пройдёт', () async {
+    final repo = _FlakyRepo(sqlite())..failNext = 2;
+    final c = AppController(repo,
+        clock: () => now, saveDelay: const Duration(days: 1), saveRetryDelays: const [Duration(milliseconds: 20), Duration(milliseconds: 40)]);
+    await c.load();
+    c.logWorkout('chest', 50, 5);
+    await c.flush();
+    expect(c.saveFailing, isTrue);
+    expect(c.storageProblem, contains('не сохранены'));
+    expect(c.loaded, isTrue); // чтение и правки не запрещены — изменения в памяти, запись повторяется
+
+    await Future<void>.delayed(const Duration(milliseconds: 300)); // повтор через 20 мс — снова сбой, через 40 мс — успех
+    expect(repo.seen, hasLength(3));
+    expect(repo.seen.skip(1).every((x) => x == null || x.full), isTrue); // повтор переписывает журналы целиком
+    expect(c.saveFailing, isFalse);
+    expect(c.storageProblem, isNull);
+    expect(await reloaded(), c.exportBackup());
+    c.dispose();
+  });
+
+  test('сбой посреди транзакции SQLite: откатывается всё записанное в ней, отпечатки не сдвигаются', () async {
+    final c = make(sqlite());
+    await c.load();
+    c.logWorkout('chest', 40, 5);
+    await c.flush();
+    final before = await reloaded();
+    final counts = {for (final t in SqliteAppRepository.tables) t: await count(t)};
+
+    // в одной записи — всё сразу: скаляр и снимок дня, документ (цель), подход, операция, событие
+    tick();
+    c.updateWealth(netWorth: 777);
+    c.addGoal('Goal', 'mind', []);
+    c.logWorkout('back', 60, 5);
+    c.addTransaction(categoryId: 'food', amount: 10);
+    c.addEvent(title: 'E', dimensions: ['mind']);
+    // снимки дня пишутся последними: к этому моменту транзакция уже записала всё остальное
+    await db.execute("CREATE TRIGGER fail_snap BEFORE INSERT ON day_snapshots BEGIN SELECT RAISE(ABORT, 'simulated failure'); END");
+    final changesBefore = await totalChanges();
+    await c.flush();
+    expect(c.saveFailing, isTrue);
+    expect(await totalChanges(), greaterThan(changesBefore)); // строки писались — и все откатились
+    expect(await reloaded(), before);
+    expect({for (final t in SqliteAppRepository.tables) t: await count(t)}, counts);
+
+    await db.execute('DROP TRIGGER fail_snap');
+    await c.flush();
+    expect(c.saveFailing, isFalse);
+    expect(await reloaded(), c.exportBackup());
+    c.dispose();
+  });
+
+  test('репозиторий: после отката точечное сохранение того же ChangeSet пишет всё заново (отпечатки — только после успеха)', () async {
+    final repo = sqlite();
+    final d = AppData.blank(now: now);
+    await repo.save(d);
+    d.netWorth = 555;
+    d.userName = 'Name';
+    final snap = DaySnapshot(day: '2026-10-24')..netWorth = 555;
+    d.snapshots[snap.day] = snap;
+    ChangeSet changes() => ChangeSet()..upsertSnapshot(snap);
+    await db.execute("CREATE TRIGGER fail_snap BEFORE INSERT ON day_snapshots BEGIN SELECT RAISE(ABORT, 'simulated failure'); END");
+    await expectLater(repo.save(d, changes: changes()), throwsA(anything));
+    expect((await db.query('kv', where: "k = 'netWorth'")).single['v'], isNot('555')); // откат
+    await db.execute('DROP TRIGGER fail_snap');
+    await repo.save(d, changes: changes()); // не полное: скаляры пишутся, потому что отпечатки не сдвинулись
+    final again = await SqliteAppRepository(opener: () async => db).load();
+    expect((again!.netWorth, again.userName, again.snapshots['2026-10-24']?.netWorth), (555, 'Name', 555));
+  });
 }
+

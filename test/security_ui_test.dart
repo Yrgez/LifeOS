@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:catenna/l10n/l10n.dart';
 import 'package:catenna/ui/widgets/lock_layer.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/app.dart';
@@ -208,6 +209,41 @@ void main() {
       expect(e.auth.reasons.single, contains('включить'));
       expect(find.text('Блокировать'), findsOneWidget);
       expect(find.text('Заблокировать сейчас'), findsOneWidget);
+      await shutdown(tester, e);
+    });
+
+    testWidgets('блокировку включили — предложено зашифровать и данные: согласие шифрует, отказ оставляет как было', (tester) async {
+      final e = await boot(tester, encryptionSupported: true);
+      await openSettings(tester);
+      await tester.tap(find.text('Блокировка приложения'));
+      await tester.pumpAndSettle();
+      expect(e.lock.enabled, isTrue);
+      expect(find.text(tr.encryptAlsoQ), findsOneWidget);
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(tr.encrypt)));
+      await tester.pumpAndSettle();
+      expect(e.manager!.encrypted, isTrue);
+      expect(e.security.encrypted, isTrue);
+      await shutdown(tester, e);
+    });
+
+    testWidgets('отказ от шифрования после включения блокировки — база остаётся как была; уже зашифрованной — не спрашивается', (tester) async {
+      final e = await boot(tester, encryptionSupported: true);
+      await openSettings(tester);
+      await tester.tap(find.text('Блокировка приложения'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(tr.cancel)));
+      await tester.pumpAndSettle();
+      expect(e.manager!.encrypted, isFalse);
+
+      // выключили и снова включили при зашифрованной базе — вопроса нет
+      e.manager!.encrypted = true;
+      await e.security.init();
+      await tester.tap(find.text('Блокировка приложения'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Блокировка приложения'));
+      await tester.pumpAndSettle();
+      expect(e.lock.enabled, isTrue);
+      expect(find.text(tr.encryptAlsoQ), findsNothing);
       await shutdown(tester, e);
     });
 

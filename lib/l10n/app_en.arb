@@ -230,6 +230,7 @@
     }
   },
   "backupNoPassword": "backup password not found — set it again",
+  "backupNotConfirmed": "The backup was written, but the folder did not confirm it in full — previous backups are kept. Check the folder and free space.",
   "backupNotEncrypted": "This is not an encrypted Catenna backup",
   "backupNotWritten": "Backup not written: {p0}",
   "@backupNotWritten": {
@@ -1104,6 +1105,8 @@
   "encChangeFailedShort": "Could not change encryption",
   "encUnavailable": "Database encryption is not available on this device",
   "encrypt": "Encrypt",
+  "encryptAlsoMsg": "The lock closes the app screen, not the data itself: whoever gets at the phone files (root, memory extraction) can read the database. Encryption protects against that as well. The key lives only on this phone — if it is lost, the data can be restored only from a backup, so turn on automatic backups. This takes a few seconds.",
+  "encryptAlsoQ": "Encrypt the data too?",
   "encryptBackupFailed": "Could not encrypt the backup",
   "encryptDb": "Encrypt the database",
   "encryptDbMsg": "The data on the device will be encrypted with a key from secure storage (Android Keystore). If you clear the app data or move it to another phone without a backup, the encrypted data cannot be recovered. Export a backup first. This takes a few seconds.",
@@ -2885,6 +2888,7 @@
   "saturday": "Saturday",
   "save": "Save",
   "saveConclusion": "Save conclusion",
+  "saveFailing": "Changes are not saved yet: writing to storage failed. Retrying automatically — check free space on the phone.",
   "saveReview": "Save review",
   "saveVersion": "Save version",
   "savingsPercent": "savings {p0}%",

@@ -278,6 +278,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupNoPassword => 'пароль копий не найден — задайте его заново';
 
   @override
+  String get backupNotConfirmed =>
+      'Копия записана, но папка не подтвердила её целиком — прежние копии сохранены. Проверьте папку и свободное место.';
+
+  @override
   String get backupNotEncrypted => 'Это не зашифрованная копия Catenna';
 
   @override
@@ -1467,6 +1471,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get encrypt => 'Зашифровать';
+
+  @override
+  String get encryptAlsoMsg =>
+      'Блокировка закрывает экран приложения, но не сами данные: тот, кто доберётся до файлов телефона (root, извлечение памяти), прочитает базу. Шифрование защищает и от этого. Ключ хранится только в этом телефоне — если он потеряется, данные восстановятся лишь из резервной копии, поэтому включите автокопию. Займёт несколько секунд.';
+
+  @override
+  String get encryptAlsoQ => 'Зашифровать и сами данные?';
 
   @override
   String get encryptBackupFailed => 'Не удалось зашифровать копию';
@@ -3691,6 +3702,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get saveConclusion => 'Сохранить вывод';
+
+  @override
+  String get saveFailing =>
+      'Изменения пока не сохранены: запись не удалась. Повторяю автоматически — проверьте свободное место на телефоне.';
 
   @override
   String get saveReview => 'Сохранить обзор';

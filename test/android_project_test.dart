@@ -40,6 +40,8 @@ void main() {
     expect(a, contains('FlutterFragmentActivity()'));
     expect(a, contains('"catenna/screen_security"')); // как в lib/security/screen_security.dart
     expect(read('lib/security/screen_security.dart'), contains("'catenna/screen_security'"));
+    expect(a, contains('"setRecentsHidden"')); // как в lib/security/screen_security.dart
+    expect(a, contains('setRecentsScreenshotEnabled'));
     expect(a, contains('"catenna/clipboard"')); // как в lib/security/sensitive_clipboard.dart
     expect(a, contains('EXTRA_IS_SENSITIVE'));
     expect(read('lib/security/sensitive_clipboard.dart'), contains("'catenna/clipboard'"));
@@ -64,6 +66,17 @@ void main() {
       final w = read(p);
       expect('subosito/flutter-action'.allMatches(w).length, 'flutter-version: 3.50.1'.allMatches(w).length, reason: p);
     }
+  });
+
+  test('действия CI закреплены хешами коммитов, токен CI — только на чтение (цепочка поставки и ключ подписи)', () {
+    final uses = RegExp(r'uses:\s*(\S+)');
+    for (final f in Directory('.github/workflows').listSync().whereType<File>().where((f) => f.path.endsWith('.yml'))) {
+      for (final m in uses.allMatches(f.readAsStringSync())) {
+        expect(m.group(1), matches(RegExp(r'^[\w.-]+/[\w.-]+@[0-9a-f]{40}$')), reason: '${f.path}: действие по тегу можно подменить');
+      }
+    }
+    expect(read('.github/workflows/ci.yml'), contains('permissions:\n  contents: read'));
+    expect(read('.github/dependabot.yml'), contains('github-actions')); // обновления хешей — через PR
   });
 
   test('ключ подписи не попадает в репозиторий', () {

@@ -36,8 +36,9 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
   /// Приложение заблокировано: UI показывает экран разблокировки.
   bool get locked => enabled && _locked;
 
-  /// Содержимое нужно скрыть (приложение уходит в фон), даже если блокировка выключена.
-  bool get shielded => screenProtection && _shielded && !locked;
+  /// Содержимое нужно скрыть (приложение уходит в фон): при «Скрывать содержимое» — всегда; при включённой
+  /// блокировке — тоже, иначе до срока блокировки последний экран был бы виден в списке недавних без разблокировки.
+  bool get shielded => (screenProtection || enabled) && _shielded && !locked;
 
   bool get authenticating => _authenticating;
   String? get message => _message;
@@ -46,6 +47,7 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
   void start() {
     _locked = settings.lockEnabled;
     unawaited(screen?.setSecure(settings.screenProtection));
+    unawaited(screen?.setRecentsHidden(settings.lockEnabled));
   }
 
   void attach() => WidgetsBinding.instance.addObserver(this);
@@ -155,6 +157,7 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
     AppLog.i('lock', value ? 'lock enabled' : 'lock disabled', {'timeoutSec': timeoutSec});
     settings.lockEnabled = value;
     await settings.save();
+    await screen?.setRecentsHidden(value);
     _locked = false;
     _backgroundAt = null;
     _message = null;

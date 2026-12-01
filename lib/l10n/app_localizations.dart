@@ -548,6 +548,12 @@ abstract class AppLocalizations {
   /// **'backup password not found — set it again'**
   String get backupNoPassword;
 
+  /// No description provided for @backupNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup was written, but the folder did not confirm it in full — previous backups are kept. Check the folder and free space.'**
+  String get backupNotConfirmed;
+
   /// No description provided for @backupNotEncrypted.
   ///
   /// In en, this message translates to:
@@ -2648,6 +2654,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Encrypt'**
   String get encrypt;
+
+  /// No description provided for @encryptAlsoMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'The lock closes the app screen, not the data itself: whoever gets at the phone files (root, memory extraction) can read the database. Encryption protects against that as well. The key lives only on this phone — if it is lost, the data can be restored only from a backup, so turn on automatic backups. This takes a few seconds.'**
+  String get encryptAlsoMsg;
+
+  /// No description provided for @encryptAlsoQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypt the data too?'**
+  String get encryptAlsoQ;
 
   /// No description provided for @encryptBackupFailed.
   ///
@@ -6362,6 +6380,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save conclusion'**
   String get saveConclusion;
+
+  /// No description provided for @saveFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes are not saved yet: writing to storage failed. Retrying automatically — check free space on the phone.'**
+  String get saveFailing;
 
   /// No description provided for @saveReview.
   ///

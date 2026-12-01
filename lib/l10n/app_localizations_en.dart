@@ -278,6 +278,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupNoPassword => 'backup password not found — set it again';
 
   @override
+  String get backupNotConfirmed =>
+      'The backup was written, but the folder did not confirm it in full — previous backups are kept. Check the folder and free space.';
+
+  @override
   String get backupNotEncrypted => 'This is not an encrypted Catenna backup';
 
   @override
@@ -1495,6 +1499,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get encrypt => 'Encrypt';
+
+  @override
+  String get encryptAlsoMsg =>
+      'The lock closes the app screen, not the data itself: whoever gets at the phone files (root, memory extraction) can read the database. Encryption protects against that as well. The key lives only on this phone — if it is lost, the data can be restored only from a backup, so turn on automatic backups. This takes a few seconds.';
+
+  @override
+  String get encryptAlsoQ => 'Encrypt the data too?';
 
   @override
   String get encryptBackupFailed => 'Could not encrypt the backup';
@@ -3742,6 +3753,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saveConclusion => 'Save conclusion';
+
+  @override
+  String get saveFailing =>
+      'Changes are not saved yet: writing to storage failed. Retrying automatically — check free space on the phone.';
 
   @override
   String get saveReview => 'Save review';
