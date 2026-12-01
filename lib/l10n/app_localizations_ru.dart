@@ -1473,6 +1473,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get encrypt => 'Зашифровать';
 
   @override
+  String get encryptAlsoMsg =>
+      'Блокировка закрывает экран приложения, но не сами данные: тот, кто доберётся до файлов телефона (root, извлечение памяти), прочитает базу. Шифрование защищает и от этого. Ключ хранится только в этом телефоне — если он потеряется, данные восстановятся лишь из резервной копии, поэтому включите автокопию. Займёт несколько секунд.';
+
+  @override
+  String get encryptAlsoQ => 'Зашифровать и сами данные?';
+
+  @override
   String get encryptBackupFailed => 'Не удалось зашифровать копию';
 
   @override

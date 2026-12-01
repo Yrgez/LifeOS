@@ -1,0 +1,8 @@
+# Действия CI закреплены хешами коммитов (подменённый тег не попадёт в сборку с ключом подписи);
+# Dependabot раз в неделю предлагает PR с новыми хешами — обновление осознанное, через ревью.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -1501,6 +1501,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get encrypt => 'Encrypt';
 
   @override
+  String get encryptAlsoMsg =>
+      'The lock closes the app screen, not the data itself: whoever gets at the phone files (root, memory extraction) can read the database. Encryption protects against that as well. The key lives only on this phone — if it is lost, the data can be restored only from a backup, so turn on automatic backups. This takes a few seconds.';
+
+  @override
+  String get encryptAlsoQ => 'Encrypt the data too?';
+
+  @override
   String get encryptBackupFailed => 'Could not encrypt the backup';
 
   @override
