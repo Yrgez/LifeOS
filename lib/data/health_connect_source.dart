@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'dart:math' show max;
 
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:health/health.dart';
@@ -77,9 +78,9 @@ class HealthConnectSource implements HealthDataSource {
 
     // Запросы друг от друга не зависят — идут параллельно, а не по очереди.
     Future<Map<DateTime, double>> readKcal() async {
-      // Калории — одним запросом на весь период, затем раскладываем по дням.
-      // removeDuplicates: несколько приложений могут писать одни и те же калории.
-      final kcalByDay = <DateTime, double>{};
+      // Калории — одним запросом на весь период, затем раскладываем по дням и приложениям. Приложения считают одну и ту же
+      // активность каждое само: складывать их нельзя — берётся то, у которого за день записано больше.
+      final byApp = <DateTime, Map<String, double>>{};
       try {
         var points = await _health.getHealthDataFromTypes(
           types: const [HealthDataType.ACTIVE_ENERGY_BURNED],
@@ -91,7 +92,8 @@ class HealthConnectSource implements HealthDataSource {
           final v = p.value;
           if (v is NumericHealthValue) {
             final key = DateTime(p.dateFrom.year, p.dateFrom.month, p.dateFrom.day);
-            kcalByDay[key] = (kcalByDay[key] ?? 0) + v.numericValue.toDouble();
+            final day = byApp[key] ??= {};
+            day[p.sourceId] = (day[p.sourceId] ?? 0) + v.numericValue.toDouble();
           }
         }
         // Диагностика: видно, отдаёт ли источник активные калории вообще.
@@ -99,12 +101,12 @@ class HealthConnectSource implements HealthDataSource {
           AppLog.w('health', 'no active calorie records — the source app (e.g. Samsung Health) does not share them with Health Connect',
               {'days': days.length});
         } else {
-          AppLog.i('health', 'active calories read', {'records': points.length, 'days': kcalByDay.length, 'sources': points.map((p) => p.sourceName).toSet()});
+          AppLog.i('health', 'active calories read', {'records': points.length, 'days': byApp.length, 'sources': points.map((p) => p.sourceName).toSet()});
         }
       } catch (e, st) {
         AppLog.e('health', 'reading active calories failed', e, st);
       }
-      return kcalByDay;
+      return {for (final e in byApp.entries) e.key: e.value.values.reduce(max)};
     }
 
     Future<Map<DateTime, double>> readProtein() async {
@@ -138,9 +140,9 @@ class HealthConnectSource implements HealthDataSource {
       return proteinByDay;
     }
 
-    Future<({Map<DateTime, double> sleep, Map<DateTime, ({DateTime at, double kg})> weight})> readBody() async {
+    Future<({Map<DateTime, int> sleep, Map<DateTime, ({DateTime at, double kg})> weight})> readBody() async {
       // Сон — сеансы, отнесённые к дню пробуждения; вес — последний замер дня. Читаем, только если доступ выдан.
-      final sleepByDay = <DateTime, double>{};
+      var sleepByDay = <DateTime, int>{};
       final weightByDay = <DateTime, ({DateTime at, double kg})>{};
       try {
         final granted = await _health.hasPermissions(_body, permissions: _bodyAccess) ?? false;
@@ -152,13 +154,7 @@ class HealthConnectSource implements HealthDataSource {
             endTime: now,
           );
           sleeps = _health.removeDuplicates(sleeps);
-          for (final p in sleeps) {
-            final v = p.value;
-            if (v is NumericHealthValue) {
-              final key = DateTime(p.dateTo.year, p.dateTo.month, p.dateTo.day);
-              if (!key.isBefore(days.first)) sleepByDay[key] = (sleepByDay[key] ?? 0) + v.numericValue.toDouble();
-            }
-          }
+          sleepByDay = sleepByWakeDay([for (final p in sleeps) (from: p.dateFrom, to: p.dateTo)])..removeWhere((day, _) => day.isBefore(days.first));
           var ws = await _health.getHealthDataFromTypes(types: const [HealthDataType.WEIGHT], startTime: days.first, endTime: now);
           ws = _health.removeDuplicates(ws);
           for (final p in ws) {
@@ -192,7 +188,7 @@ class HealthConnectSource implements HealthDataSource {
     final stepsF = Future.wait([for (final d in days) readSteps(d)]);
     final kcalByDay = await kcalF, proteinByDay = await proteinF, body = await bodyF, steps = await stepsF;
     final missing = steps.where((x) => x == null).length;
-    AppLog.i('health', 'steps read', {'days': days.length, 'failedDays': missing, 'today': steps.last});
+    AppLog.i('health', 'steps read', {'days': days.length, 'failedDays': missing});
     if (kDebugMode) await _logStepsDiagnostics(days.last, now, steps.last);
     return [
       for (final (i, d) in days.indexed)
@@ -200,8 +196,8 @@ class HealthConnectSource implements HealthDataSource {
             steps: steps[i],
             activeCalories: kcalByDay[d]?.round(),
             protein: proteinByDay[d]?.round(),
-            sleepMinutes: body.sleep[d]?.round(),
-            weightKg: body.weight[d]?.kg),
+            sleepMinutes: body.sleep[d],
+            weight: body.weight[d]),
     ];
   }
 

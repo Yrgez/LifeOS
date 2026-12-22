@@ -1941,6 +1941,24 @@ abstract class AppLocalizations {
   /// **'Data reset'**
   String get dataReset;
 
+  /// No description provided for @dateDayFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'day, month (31/12)'**
+  String get dateDayFirst;
+
+  /// No description provided for @dateMonthFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'month, day (12/31)'**
+  String get dateMonthFirst;
+
+  /// No description provided for @dateOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Date order'**
+  String get dateOrder;
+
   /// No description provided for @dataRestored.
   ///
   /// In en, this message translates to:
@@ -2930,6 +2948,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expectation: {p0}'**
   String expectation(Object? p0);
+
+  /// No description provided for @experimentTodayLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Today is still in progress — it will be compared tomorrow.'**
+  String get experimentTodayLater;
 
   /// No description provided for @expense.
   ///
@@ -4128,13 +4152,13 @@ abstract class AppLocalizations {
   /// No description provided for @loadSampleDataHint.
   ///
   /// In en, this message translates to:
-  /// **'Replaces the log, transactions, goals and graph'**
+  /// **'Replaces all your records'**
   String get loadSampleDataHint;
 
   /// No description provided for @loadSampleDataMsg.
   ///
   /// In en, this message translates to:
-  /// **'The log, transactions, goals and graph will be replaced with examples. Your name, daily goals and Health Connect connection stay. If you need your current data — export it first.'**
+  /// **'All your records will be deleted and replaced with examples: events, processes, tasks, daily check-ins, weight, workouts, transactions, accounts, goals and graph. Your name, daily goals and Health Connect connection stay. If you need your current data — export it first.'**
   String get loadSampleDataMsg;
 
   /// No description provided for @loadSampleDataQ.
@@ -4827,6 +4851,12 @@ abstract class AppLocalizations {
   /// **'Net worth, {p0}'**
   String netWorthCur(Object? p0);
 
+  /// No description provided for @netWorthUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Net worth · not specified'**
+  String get netWorthUnknown;
+
   /// No description provided for @netWorthManual.
   ///
   /// In en, this message translates to:
@@ -5060,6 +5090,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No tasks for today'**
   String get noTasksToday;
+
+  /// No description provided for @noWorkoutsYetLower.
+  ///
+  /// In en, this message translates to:
+  /// **'no workouts yet'**
+  String get noWorkoutsYetLower;
 
   /// No description provided for @noTransactions.
   ///
@@ -5859,11 +5895,23 @@ abstract class AppLocalizations {
   /// **'amount not recognized'**
   String get rejAmount;
 
+  /// No description provided for @rejCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'currency is {p0}, the app uses {p1}'**
+  String rejCurrency(Object? p0, Object? p1);
+
   /// No description provided for @rejDate.
   ///
   /// In en, this message translates to:
   /// **'date not recognized: “{p0}”'**
   String rejDate(Object? p0);
+
+  /// No description provided for @rejDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'not completed by the bank (“{p0}”)'**
+  String rejDeclined(Object? p0);
 
   /// No description provided for @rejFuture.
   ///
@@ -5880,7 +5928,7 @@ abstract class AppLocalizations {
   /// No description provided for @rejectedN.
   ///
   /// In en, this message translates to:
-  /// **'not recognized {p0}'**
+  /// **'skipped {p0}'**
   String rejectedN(Object? p0);
 
   /// No description provided for @remBillOverdue.
@@ -6228,7 +6276,7 @@ abstract class AppLocalizations {
   /// No description provided for @rowsNotRecognized.
   ///
   /// In en, this message translates to:
-  /// **'Rows not recognized: {p0}'**
+  /// **'Rows skipped: {p0}'**
   String rowsNotRecognized(Object? p0);
 
   /// No description provided for @ruleDelete.
@@ -6924,7 +6972,7 @@ abstract class AppLocalizations {
   /// No description provided for @storageCheckFailed.
   ///
   /// In en, this message translates to:
-  /// **'The database check after encryption did not finish — changes are not saved. Restart the app; if that does not help, restore your data from a backup (Settings).'**
+  /// **'The database check after encryption did not finish — changes are not saved. Restart the app; if that does not help, reset the storage and restore your data from a backup (Settings).'**
   String get storageCheckFailed;
 
   /// No description provided for @storageRecreated.

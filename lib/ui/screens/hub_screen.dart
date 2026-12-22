@@ -18,7 +18,6 @@ import '../../state/app_controller.dart';
 import '../widgets/adaptive_pair.dart';
 import '../widgets/event_dialog.dart';
 import '../widgets/health_card.dart';
-import '../widgets/process_ui.dart';
 import '../widgets/task_ui.dart';
 import '../widgets/toast.dart';
 import 'bills_screen.dart';
@@ -297,8 +296,8 @@ class _RecoveryTile extends StatelessWidget {
                 width: 52,
                 height: 52,
                 child: CustomPaint(
-                  painter: _RingPainter(r.total == 0 ? 0 : r.recovered / r.total),
-                  child: Center(child: Text('${r.recovered}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+                  painter: _RingPainter(!r.hasWorkouts || r.total == 0 ? 0 : r.recovered / r.total),
+                  child: Center(child: Text(r.hasWorkouts ? '${r.recovered}' : '—', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
                 ),
               ),
             ),
@@ -306,7 +305,7 @@ class _RecoveryTile extends StatelessWidget {
             // одним словом в строку: на узком экране шрифт чуть уменьшается, а не рвёт слово
             FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(tr.recovered, style: _label)),
             const SizedBox(height: 2),
-            Text(tr.recoveredGroups(r.recovered, r.total), style: _sub),
+            Text(r.hasWorkouts ? tr.recoveredGroups(r.recovered, r.total) : tr.noWorkoutsYetLower, style: _sub),
           ],
         ),
       ),

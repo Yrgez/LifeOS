@@ -72,6 +72,14 @@ void main() {
     expect(rhythmNowLabel(c.processById(id)!.rhythm!, cur), 'на этой неделе 1 из 2');
   });
 
+  test('ритм был в неделю, стал в месяц: прошлым месяцам недельная цель не приписывается', () {
+    final c = make();
+    final id = c.addProcess(title: 'Бег', dimensions: [LifeDimension.body], startedAt: DateTime(2026, 9, 7), rhythm: ProcessRhythm(at: now, times: 3))!;
+    c.addEvent(title: 'Пробежка', dimensions: [LifeDimension.body], processIds: [id], at: DateTime(2026, 10, 5, 8));
+    c.setProcessRhythm(id, 12, period: RhythmPeriod.month);
+    expect([for (final s in c.rhythmOf(id)) (s.from.month, s.done, s.target)], [(11, 0, 12), (10, 1, null), (9, 0, null)]);
+  });
+
   test('setProcessRhythm: повтор не пишется, 0 снимает, лишнее отвергается', () {
     final c = make();
     final id = c.addProcess(title: 'Чтение', dimensions: [LifeDimension.mind])!;

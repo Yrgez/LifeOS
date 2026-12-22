@@ -51,7 +51,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final f = c.weekReviewFacts;
     final b = f.breakdown;
     final checks = c.checkInSummary(7);
-    final last = b.to.subtract(const Duration(days: 1));
+    final last = daysBefore(b.to, 1);
     final prev = f.previous;
     final prevChange = prev == null ? '' : parseReviewNote(prev.note)[2];
     return Scaffold(

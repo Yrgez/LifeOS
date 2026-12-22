@@ -11,6 +11,7 @@ import '../../core/utils.dart';
 import '../../data/file_selector_source.dart';
 import '../../data/file_source.dart';
 import '../../state/app_controller.dart';
+import '../widgets/adaptive_pair.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/form_dialog.dart';
 import '../widgets/toast.dart';
@@ -36,6 +37,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
   final _name = TextEditingController();
   ColumnMapping _mapping = const ColumnMapping();
   List<String> _header = const [];
+  List<List<String>> _rows = const [];
   String _expenseCat = 'other_exp';
   String _incomeCat = 'other_inc';
   bool _affectsNetWorth = false;
@@ -52,7 +54,8 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
     final t = parseCsvTable(_text.text);
     setState(() {
       _header = t.header;
-      _mapping = detectMapping(t.header);
+      _rows = t.rows;
+      _mapping = detectMapping(t.header, t.rows);
     });
   }
 
@@ -120,6 +123,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
       _text.clear();
       _source = null;
       _header = const [];
+      _rows = const [];
       _mapping = const ColumnMapping();
     });
   }
@@ -213,42 +217,56 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
 
   // ---------------- колонки ----------------
 
-  Widget _columnPicker(String label, int? value, ValueChanged<int?> onChanged, {Key? key}) => Row(
-        children: [
-          SizedBox(width: 110, child: Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
-          Expanded(
-            child: DropdownButton<int?>(
-              key: key,
-              isExpanded: true,
-              value: value != null && value < _header.length ? value : null,
-              items: [
-                const DropdownMenuItem<int?>(value: null, child: Text('—')),
-                for (var i = 0; i < _header.length; i++)
-                  DropdownMenuItem<int?>(value: i, child: Text(_header[i].isEmpty ? tr.columnN(i + 1) : _header[i], overflow: TextOverflow.ellipsis)),
-              ],
-              onChanged: onChanged,
-            ),
-          ),
-        ],
+  /// Подпись и выбор в строку; при крупном шрифте подпись — над выбором, иначе её слова рвались бы посередине.
+  Widget _pickerRow(String label, Widget picker) {
+    final text = Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 13));
+    if (largeText(context)) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const SizedBox(height: 8), text, picker]);
+    return Row(children: [SizedBox(width: 110, child: text), Expanded(child: picker)]);
+  }
+
+  Widget _columnPicker(String label, int? value, ValueChanged<int?> onChanged, {Key? key}) => _pickerRow(
+        label,
+        DropdownButton<int?>(
+          key: key,
+          isExpanded: true,
+          value: value != null && value < _header.length ? value : null,
+          items: [
+            const DropdownMenuItem<int?>(value: null, child: Text('—')),
+            for (var i = 0; i < _header.length; i++)
+              DropdownMenuItem<int?>(value: i, child: Text(_header[i].isEmpty ? tr.columnN(i + 1) : _header[i], overflow: TextOverflow.ellipsis)),
+          ],
+          onChanged: onChanged,
+        ),
       );
 
   List<Widget> _mappingSection() => [
         const SizedBox(height: 16),
         Text(tr.columnsCaps, style: AppText.caption),
         Text(tr.columnsRecognized, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-        _columnPicker(tr.columnDate, _mapping.date, (v) => setState(() => _mapping = ColumnMapping(date: v, amount: _mapping.amount, income: _mapping.income, expense: _mapping.expense, note: _mapping.note)),
+        _columnPicker(
+            tr.columnDate,
+            _mapping.date,
+            (v) => setState(() => _mapping = _mapping.copyWith(date: () => v, monthFirst: detectMonthFirst(columnValues(_rows, v)))),
             key: const ValueKey('map_date')),
+        if (hasOrderedDates(columnValues(_rows, _mapping.date)))
+          _pickerRow(
+            tr.dateOrder,
+            DropdownButton<bool>(
+              key: const ValueKey('map_date_order'),
+              isExpanded: true,
+              value: _mapping.monthFirst,
+              items: [DropdownMenuItem(value: false, child: Text(tr.dateDayFirst)), DropdownMenuItem(value: true, child: Text(tr.dateMonthFirst))],
+              onChanged: (v) => setState(() => _mapping = _mapping.copyWith(monthFirst: v)),
+            ),
+          ),
         _columnPicker(tr.columnAmountSigned, _mapping.amount,
-            (v) => setState(() => _mapping = ColumnMapping(date: _mapping.date, amount: v, income: v == null ? _mapping.income : null, expense: v == null ? _mapping.expense : null, note: _mapping.note)),
+            (v) => setState(() => _mapping = _mapping.copyWith(amount: () => v, income: v == null ? null : () => null, expense: v == null ? null : () => null)),
             key: const ValueKey('map_amount')),
         if (_mapping.amount == null) ...[
-          _columnPicker(tr.columnIncoming, _mapping.income,
-              (v) => setState(() => _mapping = ColumnMapping(date: _mapping.date, income: v, expense: _mapping.expense, note: _mapping.note))),
-          _columnPicker(tr.columnOutgoing, _mapping.expense,
-              (v) => setState(() => _mapping = ColumnMapping(date: _mapping.date, income: _mapping.income, expense: v, note: _mapping.note))),
+          _columnPicker(tr.columnIncoming, _mapping.income, (v) => setState(() => _mapping = _mapping.copyWith(income: () => v))),
+          _columnPicker(tr.columnOutgoing, _mapping.expense, (v) => setState(() => _mapping = _mapping.copyWith(expense: () => v))),
         ],
-        _columnPicker(tr.columnDescription, _mapping.note,
-            (v) => setState(() => _mapping = ColumnMapping(date: _mapping.date, amount: _mapping.amount, income: _mapping.income, expense: _mapping.expense, note: v))),
+        _columnPicker(tr.columnDescription, _mapping.note, (v) => setState(() => _mapping = _mapping.copyWith(note: () => v))),
         if (!_mapping.isComplete)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -302,28 +320,24 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
       ),
       if (p.fresh.isNotEmpty) ...[
         const SizedBox(height: 12),
-        Row(children: [
-          SizedBox(width: 110, child: Text(tr.outgoing, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
-          Expanded(
-            child: DropdownButton<String>(
-              isExpanded: true,
-              value: _expenseCat,
-              items: [for (final x in expCats) DropdownMenuItem(value: x.id, child: Text(x.name))],
-              onChanged: (v) => setState(() => _expenseCat = v ?? _expenseCat),
-            ),
+        _pickerRow(
+          tr.outgoing,
+          DropdownButton<String>(
+            isExpanded: true,
+            value: _expenseCat,
+            items: [for (final x in expCats) DropdownMenuItem(value: x.id, child: Text(x.name))],
+            onChanged: (v) => setState(() => _expenseCat = v ?? _expenseCat),
           ),
-        ]),
-        Row(children: [
-          SizedBox(width: 110, child: Text(tr.incoming, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
-          Expanded(
-            child: DropdownButton<String>(
-              isExpanded: true,
-              value: _incomeCat,
-              items: [for (final x in incCats) DropdownMenuItem(value: x.id, child: Text(x.name))],
-              onChanged: (v) => setState(() => _incomeCat = v ?? _incomeCat),
-            ),
+        ),
+        _pickerRow(
+          tr.incoming,
+          DropdownButton<String>(
+            isExpanded: true,
+            value: _incomeCat,
+            items: [for (final x in incCats) DropdownMenuItem(value: x.id, child: Text(x.name))],
+            onChanged: (v) => setState(() => _incomeCat = v ?? _incomeCat),
           ),
-        ]),
+        ),
         Text(
           ruleHits > 0
               ? tr.rulesWillSort(ruleHits, p.fresh.length)

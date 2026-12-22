@@ -27,8 +27,10 @@ extension BackupOps on AppController {
 
   String exportBackup() => const JsonEncoder.withIndent('  ').convert(_d.toJson());
 
-  /// Заменяет ВСЕ данные. false — текст не является корректной копией (данные не тронуты).
+  /// Заменяет ВСЕ данные. false — текст не является корректной копией или восстанавливать сейчас нельзя ([restoreBlocked]);
+  /// данные не тронуты. Повреждённые данные копия заменяет целиком, поэтому запрет записи с них снимается.
   bool importBackup(String raw) {
+    if (_restoreBlocked) return _reject('importBackup', '_restoreBlocked (storage state unknown or a newer schema)');
     try {
       final j = jsonDecode(raw);
       if (j is! Map<String, dynamic>) {
@@ -42,8 +44,11 @@ extension BackupOps on AppController {
         return false;
       }
       _d = AppData.fromJson(j, now: _clock(), strict: true);
+      _syncRegistries();
       _pending.markFull();
       _loaded = true; // пользователь явно задал данные — можно писать
+      _writesBlocked = false;
+      _reportedUnsaved = false;
       AppLog.i('import', 'backup restored: all data replaced', {
         'schema': v,
         'events': _d.events.length,

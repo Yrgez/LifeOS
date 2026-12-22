@@ -790,6 +790,9 @@
   },
   "dataOnlyHere": "The data is only on this phone. Set up automatic backup — it takes a couple of minutes",
   "dataReset": "Data reset",
+  "dateDayFirst": "day, month (31/12)",
+  "dateMonthFirst": "month, day (12/31)",
+  "dateOrder": "Date order",
   "dataRestored": "Data restored",
   "dateEllipsis": "Date…",
   "dateField": "Date (MM/DD/YYYY)",
@@ -1258,6 +1261,7 @@
       }
     }
   },
+  "experimentTodayLater": "Today is still in progress — it will be compared tomorrow.",
   "expense": "Expense",
   "expenseCaps": "EXPENSES",
   "expenseCategory": "Expense category",
@@ -1832,8 +1836,8 @@
     }
   },
   "loadSampleData": "Load sample data",
-  "loadSampleDataHint": "Replaces the log, transactions, goals and graph",
-  "loadSampleDataMsg": "The log, transactions, goals and graph will be replaced with examples. Your name, daily goals and Health Connect connection stay. If you need your current data — export it first.",
+  "loadSampleDataHint": "Replaces all your records",
+  "loadSampleDataMsg": "All your records will be deleted and replaced with examples: events, processes, tasks, daily check-ins, weight, workouts, transactions, accounts, goals and graph. Your name, daily goals and Health Connect connection stay. If you need your current data — export it first.",
   "loadSampleDataQ": "Load sample data?",
   "lockAfter": "Lock",
   "lockAfter1m": "After 1 minute",
@@ -2179,6 +2183,7 @@
       }
     }
   },
+  "netWorthUnknown": "Net worth · not specified",
   "netWorthManual": "Net worth · entered manually",
   "netWorthManualHelp": "If there are no accounts; with accounts it is the sum of their balances",
   "newRecord": "New record! Estimated 1RM: {p0} kg",
@@ -2252,6 +2257,7 @@
   "noTasks": "No tasks",
   "noTasksForToday": "No tasks for today",
   "noTasksToday": "No tasks for today",
+  "noWorkoutsYetLower": "no workouts yet",
   "noTransactions": "no transactions",
   "noTxThisMonth": "No transactions this month.\nTap “+ Transaction” to add one.",
   "nodeAdd": "Add node",
@@ -2623,6 +2629,17 @@
   "redoOnboarding": "Go through the introduction again",
   "redoOnboardingHint": "Name, goals, money — no data is deleted",
   "rejAmount": "amount not recognized",
+  "rejCurrency": "currency is {p0}, the app uses {p1}",
+  "@rejCurrency": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      },
+      "p1": {
+        "type": "Object?"
+      }
+    }
+  },
   "rejDate": "date not recognized: “{p0}”",
   "@rejDate": {
     "placeholders": {
@@ -2631,9 +2648,17 @@
       }
     }
   },
+  "rejDeclined": "not completed by the bank (“{p0}”)",
+  "@rejDeclined": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
   "rejFuture": "date in the future",
   "rejZero": "zero amount",
-  "rejectedN": "not recognized {p0}",
+  "rejectedN": "skipped {p0}",
   "@rejectedN": {
     "placeholders": {
       "p0": {
@@ -2803,7 +2828,7 @@
       }
     }
   },
-  "rowsNotRecognized": "Rows not recognized: {p0}",
+  "rowsNotRecognized": "Rows skipped: {p0}",
   "@rowsNotRecognized": {
     "placeholders": {
       "p0": {
@@ -3183,7 +3208,7 @@
     }
   },
   "stop": "Stop",
-  "storageCheckFailed": "The database check after encryption did not finish — changes are not saved. Restart the app; if that does not help, restore your data from a backup (Settings).",
+  "storageCheckFailed": "The database check after encryption did not finish — changes are not saved. Restart the app; if that does not help, reset the storage and restore your data from a backup (Settings).",
   "storageRecreated": "Storage created anew",
   "storageTooNew": "The data was saved by a newer version of the app — please update it. Changes are not saved.",
   "storageUnavailable": "Storage is unavailable — changes are not saved so that no data is overwritten. Restart the app.",

@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:catenna/core/chart_text.dart';
 import 'package:catenna/core/utils.dart';
+import 'package:catenna/l10n/l10n.dart';
 
 void main() {
   group('oneRM', () {
@@ -65,5 +67,17 @@ void main() {
     expect(fmtCompact(2450000), '2,45М');
     expect(fmtCompact(15300000), '15,3М');
     expect(fmtCompact(-1500), '−1,5к');
+  });
+
+  test('дробные числа — по языку', () {
+    expect((fmtKg(80.5), describeSeries([80.5, 81])), ('80,5 кг', '80,5, 81'));
+    setLanguage('en');
+    addTearDown(() => setLanguage(null));
+    expect((fmtKg(80.5), describeSeries([80.5, 81])), ('80.5 kg', '80.5, 81'));
+  });
+
+  test('«n дней назад» — по календарю: тот же час и при переходе на летнее время', () {
+    expect(daysBefore(DateTime(2026, 3, 30, 0, 30), 1), DateTime(2026, 3, 29, 0, 30));
+    expect(daysBefore(DateTime(2026, 3, 1, 9), 1), DateTime(2026, 2, 28, 9));
   });
 }

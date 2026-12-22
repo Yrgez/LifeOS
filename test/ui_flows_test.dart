@@ -645,5 +645,22 @@ void main() {
       expect(repo.data!.transactions.single.amount, 40);
     });
   });
-}
 
+  testWidgets('новичок: чего нет в данных, того нет и на экране', (tester) async {
+    final c = await boot(tester, data: (n) => AppData.blank(now: n));
+    expect(find.text('тренировок пока нет'), findsOneWidget); // а не «12 из 12 групп»
+    expect(c.snapshotFor(now)?.netWorth, isNull); // капитал не указан — в хронику не пишется
+    await tab(tester, 'tab_material');
+    expect(tester.widget<Text>(find.byKey(const ValueKey('net_worth'))).data, '—');
+    expect(find.textContaining('не указан'), findsOneWidget);
+    expect(find.textContaining('Норма сбережений'), findsNothing);
+
+    c.updateWealth(netWorth: 1000, income: 100, expense: 100);
+    c.logWorkout('chest', 60, 5);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const ValueKey('net_worth'))).data, contains('1'));
+    expect(find.textContaining('Норма сбережений'), findsOneWidget);
+    await tab(tester, 'tab_today');
+    expect(find.textContaining('11 из 12'), findsOneWidget);
+  });
+}

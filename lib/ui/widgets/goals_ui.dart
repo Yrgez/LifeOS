@@ -12,7 +12,6 @@ import '../../state/app_controller.dart';
 import '../screens/events_screen.dart';
 import 'confirm_dialog.dart';
 import 'form_dialog.dart';
-import 'process_ui.dart';
 import '../../l10n/l10n.dart';
 
 /// Диалог создания цели.
@@ -53,6 +52,9 @@ Future<void> showEditGoalDialog(BuildContext context, AppController c, GlobalGoa
   c.updateGoal(g.id, title: r['t']!, category: r['c']!, deadline: parseDate(r['dl']!));
 }
 
+/// Часы плана для поля ввода: до сотых, чтобы сохранение без правки не меняло минуты (145 мин → 2.42 ч → 145 мин).
+String _planHours(int minutes) => (minutes / 60).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+
 /// План ресурсов цели: сколько часов и рублей вы готовы вложить. Пустое поле — не задано.
 Future<void> showGoalPlanDialog(BuildContext context, AppController c, GlobalGoal g) async {
   final p = g.plan;
@@ -64,7 +66,7 @@ Future<void> showGoalPlanDialog(BuildContext context, AppController c, GlobalGoa
     accent: AppColors.accent,
     actionTextColor: Colors.black,
     fields: [
-      FieldSpec('h', tr.timeHours, help: tr.emptyNotSet, numeric: true, initial: p?.minutes == null ? '' : trimNum(p!.minutes! / 60)),
+      FieldSpec('h', tr.timeHours, help: tr.emptyNotSet, numeric: true, initial: p?.minutes == null ? '' : _planHours(p!.minutes!)),
       FieldSpec('m', tr.moneyCur(cur), help: tr.emptyNotSet, numeric: true, initial: p?.money?.toString() ?? ''),
     ],
     validate: (v) => ok(v['h']!) && ok(v['m']!),

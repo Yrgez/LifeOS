@@ -6,6 +6,7 @@ import '../core/palette.dart';
 import '../core/currency.dart';
 import '../core/utils.dart';
 import '../l10n/l10n.dart';
+import 'day_snapshot.dart' show dayFromKey, isValidDayKey;
 
 // ---------------- безопасный разбор JSON ----------------
 
@@ -383,7 +384,7 @@ class GlobalGoal {
         'id': id,
         'title': title,
         'category': category,
-        'deadlineMs': deadline?.millisecondsSinceEpoch,
+        if (deadline != null) 'deadline': dayKey(deadline!), // день, а не миг: в другом поясе срок не сдвигается
         'celebrated': celebrated,
         'checkpoints': checkpoints.map((c) => c.toJson()).toList(),
         if (plan != null) 'plan': plan!.toJson(),
@@ -405,12 +406,14 @@ class GlobalGoal {
       plan = GoalPlan.tryFromJson(json['plan']);
       if (plan == null) return null; // молча терять план нельзя
     }
+    final dl = json['deadline'];
+    if (dl != null && (dl is! String || !isValidDayKey(dl))) return null; // молча терять срок нельзя
     final g = GlobalGoal(
       plan: plan == null || plan.isEmpty ? null : plan,
       id: id,
       title: title,
       category: json['category'] as String? ?? tr.goalCategoryDefault,
-      deadline: _dt(json['deadlineMs']),
+      deadline: dl == null ? null : dayFromKey(dl as String),
       checkpoints: parseList(json['checkpoints'], GoalCheckpoint.tryFromJson, 'checkpoint', onSkip: onSkip),
       createdAt: _dt(json['ct']),
       closedAt: _dt(json['closed']),
@@ -595,6 +598,10 @@ class MoneyTx {
   /// Пришла из импорта выписки (id импорта); null — введена в приложении. Видна как источник операции.
   final String? importId;
 
+  /// Отпечаток строки выписки, из которой пришла операция, — если её потом правили: по нему повторная загрузка той же
+  /// выписки узнаёт строку. null — операцию не правили (отпечаток считается по ней самой) или она не из выписки.
+  final String? importKey;
+
   /// Журнал правок: что было до каждой правки (сумма, дата, категория, заметка). Правка не затирает прежнее бесследно.
   final List<ChangeNote> history;
 
@@ -608,6 +615,7 @@ class MoneyTx {
     this.affectsNetWorth = true,
     this.recurringId,
     this.importId,
+    this.importKey,
     this.history = const [],
   });
 
@@ -623,6 +631,7 @@ class MoneyTx {
         'nw': affectsNetWorth,
         'rid': recurringId,
         if (importId != null) 'imp': importId,
+        if (importKey != null) 'ik': importKey,
         if (history.isNotEmpty) 'hist': [for (final h in history) h.toJson()],
       };
 
@@ -646,6 +655,7 @@ class MoneyTx {
       affectsNetWorth: j['nw'] as bool? ?? true,
       recurringId: j['rid'] as String?,
       importId: j['imp'] as String?,
+      importKey: j['ik'] as String?,
       history: List.unmodifiable(parseList(j['hist'], ChangeNote.tryFromJson, 'txChange')),
     );
   }

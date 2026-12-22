@@ -1068,6 +1068,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dataReset => 'Данные сброшены';
 
   @override
+  String get dateDayFirst => 'день, месяц (31/12)';
+
+  @override
+  String get dateMonthFirst => 'месяц, день (12/31)';
+
+  @override
+  String get dateOrder => 'Порядок в дате';
+
+  @override
   String get dataRestored => 'Данные восстановлены';
 
   @override
@@ -1643,6 +1652,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String expectation(Object? p0) {
     return 'Ожидание: $p0';
   }
+
+  @override
+  String get experimentTodayLater =>
+      'Сегодняшний день ещё идёт — он войдёт в сравнение завтра.';
 
   @override
   String get expense => 'Расход';
@@ -2352,11 +2365,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loadSampleData => 'Загрузить примеры данных';
 
   @override
-  String get loadSampleDataHint => 'Заменяет журнал, операции, цели и граф';
+  String get loadSampleDataHint => 'Заменяет все ваши записи';
 
   @override
   String get loadSampleDataMsg =>
-      'Журнал, операции, цели и граф будут заменены примерами. Имя, цели дня и подключение Health Connect сохранятся. Если нужны ваши текущие данные — сначала сделайте экспорт.';
+      'Все ваши записи будут удалены и заменены примерами: события, процессы, задачи, отметки дня, вес, тренировки, операции, счета, цели и граф. Имя, цели дня и подключение Health Connect сохранятся. Если нужны ваши текущие данные — сначала сделайте экспорт.';
 
   @override
   String get loadSampleDataQ => 'Загрузить примеры данных?';
@@ -2773,6 +2786,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get netWorthUnknown => 'Чистый капитал · не указан';
+
+  @override
   String get netWorthManual => 'Чистый капитал · указан вручную';
 
   @override
@@ -2899,6 +2915,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get noTasksToday => 'Задач на сегодня нет';
+
+  @override
+  String get noWorkoutsYetLower => 'тренировок пока нет';
 
   @override
   String get noTransactions => 'нет операций';
@@ -3364,8 +3383,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rejAmount => 'не распознана сумма';
 
   @override
+  String rejCurrency(Object? p0, Object? p1) {
+    return 'валюта $p0, а в приложении $p1';
+  }
+
+  @override
   String rejDate(Object? p0) {
     return 'не распознана дата «$p0»';
+  }
+
+  @override
+  String rejDeclined(Object? p0) {
+    return 'не выполнена банком («$p0»)';
   }
 
   @override
@@ -3376,7 +3405,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String rejectedN(Object? p0) {
-    return 'не распознано $p0';
+    return 'пропущено $p0';
   }
 
   @override
@@ -3609,7 +3638,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String rowsNotRecognized(Object? p0) {
-    return 'Не распознано строк: $p0';
+    return 'Пропущено строк: $p0';
   }
 
   @override
@@ -4035,7 +4064,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get storageCheckFailed =>
-      'Проверка базы после шифрования не завершилась — изменения не сохраняются. Перезапустите приложение; если не поможет — восстановите данные из копии (Настройки).';
+      'Проверка базы после шифрования не завершилась — изменения не сохраняются. Перезапустите приложение; если не поможет — сбросьте хранилище и восстановите данные из копии (Настройки).';
 
   @override
   String get storageRecreated => 'Хранилище создано заново';

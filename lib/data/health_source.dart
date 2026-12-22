@@ -5,8 +5,8 @@ class HealthDay {
   final int? activeCalories;
   final int? protein; // граммы белка за день из записей питания (Samsung Health и др.)
   final int? sleepMinutes; // сон, завершившийся в этот день (день пробуждения), минуты
-  final double? weightKg; // последний замер веса за день
-  const HealthDay(this.day, {this.steps, this.activeCalories, this.protein, this.sleepMinutes, this.weightKg});
+  final ({DateTime at, double kg})? weight; // последний замер веса за день и его настоящее время
+  const HealthDay(this.day, {this.steps, this.activeCalories, this.protein, this.sleepMinutes, this.weight});
 }
 
 /// Интервал запроса итога шагов за день: ПОЛНЫЕ сутки [полночь, следующая полночь), даже для сегодняшнего дня.
@@ -17,6 +17,25 @@ class HealthDay {
 /// сутки ничего лишнего не добавляют.
 ({DateTime start, DateTime end}) stepsDayInterval(DateTime day) =>
     (start: DateTime(day.year, day.month, day.day), end: DateTime(day.year, day.month, day.day + 1));
+
+/// Сон по дню пробуждения, минуты. Телефон и часы пишут одну и ту же ночь отдельными отрезками: считается их объединение,
+/// а не сумма. Отдельный дневной сон прибавляется к ночи.
+Map<DateTime, int> sleepByWakeDay(Iterable<({DateTime from, DateTime to})> spans) {
+  final merged = <({DateTime from, DateTime to})>[];
+  for (final s in spans.toList()..sort((a, b) => a.from.compareTo(b.from))) {
+    if (merged.isEmpty || s.from.isAfter(merged.last.to)) {
+      merged.add(s);
+    } else if (s.to.isAfter(merged.last.to)) {
+      merged.last = (from: merged.last.from, to: s.to);
+    }
+  }
+  final out = <DateTime, int>{};
+  for (final s in merged) {
+    final day = DateTime(s.to.year, s.to.month, s.to.day);
+    out[day] = (out[day] ?? 0) + s.to.difference(s.from).inMinutes;
+  }
+  return out;
+}
 
 /// Граница между приложением и платформенным источником (Health Connect).
 /// Весь платформенный код — в одной реализации; остальное приложение и тесты от плагина не зависят.

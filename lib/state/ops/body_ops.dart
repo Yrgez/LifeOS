@@ -32,7 +32,7 @@ extension BodyOps on AppController {
     if (daysAgo < 0) return _rejectSet('logWorkout', 'daysAgo < 0');
     if (setsFull) return _rejectSet('logWorkout', 'setsFull');
 
-    final at = _clock().subtract(Duration(days: daysAgo));
+    final at = daysBefore(_clock(), daysAgo);
     final set = WorkoutSet(
       id: _newId('set_'),
       muscleId: muscleId,
@@ -115,20 +115,17 @@ extension BodyOps on AppController {
   double? get bodyMassIndex => bmi(latestWeightEntry?.kg, _d.heightCm);
 
   /// Вес из Health Connect за день: один замер с источником «health» на день (обновляется новым значением
-  /// источника). Ручные замеры не трогаются — видны оба.
-  void _recordHealthWeight(DateTime day, double kg) {
-    final key = dayKey(day);
+  /// источника). Ручные замеры не трогаются — видны оба. Замер, который человек удалил, не возвращается.
+  void _recordHealthWeight(DateTime at, double kg) {
+    if (_d.removedHealthWeights.contains(at.millisecondsSinceEpoch)) return;
+    final key = dayKey(at);
     final i = _d.weights.indexWhere((w) => w.source == 'health' && dayKey(w.at) == key);
     final v = round1(kg);
-    if (i >= 0 && _d.weights[i].kg == v) return;
-    final at = i >= 0 ? _d.weights[i].at : DateTime(day.year, day.month, day.day, 8);
+    if (i >= 0 && _d.weights[i].kg == v && _d.weights[i].at.isAtSameMomentAs(at)) return;
     final e = WeightEntry(id: i >= 0 ? _d.weights[i].id : 'w_hc_$key', at: at, kg: v, source: 'health');
-    if (!e.isValid) return;
-    if (i >= 0) {
-      _d.weights[i] = e;
-    } else {
-      insertSorted(_d.weights, e, compareWeights);
-    }
+    if (!e.isValid) return AppLog.w('health', 'weight record is out of range — skipped');
+    if (i >= 0) _d.weights.removeAt(i);
+    insertSorted(_d.weights, e, compareWeights);
   }
 
   /// Записывает замер веса. [at] — когда взвешивались (не в будущем). Возвращает id или null.
@@ -148,7 +145,15 @@ extension BodyOps on AppController {
     final i = _d.weights.indexWhere((w) => w.id == id);
     if (i < 0) return _rejectNull('removeWeight', 'i < 0');
     late WeightEntry removed;
-    _commit(() => removed = _d.weights.removeAt(i));
+    _commit(() {
+      removed = _d.weights.removeAt(i);
+      if (removed.source == 'health') {
+        // источник читается за неделю — более старые пометки уже не нужны
+        _d.removedHealthWeights
+          ..removeWhere((ms) => ms < daysBefore(_clock(), 30).millisecondsSinceEpoch)
+          ..add(removed.at.millisecondsSinceEpoch);
+      }
+    });
     AppLog.i('data', 'weight entry deleted (undo offered)', {'id': id, 'source': removed.source});
     return removed;
   }
@@ -156,7 +161,10 @@ extension BodyOps on AppController {
   void restoreWeight(WeightEntry e) {
     if (_d.weights.any((w) => w.id == e.id)) return _rejectVoid('restoreWeight', '_d.weights.any((w) => w.id == e.id)');
     if (!e.isValid) return _rejectVoid('restoreWeight', '!e.isValid');
-    _commit(() => insertSorted(_d.weights, e, compareWeights));
+    _commit(() {
+      insertSorted(_d.weights, e, compareWeights);
+      _d.removedHealthWeights.remove(e.at.millisecondsSinceEpoch);
+    });
   }
 
   /// Рост в см (50–272); null снимает.

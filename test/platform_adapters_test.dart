@@ -200,9 +200,25 @@ void main() {
       final days = await src.readDays(day, day.add(const Duration(days: 1)));
       expect(days, hasLength(2));
       final d = days.first;
-      expect((d.steps, d.activeCalories, d.protein, d.sleepMinutes, d.weightKg), (8000, 350, 76, 420, 72.1));
+      expect((d.steps, d.activeCalories, d.protein, d.sleepMinutes, d.weight!.kg), (8000, 350, 76, 420, 72.1));
       expect(days.last.steps, 6000);
       expect(days.last.activeCalories, isNull); // нет записей ≠ 0
+    });
+
+    test('два приложения об одном и том же: сон — объединение отрезков, калории — самое полное приложение, а не сумма', () async {
+      DateTime at(int h, [int m = 0]) => DateTime(day.year, day.month, day.day, h, m);
+      HealthDataPoint sleep(DateTime a, DateTime b, String source) => point(HealthDataType.SLEEP_SESSION, n(b.difference(a).inMinutes), a, b, source: source);
+      HealthDataPoint kcal(num v, int h, String source) => point(HealthDataType.ACTIVE_ENERGY_BURNED, n(v), at(h), at(h + 1), source: source);
+      final h = _FakeHealth(granted: true, steps: {day: 1}, points: {
+        HealthDataType.SLEEP_SESSION: [
+          sleep(at(-1), at(6), 'Часы'),
+          sleep(at(-1, 10), at(6, 20), 'Телефон'), // та же ночь
+          sleep(at(14), at(14, 30), 'Часы'), // дневной сон — отдельно
+        ],
+        HealthDataType.ACTIVE_ENERGY_BURNED: [kcal(200, 9, 'Часы'), kcal(150, 18, 'Часы'), kcal(180, 9, 'Телефон')],
+      });
+      final d = (await HealthConnectSource(health: h).readDays(day, day)).single;
+      expect((d.sleepMinutes, d.activeCalories), (7 * 60 + 20 + 30, 350));
     });
 
     test('без доступа к питанию, сну и весу — только шаги и калории; сбой одного запроса не роняет остальные', () async {

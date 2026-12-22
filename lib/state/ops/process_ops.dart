@@ -90,6 +90,7 @@ extension ProcessOps on AppController {
     if (desc.length > LifeProcess.maxDescription) return _reject('updateProcess', 'desc.length > LifeProcess.maxDescription');
     if (dims.isEmpty) return _reject('updateProcess', 'dims.isEmpty');
     if (goals.length > LifeEvent.maxLinks) return _reject('updateProcess', 'goals.length > LifeEvent.maxLinks');
+    if (defaultMinutes != null && (defaultMinutes <= 0 || defaultMinutes > ResourceCost.maxMinutes)) return _reject('updateProcess', 'defaultMinutes out of range');
     _commit(() {
       p
         ..title = t
@@ -202,7 +203,7 @@ extension ProcessOps on AppController {
     if (x == null) return _reject('endExperiment', 'x == null');
     if (x.isFinished(now)) return _reject('endExperiment', 'x.isFinished(now)');
     if (now.isBefore(x.startedAt)) return _reject('endExperiment', 'now.isBefore(x.startedAt)');
-    _commit(() => x.endedAt = now);
+    _commit(() => x.endedAt = dateOnly(now));
     return true;
   }
 

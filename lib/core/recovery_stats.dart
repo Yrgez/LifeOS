@@ -18,7 +18,8 @@ class MuscleRecovery {
 class RecoveryOverview {
   final int total;
   final List<MuscleRecovery> recovering; // ещё восстанавливаются — сначала те, кому дольше
-  const RecoveryOverview(this.total, this.recovering);
+  final bool hasWorkouts; // хоть одна группа тренировалась: без этого «восстановлено 12 из 12» — выдумка, а не оценка
+  const RecoveryOverview(this.total, this.recovering, {required this.hasWorkouts});
 
   int get recovered => total - recovering.length;
 }
@@ -38,7 +39,7 @@ RecoveryOverview recoveryOverview(Map<String, MuscleGroup> muscles, DateTime now
     for (final m in muscles.values)
       if (!muscleRecovery(m, now).recovered) muscleRecovery(m, now),
   ]..sort((a, b) => b.hoursLeft.compareTo(a.hoursLeft));
-  return RecoveryOverview(muscles.length, recovering);
+  return RecoveryOverview(muscles.length, recovering, hasWorkouts: muscles.values.any((m) => m.lastTrainedAt != null));
 }
 
 /// «≈ 20 ч» / «≈ 2 дн» — округлённо, без ложной точности до минут.

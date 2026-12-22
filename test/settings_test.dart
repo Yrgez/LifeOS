@@ -39,6 +39,39 @@ void main() {
       expect(c.proteinGoal, 140);
     });
 
+    test('любая запись человека — уже не «пусто»: примеры её не затирают', () async {
+      final writes = <String, void Function(AppController)>{
+        'событие': (c) => c.addEvent(title: 'Прогулка', dimensions: ['body']),
+        'процесс': (c) => c.addProcess(title: 'Английский', dimensions: ['mind']),
+        'задача': (c) => c.addTask(title: 'Врач', dimensions: ['body']),
+        'цель': (c) => c.addGoal('Цель', 'x', const []),
+        'эксперимент': (c) => c.addExperiment(title: 'Сон', metric: 'sleep', startedAt: now, days: 7),
+        'отметка дня': (c) => c.setCheckIn(now, rating: 4),
+        'подход': (c) => c.logWorkout('chest', 50, 5),
+        'вес': (c) => c.addWeight(80),
+        'операция': (c) => c.addTransaction(categoryId: 'food', amount: 10),
+        'повторяющаяся': (c) => c.addRecurring(categoryId: 'food', amount: 10, dayOfMonth: 28),
+        'бюджет': (c) => c.setBudget('food', 100),
+        'счёт': (c) => c.addAccount('Карта', 100),
+        'счёт к оплате': (c) => c.addBill(title: 'Интернет', amount: 10, firstDue: now),
+        'категория': (c) => c.addCategory('Кот', isIncome: false),
+        'правило': (c) => c.addImportRule('Кофейня', 'food'),
+        'узел': (c) => c.addNode('Идея', 'mind'),
+        'шаги': (c) => c.updateHealth(steps: 5000),
+        'капитал': (c) => c.updateWealth(netWorth: 1),
+        'план дохода': (c) => c.updateWealth(income: 1),
+      };
+      for (final e in writes.entries) {
+        final c = await make(blank: true);
+        e.value(c);
+        expect(c.isBlank, isFalse, reason: e.key);
+        final before = c.exportBackup();
+        c.restartOnboarding();
+        c.completeOnboarding(demo: true);
+        expect(c.exportBackup().replaceAll('"onboardingDone": true', '"onboardingDone": false'), before, reason: e.key);
+      }
+    });
+
     test('мышцы без истории: все восстановлены, нулевой рекорд, прогрессия начинается с журнала', () async {
       final c = await make(blank: true);
       expect(c.recovery.recovered, c.recovery.total); // ни одной тренировки — всё восстановлено

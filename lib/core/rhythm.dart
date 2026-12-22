@@ -10,7 +10,7 @@ import '../l10n/l10n.dart';
 class RhythmSpan {
   final DateTime from; // начало периода (понедельник или 1-е число)
   final DateTime to; // конец периода, не включительно
-  final int? target; // сколько раз задумано; null — ритм в этот период не был задан
+  final int? target; // сколько раз задумано; null — ритм в этот период не был задан или был в других периодах
   final int done; // дней с событиями процесса
   final bool active; // процесс шёл хоть часть периода (не на паузе, не закрыт, уже начат)
   final bool current; // период ещё идёт
@@ -31,7 +31,8 @@ DateTime _prev(DateTime start, String period) =>
     period == RhythmPeriod.month ? DateTime(start.year, start.month - 1) : DateTime(start.year, start.month, start.day - 7);
 
 /// Последние [count] периодов (текущий первым) по текущему ритму процесса. Цель каждого периода — ритм,
-/// действовавший на его конец (для текущего — сейчас). Периоды до начала процесса не показываются.
+/// действовавший на его конец (для текущего — сейчас); если тогда ритм считался в других периодах (раз в неделю, а не
+/// в месяц) — цели нет: «3 раза в неделю» не «3 раза в месяц». Периоды до начала процесса не показываются.
 List<RhythmSpan> rhythmHistory(LifeProcess p, List<LifeEvent> current, DateTime now, {int count = 8}) {
   final period = p.rhythm?.period ?? RhythmPeriod.week;
   final days = <String>{
@@ -50,10 +51,11 @@ List<RhythmSpan> rhythmHistory(LifeProcess p, List<LifeEvent> current, DateTime 
     for (var d = from; d.isBefore(to) && !d.isAfter(now); d = DateTime(d.year, d.month, d.day + 1)) {
       if (days.contains(dayKey(d))) done++;
     }
+    final then = p.rhythmAt(edge);
     out.add(RhythmSpan(
       from: from,
       to: to,
-      target: p.rhythmAt(edge)?.times,
+      target: then?.period == period ? then!.times : null,
       done: done,
       active: p.activeDuring(from, isCurrent ? now : to),
       current: isCurrent,

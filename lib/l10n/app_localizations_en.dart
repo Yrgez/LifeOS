@@ -1071,6 +1071,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataReset => 'Data reset';
 
   @override
+  String get dateDayFirst => 'day, month (31/12)';
+
+  @override
+  String get dateMonthFirst => 'month, day (12/31)';
+
+  @override
+  String get dateOrder => 'Date order';
+
+  @override
   String get dataRestored => 'Data restored';
 
   @override
@@ -1677,6 +1686,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String expectation(Object? p0) {
     return 'Expectation: $p0';
   }
+
+  @override
+  String get experimentTodayLater =>
+      'Today is still in progress — it will be compared tomorrow.';
 
   @override
   String get expense => 'Expense';
@@ -2390,12 +2403,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadSampleData => 'Load sample data';
 
   @override
-  String get loadSampleDataHint =>
-      'Replaces the log, transactions, goals and graph';
+  String get loadSampleDataHint => 'Replaces all your records';
 
   @override
   String get loadSampleDataMsg =>
-      'The log, transactions, goals and graph will be replaced with examples. Your name, daily goals and Health Connect connection stay. If you need your current data — export it first.';
+      'All your records will be deleted and replaced with examples: events, processes, tasks, daily check-ins, weight, workouts, transactions, accounts, goals and graph. Your name, daily goals and Health Connect connection stay. If you need your current data — export it first.';
 
   @override
   String get loadSampleDataQ => 'Load sample data?';
@@ -2811,6 +2823,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get netWorthUnknown => 'Net worth · not specified';
+
+  @override
   String get netWorthManual => 'Net worth · entered manually';
 
   @override
@@ -2942,6 +2957,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noTasksToday => 'No tasks for today';
+
+  @override
+  String get noWorkoutsYetLower => 'no workouts yet';
 
   @override
   String get noTransactions => 'no transactions';
@@ -3420,8 +3438,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rejAmount => 'amount not recognized';
 
   @override
+  String rejCurrency(Object? p0, Object? p1) {
+    return 'currency is $p0, the app uses $p1';
+  }
+
+  @override
   String rejDate(Object? p0) {
     return 'date not recognized: “$p0”';
+  }
+
+  @override
+  String rejDeclined(Object? p0) {
+    return 'not completed by the bank (“$p0”)';
   }
 
   @override
@@ -3432,7 +3460,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rejectedN(Object? p0) {
-    return 'not recognized $p0';
+    return 'skipped $p0';
   }
 
   @override
@@ -3660,7 +3688,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rowsNotRecognized(Object? p0) {
-    return 'Rows not recognized: $p0';
+    return 'Rows skipped: $p0';
   }
 
   @override
@@ -4086,7 +4114,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storageCheckFailed =>
-      'The database check after encryption did not finish — changes are not saved. Restart the app; if that does not help, restore your data from a backup (Settings).';
+      'The database check after encryption did not finish — changes are not saved. Restart the app; if that does not help, reset the storage and restore your data from a backup (Settings).';
 
   @override
   String get storageRecreated => 'Storage created anew';

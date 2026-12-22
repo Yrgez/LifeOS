@@ -8,6 +8,8 @@ import 'package:catenna/models/life_event.dart';
 import 'package:catenna/models/life_process.dart';
 import 'package:catenna/models/models.dart';
 import 'package:catenna/state/app_controller.dart';
+import 'package:catenna/ui/widgets/goals_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   late DateTime now;
@@ -55,6 +57,32 @@ void main() {
       expect(c.goals.single.plan, isNull);
       expect(c.setGoalPlan('нет', const GoalPlan(money: 1)), isFalse);
     });
+  });
+
+  test('план 100 → 145 минут — разные планы: в журнале часы и минуты, а не «2 ч → 2 ч»', () async {
+    final c = make();
+    await c.load();
+    c.addGoal('Java', 'Карьера', []);
+    final id = c.goals.single.id;
+    c.setGoalPlan(id, const GoalPlan(minutes: 100));
+    c.setGoalPlan(id, const GoalPlan(minutes: 145));
+    c.setGoalPlan(id, const GoalPlan(minutes: 145)); // без изменений — без записи
+    expect(c.goals.single.history.length, 3);
+    expect(c.goals.single.history.last.text, allOf(contains('1 ч 40 мин'), contains('2 ч 25 мин')));
+  });
+
+  testWidgets('диалог плана: сохранение без правки не меняет минуты', (tester) async {
+    final c = make();
+    await c.load();
+    c.addGoal('Java', 'Карьера', []);
+    c.setGoalPlan(c.goals.single.id, const GoalPlan(minutes: 145));
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) => TextButton(onPressed: () => showGoalPlanDialog(ctx, c, c.goals.single), child: const Text('открыть')))));
+    await tester.tap(find.text('открыть'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(c.goals.single.plan!.minutes, 145);
+    c.dispose();
   });
 
   group('факт по цели', () {

@@ -9,6 +9,12 @@ extension TaskOps on AppController {
 
   String get _todayKey => dayKey(_clock());
 
+  /// Время новой записи в журнале задачи: часы могли уйти назад, а журнал остаётся упорядоченным.
+  DateTime _taskStepAt(LifeTask t) {
+    final now = _clock();
+    return now.isBefore(t.log.last.at) ? t.log.last.at : now;
+  }
+
   /// Открытые задачи на сегодня, включая дни раньше (что не сделано и не перенесено) — раньше назначенные первыми.
   List<LifeTask> get tasksForToday {
     final today = _todayKey;
@@ -122,7 +128,7 @@ extension TaskOps on AppController {
     if (t.log.length >= LifeTask.maxLog) return _reject('planTask', 't.log.length >= LifeTask.maxLog');
     final key = day == null ? null : dayKey(day);
     if (t.day == key) return true;
-    _commit(() => t.log.add(TaskChange(at: _clock(), step: TaskStep.planned, day: key)));
+    _commit(() => t.log.add(TaskChange(at: _taskStepAt(t), step: TaskStep.planned, day: key)));
     return true;
   }
 
@@ -144,7 +150,7 @@ extension TaskOps on AppController {
       refs: [EventRef(EventRef.task, t.id)],
     );
     if (evId == null) return _rejectNull('completeTask', 'evId == null');
-    _commit(() => t.log.add(TaskChange(at: _clock(), step: TaskStep.done, eventId: evId)));
+    _commit(() => t.log.add(TaskChange(at: _taskStepAt(t), step: TaskStep.done, eventId: evId)));
     return evId;
   }
 
@@ -156,7 +162,7 @@ extension TaskOps on AppController {
     if (t.log.length >= LifeTask.maxLog) return _reject('reopenTask', 't.log.length >= LifeTask.maxLog');
     final ev = t.doneChange?.eventId;
     if (ev != null) voidEvent(ev);
-    _commit(() => t.log.add(TaskChange(at: _clock(), step: TaskStep.reopened)));
+    _commit(() => t.log.add(TaskChange(at: _taskStepAt(t), step: TaskStep.reopened)));
     return true;
   }
 
@@ -166,7 +172,7 @@ extension TaskOps on AppController {
     if (t == null) return _reject('cancelTask', 't == null');
     if (!t.isOpen) return _reject('cancelTask', '!t.isOpen');
     if (t.log.length >= LifeTask.maxLog) return _reject('cancelTask', 't.log.length >= LifeTask.maxLog');
-    _commit(() => t.log.add(TaskChange(at: _clock(), step: TaskStep.cancelled)));
+    _commit(() => t.log.add(TaskChange(at: _taskStepAt(t), step: TaskStep.cancelled)));
     return true;
   }
 }

@@ -136,7 +136,9 @@ extension FinanceOps on AppController {
       removed = _d.transactions.removeAt(i);
       _pending.deleteTx(removed.id);
       if (removed.affectsNetWorth) _d.netWorth -= removed.signed;
+      _importOf(removed)?.removedRows.add(_importKeyOf(removed));
     });
+    _syncEventsOfTxs({id: (removed, null)});
     AppLog.i('data', 'transaction deleted (undo offered)', {'id': id, 'fromImport': removed.importId != null, 'recurring': removed.recurringId != null});
     return removed;
   }
@@ -144,8 +146,17 @@ extension FinanceOps on AppController {
   void restoreTransaction(MoneyTx tx) {
     if (transactionsFull) return _rejectVoid('restoreTransaction', 'transactionsFull');
     if (_d.transactions.any((t) => t.id == tx.id)) return _rejectVoid('restoreTransaction', '_d.transactions.any((t) => t.id == tx.id)');
-    _commit(() => _insertTx(tx, applyNetWorth: true));
+    _commit(() {
+      _insertTx(tx, applyNetWorth: true);
+      _importOf(tx)?.removedRows.remove(_importKeyOf(tx));
+    });
+    _syncEventsOfTxs({tx.id: (null, tx)});
   }
+
+  StatementImport? _importOf(MoneyTx t) => t.importId == null ? null : _d.imports.where((x) => x.id == t.importId).firstOrNull;
+
+  /// Отпечаток строки выписки, из которой пришла операция: у исправленной — запомненный при первой правке.
+  static String _importKeyOf(MoneyTx t) => t.importKey ?? statementFingerprint(t.at, t.signed, t.note);
 
   /// Изменяет операцию. Влияние на капитал пересчитывается: старое откатывается, новое применяется.
   /// Прежние значения дописываются в журнал правок операции; событие, записанное из этой операции, получает
@@ -164,31 +175,9 @@ extension FinanceOps on AppController {
     if (cat == null) return _reject('updateTransaction', 'cat == null');
     if (amount <= 0) return _reject('updateTransaction', 'amount <= 0');
     final old = _d.transactions[i];
-    final n = note.trim();
     // при счетах ручной капитал скрыт: отметка «учитывать в капитале» у операции не меняется
-    final nw = _manualNetWorth ? affectsNetWorth : old.affectsNetWorth;
-    final was = [
-      if (old.amount != amount || old.isIncome != cat.isIncome) tr.wasAmount(old.isIncome ? '+' : '−', fmtCur(old.amount)),
-      if (old.at != at) tr.wasDate(fmtDate(old.at)),
-      if (old.categoryId != categoryId) tr.wasCategory(finCategory(old.categoryId)?.name ?? old.categoryId),
-      if (old.note != n) old.note.isEmpty ? tr.wasNoNote : tr.wasNote(old.note),
-      if (old.affectsNetWorth != nw) old.affectsNetWorth ? tr.wasInNetWorth : tr.wasOutOfNetWorth,
-    ];
-    if (was.isEmpty) return true;
-    final history = [...old.history];
-    ChangeNote.append(history, _clock(), tr.wasPrefix(was.join(', ')));
-    final updated = MoneyTx(
-      id: old.id,
-      at: at,
-      isIncome: cat.isIncome,
-      amount: amount,
-      categoryId: categoryId,
-      note: n,
-      affectsNetWorth: nw,
-      recurringId: old.recurringId,
-      importId: old.importId,
-      history: List.unmodifiable(history),
-    );
+    final updated = _editedTx(old, cat, amount: amount, at: at, note: note.trim(), affectsNetWorth: _manualNetWorth ? affectsNetWorth : old.affectsNetWorth);
+    if (updated == null) return true;
     _commit(() {
       if (old.affectsNetWorth) _d.netWorth -= old.signed;
       if (updated.affectsNetWorth) _d.netWorth += updated.signed;
@@ -196,25 +185,60 @@ extension FinanceOps on AppController {
       insertSorted(_d.transactions, updated, compareTxs); // дата могла измениться
       _pending.upsertTx(updated);
     });
-    final ref = EventRef(EventRef.transaction, id);
-    final oldMoney = old.isIncome ? null : old.amount;
-    final newMoney = updated.isIncome ? null : updated.amount;
-    for (final e in [for (final e in events) if (!e.isVoided && e.source == EventSource.auto && e.refs.contains(ref)) e]) {
-      final money = e.cost.money == oldMoney ? newMoney : e.cost.money; // сумму, поправленную в событии вручную, не трогаем
-      final when = e.at == old.at ? updated.at : e.at;
-      if (money == e.cost.money && when == e.at) continue;
+    _syncEventsOfTxs({id: (old, updated)});
+    return true;
+  }
+
+  /// Новая редакция операции: прежние значения дописаны в её журнал правок. null — ничего не изменилось.
+  MoneyTx? _editedTx(MoneyTx old, FinCategory cat, {required int amount, required DateTime at, required String note, required bool affectsNetWorth}) {
+    final was = [
+      if (old.amount != amount || old.isIncome != cat.isIncome) tr.wasAmount(old.isIncome ? '+' : '−', fmtCur(old.amount)),
+      if (old.at != at) tr.wasDate(fmtDate(old.at)),
+      if (old.categoryId != cat.id) tr.wasCategory(finCategory(old.categoryId)?.name ?? old.categoryId),
+      if (old.note != note) old.note.isEmpty ? tr.wasNoNote : tr.wasNote(old.note),
+      if (old.affectsNetWorth != affectsNetWorth) old.affectsNetWorth ? tr.wasInNetWorth : tr.wasOutOfNetWorth,
+    ];
+    if (was.isEmpty) return null;
+    final history = [...old.history];
+    ChangeNote.append(history, _clock(), tr.wasPrefix(was.join(', ')));
+    return MoneyTx(
+      id: old.id,
+      at: at,
+      isIncome: cat.isIncome,
+      amount: amount,
+      categoryId: cat.id,
+      note: note,
+      affectsNetWorth: affectsNetWorth,
+      recurringId: old.recurringId,
+      importId: old.importId,
+      importKey: old.importId == null ? null : _importKeyOf(old),
+      history: List.unmodifiable(history),
+    );
+  }
+
+  /// Событие, записанное из операции, следует за ней — у трат одна правда (журнал операций). [edits] — операция до и после
+  /// по её id: «после» нет — удалена (сумма из события уходит, само событие остаётся), «до» нет — удаление отменено.
+  /// Сумму и дату, поправленные в событии вручную, не трогаем.
+  void _syncEventsOfTxs(Map<String, (MoneyTx?, MoneyTx?)> edits) {
+    int? money(MoneyTx? t) => t == null || t.isIncome ? null : t.amount;
+    for (final e in events.where((e) => e.source == EventSource.auto && e.refs.any((r) => r.type == EventRef.transaction && edits.containsKey(r.id))).toList()) {
+      final (old, now) = edits[e.refs.firstWhere((r) => r.type == EventRef.transaction && edits.containsKey(r.id)).id]!;
       final c = e.cost;
+      var next = c.money == money(old) ? money(now) : c.money;
+      // отмена удаления возвращает сумму, только если её убрало удаление, а не человек
+      if (old == null && (e.supersedesId == null || eventById(e.supersedesId!)?.cost.money != next)) next = c.money;
+      final when = old != null && now != null && e.at == old.at ? now.at : e.at;
+      if (next == c.money && when == e.at) continue;
       reviseEvent(e.id,
           title: e.title,
           dimensions: e.dimensions,
           kind: e.kind,
           at: when,
           note: e.note,
-          cost: ResourceCost(minutes: c.minutes, money: money, energy: c.energy, attention: c.attention),
+          cost: ResourceCost(minutes: c.minutes, money: next, energy: c.energy, attention: c.attention),
           goalIds: e.goalIds,
           processIds: e.processIds);
     }
-    return true;
   }
 
   // ---------------- импорт выписки ----------------
@@ -238,10 +262,12 @@ extension FinanceOps on AppController {
   /// Предпросмотр: что будет добавлено, что уже загружалось раньше, какие строки не распознаны.
   ({ParsedStatement parsed, List<StatementRow> fresh, List<StatementRow> duplicates}) previewStatement(String text, ColumnMapping mapping) {
     // экран предпросмотра перерисовывается часто — разбор и сверка с журналом только при новом тексте или колонках
-    final m = mapping;
-    return _memo(('statementPreview', text, m.date, m.amount, m.income, m.expense, m.note), () {
+    return _memo(('statementPreview', text, mapping.key), () {
       final parsed = parseStatement(text, mapping, now: _clock());
-      final existing = [for (final t in _d.transactions) if (t.importId != null) statementFingerprint(t.at, t.signed, t.note)];
+      final existing = [
+        for (final t in _d.transactions) if (t.importId != null) _importKeyOf(t),
+        for (final x in _d.imports) if (x.undoneAt == null) ...x.removedRows,
+      ];
       final split = splitDuplicates(parsed.rows, existing);
       return (parsed: parsed, fresh: split.fresh, duplicates: split.duplicates);
     });
@@ -312,19 +338,20 @@ extension FinanceOps on AppController {
     final imp = _d.imports.where((x) => x.id == importId).firstOrNull;
     if (imp == null) return _rejectNull('undoImport', 'imp == null');
     if (imp.undoneAt != null) return _rejectNull('undoImport', 'imp.undoneAt != null');
-    var removed = 0;
+    final removed = <String, (MoneyTx?, MoneyTx?)>{};
     _commit(() {
       _d.transactions.removeWhere((t) {
         if (t.importId != importId) return false;
         _pending.deleteTx(t.id);
         if (t.affectsNetWorth) _d.netWorth -= t.signed;
-        removed++;
+        removed[t.id] = (t, null);
         return true;
       });
       imp.undoneAt = _clock();
     });
-    AppLog.i('import', 'statement import undone', {'id': importId, 'removed': removed});
-    return removed;
+    _syncEventsOfTxs(removed);
+    AppLog.i('import', 'statement import undone', {'id': importId, 'removed': removed.length});
+    return removed.length;
   }
 
   // ---------------- бюджеты ----------------

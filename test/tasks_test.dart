@@ -79,6 +79,17 @@ void main() {
       expect(c.planTask(id, DateTime(2026, 11, 1)), isFalse);
     });
 
+    test('часы переведены назад: журнал задачи остаётся упорядоченным и читается после перезапуска', () {
+      final c = make();
+      final id = c.addTask(title: 'Отчёт', dimensions: ['material'], day: now)!;
+      now = now.subtract(const Duration(seconds: 2));
+      expect(c.planTask(id, null), isTrue);
+      expect(c.completeTask(id), isNotNull);
+      expect(c.reopenTask(id), isTrue);
+      expect(c.cancelTask(id), isTrue);
+      expect(LifeTask.tryFromJson(c.taskById(id)!.toJson()), isNotNull);
+    });
+
     test('«Сделано» — событие со ссылкой, процессом и целью, без придуманного времени; вернуть — событие отменено', () {
       final c = make();
       c.addGoal('Здоровые зубы', 'health', const []);

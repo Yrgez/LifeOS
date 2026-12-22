@@ -153,7 +153,7 @@ class _JournalScreenState extends State<JournalScreen> {
     final values = _weekly ? volumeLastWeeks(sets, now, 8) : volumeLastDays(sets, now, 7);
     final labels = _weekly
         ? weekLabels(now, 8)
-        : List.generate(7, (i) => dayNames[now.subtract(Duration(days: 6 - i)).weekday - 1]);
+        : List.generate(7, (i) => dayNames[daysBefore(now, 6 - i).weekday - 1]);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: tileDecoration(radius: AppRadii.card),

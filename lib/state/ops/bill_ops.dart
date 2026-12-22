@@ -107,6 +107,7 @@ extension BillOps on AppController {
     final b = billById(id);
     if (b == null) return _reject('undoLastBillPayment', 'b == null');
     if (b.payments.isEmpty) return _reject('undoLastBillPayment', 'b.payments.isEmpty');
+    MoneyTx? removed;
     _commit(() {
       final p = b.payments.removeLast();
       final i = p.txId == null ? -1 : _d.transactions.indexWhere((t) => t.id == p.txId);
@@ -114,8 +115,10 @@ extension BillOps on AppController {
         final t = _d.transactions.removeAt(i);
         _pending.deleteTx(t.id);
         if (t.affectsNetWorth) _d.netWorth -= t.signed;
+        removed = t;
       }
     });
+    if (removed case final t?) _syncEventsOfTxs({t.id: (t, null)});
     return true;
   }
 

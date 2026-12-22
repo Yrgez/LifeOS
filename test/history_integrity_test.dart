@@ -20,6 +20,35 @@ void main() {
 
   setUp(() => now = DateTime(2026, 3, 10, 12));
 
+  test('событие операции следует за ней: удалили — сумма ушла, вернули — вернулась; правку человека не трогаем', () async {
+    final c = await make();
+    c.addTransaction(categoryId: 'food', amount: 700, note: 'Ужин');
+    final t = c.transactions.single;
+    final e = c.eventFromTransaction(t.id)!;
+    LifeEvent event() => c.events.single;
+    expect(event().cost.money, 700);
+    final removed = c.deleteTransaction(t.id)!;
+    expect((event().title, event().cost.money), ('Ужин', null)); // само событие было — остаётся
+    c.restoreTransaction(removed);
+    expect(event().cost.money, 700);
+    expect(c.allEvents.length, 3); // прежние версии целы
+    expect(event().id, isNot(e));
+
+    c.reviseEvent(event().id, title: 'Ужин', dimensions: event().dimensions, kind: event().kind, at: event().at, cost: const ResourceCost(money: 350));
+    c.deleteTransaction(t.id);
+    expect(event().cost.money, 350); // сумму поправил человек
+    c.restoreTransaction(removed);
+    expect(event().cost.money, 350);
+  });
+
+  test('событие из сегодняшней операции записывается и утром (операции датированы полуднем)', () async {
+    now = DateTime(2026, 3, 10, 8);
+    final c = await make();
+    c.addTransaction(categoryId: 'food', amount: 700, at: DateTime(2026, 3, 10, 12));
+    expect(c.eventFromTransaction(c.transactions.single.id), isNotNull);
+    expect(c.events.single.at.isAfter(now), isFalse);
+  });
+
   group('цель по капиталу', () {
     test('достигнута — и не «отменяется», когда капитал потом снизился', () async {
       final c = await make();

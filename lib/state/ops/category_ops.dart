@@ -91,21 +91,13 @@ extension CategoryOps on AppController {
   int applyRulesToImported() {
     final changes = rulesWouldRecategorize();
     if (changes.isEmpty) return 0;
+    final categoryOf = {for (final (t, cat) in changes) t.id: finCategory(cat)!};
     _commit(() {
-      for (final (t, cat) in changes) {
-        final i = _d.transactions.indexWhere((x) => x.id == t.id);
-        if (i < 0) continue;
-        final updated = MoneyTx(
-          id: t.id,
-          at: t.at,
-          isIncome: t.isIncome,
-          amount: t.amount,
-          categoryId: cat,
-          note: t.note,
-          affectsNetWorth: t.affectsNetWorth,
-          recurringId: t.recurringId,
-          importId: t.importId,
-        );
+      for (var i = 0; i < _d.transactions.length; i++) {
+        final t = _d.transactions[i];
+        final cat = categoryOf[t.id];
+        if (cat == null) continue;
+        final updated = _editedTx(t, cat, amount: t.amount, at: t.at, note: t.note, affectsNetWorth: t.affectsNetWorth)!;
         _d.transactions[i] = updated;
         _pending.upsertTx(updated);
       }

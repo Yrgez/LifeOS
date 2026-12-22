@@ -1,6 +1,7 @@
 import '../models/bill.dart';
 import 'bills.dart';
 import 'currency.dart';
+import 'utils.dart';
 import '../l10n/l10n.dart';
 
 /// Расписание локальных напоминаний. Чистая логика без Flutter.
@@ -93,16 +94,15 @@ List<ReminderPlan> planReminders({
       }
     }
 
-    for (final (b, due) in upcomingBills(bills, now, withinDays: reminderHorizonDays + 1)) {
-      final dueDay = DateTime(due.year, due.month, due.day);
-      if (dueDay.isBefore(today)) {
-        // просрочен: одно напоминание — сегодня в обычное время (если оно ещё впереди)
-        add(prefs.billsTime.on(today), 'overdue', b, tr.remBillOverdue);
-        continue;
+    for (final b in bills) {
+      // все сроки окна, а не только ближайший неоплаченный: просроченный счёт не заслоняет следующий
+      final dues = unpaidDues(b).takeWhile((d) => daysUntil(d, now) <= reminderHorizonDays + 1).toList();
+      // просрочен: одно напоминание — сегодня в обычное время (если оно ещё впереди)
+      if (dues.isNotEmpty && daysUntil(dues.first, now) < 0) add(prefs.billsTime.on(today), 'overdue', b, tr.remBillOverdue);
+      for (final due in dues.where((d) => daysUntil(d, now) >= 0)) {
+        add(prefs.billsTime.on(daysBefore(due, 1)), 'tomorrow', b, tr.remBillTomorrow);
+        add(prefs.billsTime.on(due), 'today', b, tr.remBillToday);
       }
-      final before = DateTime(dueDay.year, dueDay.month, dueDay.day - 1);
-      add(prefs.billsTime.on(before), 'tomorrow', b, tr.remBillTomorrow);
-      add(prefs.billsTime.on(dueDay), 'today', b, tr.remBillToday);
     }
     neutral.forEach((key, n) {
       final (at, term) = key;

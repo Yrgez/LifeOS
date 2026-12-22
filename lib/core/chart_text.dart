@@ -8,11 +8,11 @@ library;
 import 'utils.dart';
 import '../l10n/l10n.dart';
 
-/// Число для озвучки: целые — с разрядами («12 500»), дробные — с одним знаком через запятую.
+/// Число для озвучки: целые — с разрядами («12 500»), дробные — с одним знаком.
 String speakNum(num v) {
   final d = v.toDouble();
   if (d == d.roundToDouble()) return '${d < 0 ? '−' : ''}${fmtMoney(d.round().abs())}';
-  return trimNum(d).replaceAll('.', ',');
+  return fmtDec(d);
 }
 
 /// «пн 5 200, вт 6 100, …» для короткого ряда (не длиннее [maxListed]);

@@ -8,7 +8,6 @@ import '../painters/chart_painters.dart';
 import 'chart_semantics.dart';
 import 'form_dialog.dart';
 import 'health_actions.dart';
-import 'process_ui.dart';
 import '../../l10n/l10n.dart';
 
 /// Карточка «Здоровье и активность»: шаги, калории, белок, 7-дневная динамика, Health Connect.

@@ -133,7 +133,7 @@ class _WealthScreenState extends State<WealthScreen> {
   }
 
   /// Капитал: по счетам (у каждой цифры — дата снимка) или указанный вручную.
-  Widget _capitalTile(bool isFact, int savingsRate) {
+  Widget _capitalTile(bool isFact, int? savingsRate) {
     final accounts = c.accounts;
     return Container(
       padding: const EdgeInsets.all(20),
@@ -142,14 +142,16 @@ class _WealthScreenState extends State<WealthScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(accounts.isEmpty ? tr.netWorthManual : tr.netWorthByAccounts, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+          Text(!c.netWorthKnown ? tr.netWorthUnknown : (accounts.isEmpty ? tr.netWorthManual : tr.netWorthByAccounts), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 6),
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(fmtCur(c.netWorth), key: const ValueKey('net_worth'), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
-          const SizedBox(height: 4),
-          Text(
-            tr.savingsRateLine(isFact ? tr.perMonthByTx : tr.byPlan, savingsRate),
-            style: TextStyle(color: savingsRate >= 0 ? AppColors.green : AppColors.red, fontSize: 13, fontWeight: FontWeight.bold),
-          ),
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(c.netWorthKnown ? fmtCur(c.netWorth) : '—', key: const ValueKey('net_worth'), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
+          if (savingsRate != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              tr.savingsRateLine(isFact ? tr.perMonthByTx : tr.byPlan, savingsRate),
+              style: TextStyle(color: savingsRate == 0 ? AppColors.text : (savingsRate > 0 ? AppColors.green : AppColors.red), fontSize: 13, fontWeight: FontWeight.bold),
+            ),
+          ],
           const SizedBox(height: 10),
           for (final a in accounts)
             InkWell(
@@ -267,7 +269,8 @@ class _WealthScreenState extends State<WealthScreen> {
     final fact = monthTotals(c.transactions, c.now.year, c.now.month);
     final factRate = fact.savingsRate;
     final isFact = factRate != null;
-    final savingsRate = (factRate ?? (c.monthlyIncome > 0 ? ((c.monthlyIncome - c.monthlyExpense) / c.monthlyIncome) * 100 : 0)).round();
+    // дохода нет ни в операциях, ни в плане — нормы сбережений нет: «0 %» был бы выдумкой
+    final savingsRate = (factRate ?? (c.monthlyIncome > 0 ? ((c.monthlyIncome - c.monthlyExpense) / c.monthlyIncome) * 100 : null))?.round();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
