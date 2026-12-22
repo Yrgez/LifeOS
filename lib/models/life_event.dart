@@ -167,7 +167,8 @@ class EventRef {
 class LifeEvent {
   static const maxTitle = 200;
   static const maxNote = 4000;
-  static const maxLinks = 50;
+  static const maxLinks = 50; // цели и процессы
+  static const maxRefs = 1000; // подходы тренировки, операции, задачи: 50 подходов за день — не предел
 
   final String id;
   final DateTime at; // когда произошло
@@ -224,7 +225,7 @@ class LifeEvent {
       note.length <= maxNote &&
       cost.isValid &&
       goalIds.length <= maxLinks &&
-      refs.length <= maxLinks &&
+      refs.length <= maxRefs &&
       goalIds.every((g) => _str(g) != null) &&
       processIds.length <= maxLinks &&
       processIds.every((p) => _str(p) != null) &&

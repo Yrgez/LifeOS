@@ -55,9 +55,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       userName: _name.text,
       stepsGoal: parseInt(_steps.text),
       proteinGoal: parseInt(_protein.text),
-      netWorth: parseInt(_worth.text),
-      income: parseInt(_income.text),
-      expense: parseInt(_expense.text),
+      netWorth: parseAmount(_worth.text),
+      income: parseAmount(_income.text),
+      expense: parseAmount(_expense.text),
       demo: _demo,
     );
   }

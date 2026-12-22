@@ -531,6 +531,33 @@ void main() {
       expect(find.textContaining(edited.history.last.text), findsOneWidget); // журнал правок виден в диалоге
     });
 
+    testWidgets('сумма меньше единицы: диалог не закрывается и называет причину', (tester) async {
+      final c = await boot(tester, data: (n) => AppData.blank(now: n));
+      final reason = find.text('Не сохранено: проверьте поля. Сумма — не меньше 1 ₽, дробная часть округляется.');
+      await launch(tester, (ctx) => showTransactionDialog(ctx, c));
+      expect(reason, findsNothing);
+      await submit(tester, ['0,4'], tr.save);
+      expect(reason, findsOneWidget);
+      expect(c.transactions, isEmpty);
+      await submit(tester, ['0,5'], tr.save);
+      expect(reason, findsNothing);
+      expect(c.transactions.single.amount, 1);
+
+      await launch(tester, (ctx) => showBudgetDialog(ctx, c));
+      await submit(tester, ['5000'], tr.save);
+      await launch(tester, (ctx) => showBudgetDialog(ctx, c));
+      await submit(tester, ['0,4'], tr.save); // не «снять лимит»
+      expect(reason, findsOneWidget);
+      expect(c.budgets.values.single, 5000);
+      await submit(tester, ['0'], tr.save);
+      expect(c.budgets, isEmpty);
+
+      await launch(tester, (ctx) => showRecurringDialog(ctx, c));
+      await submit(tester, ['0,3'], tr.create);
+      expect(reason, findsOneWidget);
+      expect(c.recurring, isEmpty);
+    });
+
     testWidgets('лимит на категорию; регулярный платёж: создание, правка, удаление', (tester) async {
       final c = await boot(tester, data: (n) => AppData.blank(now: n));
       await launch(tester, (ctx) => showBudgetDialog(ctx, c));

@@ -291,35 +291,6 @@ DateTime? parseStatementDate(String raw, {bool monthFirst = false}) {
   return null;
 }
 
-// число в ячейке суммы: цифры с разделителями; точка перед ним — копейки («.50»), а не сокращение («руб.500»)
-final _number = RegExp(r"(?:(?<=^|[-(+])[.,])?\d(?:[\d.,'’]*\d)?");
-
-/// Сумма в целых единицах валюты (копейки округляются). «−1 234,56 ₽» → -1235; «1,234.56» → 1235; «500.00-» → -500.
-/// null — не число или чисел несколько («10 USD (950 RUB)»): какое из них сумма, решать не нам.
-int? parseStatementAmount(String raw) {
-  final cell = raw.replaceAll(RegExp(r'[\s\u00A0\u202F\u2009]'), '').replaceAll(RegExp('[−–]'), '-');
-  final numbers = _number.allMatches(cell).toList();
-  if (numbers.length != 1) return null;
-  final neg = cell.contains('-') || (cell.startsWith('(') && cell.endsWith(')'));
-  var s = numbers.single[0]!.replaceAll(RegExp("['’]"), '');
-  final lastComma = s.lastIndexOf(','), lastDot = s.lastIndexOf('.');
-  if (lastComma >= 0 && lastDot >= 0) {
-    // десятичный разделитель — последний из двух
-    s = lastComma > lastDot ? s.replaceAll('.', '').replaceAll(',', '.') : s.replaceAll(',', '');
-  } else if (lastComma >= 0) {
-    final decimals = s.length - lastComma - 1;
-    s = ','.allMatches(s).length == 1 && decimals <= 2 ? s.replaceAll(',', '.') : s.replaceAll(',', '');
-  } else if (lastDot >= 0) {
-    // как с запятой: одна точка и до двух знаков после — копейки; три знака или несколько точек — разряды тысяч
-    final decimals = s.length - lastDot - 1;
-    if ('.'.allMatches(s).length > 1 || decimals == 3) s = s.replaceAll('.', '');
-  }
-  final v = double.tryParse(s);
-  if (v == null || !v.isFinite) return null;
-  final r = v.round();
-  return neg ? -r : r;
-}
-
 /// Код валюты, указанный в ячейке («RUB», «RUR», «$», «руб.»); null — не указана.
 String? _currencyIn(String cell) {
   final code = RegExp('(?<![A-Z])[A-Z]{3}(?![A-Z])').firstMatch(cell.toUpperCase())?[0];

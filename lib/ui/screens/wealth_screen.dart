@@ -82,9 +82,14 @@ class _WealthScreenState extends State<WealthScreen> {
         FieldSpec('i', tr.incomePerMonthCur(cur), help: tr.planHint, initial: '${c.monthlyIncome}', numeric: true),
         FieldSpec('e', tr.expensesPerMonthCur(cur), help: tr.planHint, initial: '${c.monthlyExpense}', numeric: true),
       ],
+      // пустое поле — без изменений; отрицательным бывает только капитал
+      validate: (v) => v.entries.every((e) {
+        final amount = parseAmount(e.value);
+        return e.value.isEmpty || (amount != null && (amount >= 0 || e.key == 'w'));
+      }),
     );
     if (r == null || !mounted) return;
-    c.updateWealth(netWorth: r['w'] == null ? null : parseInt(r['w']!), income: parseInt(r['i']!), expense: parseInt(r['e']!));
+    c.updateWealth(netWorth: r['w'] == null ? null : parseAmount(r['w']!), income: parseAmount(r['i']!), expense: parseAmount(r['e']!));
   }
 
   Future<void> _addAccountDialog() async {
@@ -97,10 +102,10 @@ class _WealthScreenState extends State<WealthScreen> {
         FieldSpec('n', tr.name, help: tr.accountKindsHint),
         FieldSpec('b', tr.balanceNowCur(cur), help: tr.debtMinusHint, numeric: true),
       ],
-      validate: (v) => v['n']!.trim().isNotEmpty && parseInt(v['b']!.replaceAll('−', '-')) != null,
+      validate: (v) => v['n']!.trim().isNotEmpty && parseAmount(v['b']!) != null,
     );
     if (r == null || !mounted) return;
-    c.addAccount(r['n']!, parseInt(r['b']!.replaceAll('−', '-'))!);
+    c.addAccount(r['n']!, parseAmount(r['b']!)!);
   }
 
   Future<void> _balanceDialog(Account a) async {
@@ -113,10 +118,10 @@ class _WealthScreenState extends State<WealthScreen> {
         FieldSpec('b', tr.balanceNowParen(cur), numeric: true, initial: '${a.latest.amount}'),
         FieldSpec('n', tr.name, initial: a.name),
       ],
-      validate: (v) => v['n']!.trim().isNotEmpty && parseInt(v['b']!.replaceAll('−', '-')) != null,
+      validate: (v) => v['n']!.trim().isNotEmpty && parseAmount(v['b']!) != null,
     );
     if (r == null || !mounted) return;
-    final b = parseInt(r['b']!.replaceAll('−', '-'))!;
+    final b = parseAmount(r['b']!)!;
     if (b != a.latest.amount) c.setAccountBalance(a.id, b); // новый снимок, прежние остаются в истории
     if (r['n']!.trim() != a.name) c.renameAccount(a.id, r['n']!);
   }
@@ -201,13 +206,14 @@ class _WealthScreenState extends State<WealthScreen> {
         FieldSpec('r', tr.position, initial: old?.role ?? ''),
         FieldSpec('s', tr.salaryParen(cur), numeric: true, initial: old == null ? '' : '${old.salary}'),
       ],
-      validate: (v) => v['y']!.isNotEmpty && (parseInt(v['s']!) ?? 0) > 0,
+      validate: (v) => v['y']!.isNotEmpty && (parseAmount(v['s']!) ?? 0) > 0,
+      invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
     );
     if (r == null || !mounted) return;
     if (old == null) {
-      c.addSalaryStep(r['y']!, r['r']!, parseInt(r['s']!)!);
+      c.addSalaryStep(r['y']!, r['r']!, parseAmount(r['s']!)!);
     } else {
-      c.updateSalaryStep(index!, r['y']!, r['r']!, parseInt(r['s']!)!);
+      c.updateSalaryStep(index!, r['y']!, r['r']!, parseAmount(r['s']!)!);
     }
   }
 

@@ -48,12 +48,13 @@ class BillsScreen extends StatelessWidget {
         ],
       ],
       validate: (v) {
-        final amountOk = v['a']!.trim().isEmpty || ((parseInt(v['a']!) ?? 0) > 0);
+        final amountOk = v['a']!.trim().isEmpty || ((parseAmount(v['a']!) ?? 0) > 0);
         return v['t']!.trim().isNotEmpty && amountOk && (paid || parseDate(v['d']!) != null);
       },
+      invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
     );
     if (r == null || !context.mounted) return;
-    final amount = r['a']!.trim().isEmpty ? null : parseInt(r['a']!);
+    final amount = r['a']!.trim().isEmpty ? null : parseAmount(r['a']!);
     final ok = b == null
         ? c.addBill(title: r['t']!, amount: amount, categoryId: r['c']!, firstDue: parseDate(r['d']!)!, repeat: r['r']!) != null
         : c.updateBill(b.id, title: r['t']!, amount: amount, categoryId: r['c']!, firstDue: paid ? null : parseDate(r['d']!), repeat: paid ? null : r['r']);
@@ -69,10 +70,11 @@ class BillsScreen extends StatelessWidget {
         actionLabel: tr.paid,
         accent: AppColors.accent,
         fields: [FieldSpec('a', tr.amountCur(cur), help: tr.billPayAmountHelp, numeric: true)],
-        validate: (v) => v['a']!.trim().isEmpty || (parseInt(v['a']!) ?? 0) > 0,
+        validate: (v) => v['a']!.trim().isEmpty || (parseAmount(v['a']!) ?? 0) > 0,
+        invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
       );
       if (r == null || !context.mounted) return;
-      amount = r['a']!.trim().isEmpty ? null : parseInt(r['a']!);
+      amount = r['a']!.trim().isEmpty ? null : parseAmount(r['a']!);
     }
     final due = c.payBill(b.id, amount: amount, createTransaction: amount != null);
     if (!context.mounted) return;

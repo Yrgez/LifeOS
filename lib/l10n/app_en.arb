@@ -584,7 +584,7 @@
   "cmpNormalized": "Each curve is scaled to its own range (from minimum to maximum) to compare the shape.",
   "cmpQuads": "Quadriceps · est. 1RM",
   "cmpSteps": "Steps (7 d)",
-  "cmpTooFewPoints": "Points: {p0}. Too few to conclude anything about a relationship — compare the shape of the curves yourself; days without data are shown as zero.",
+  "cmpTooFewPoints": "Days with both values: {p0}. That is too few to conclude anything — compare the shapes yourself; the line breaks on days without data.",
   "@cmpTooFewPoints": {
     "placeholders": {
       "p0": {
@@ -2230,6 +2230,7 @@
   "noBackupsYet": "No backups yet",
   "noChangeDecisions": "No decisions about changes were recorded.",
   "noCheckpoints": "No checkpoints — add one from the ⋮ menu",
+  "noDataGap": "A break in the line means no data for that day",
   "noData": "no data",
   "noDate": "no date",
   "noDateCap": "No date",
@@ -2258,6 +2259,15 @@
   "noTasksForToday": "No tasks for today",
   "noTasksToday": "No tasks for today",
   "noWorkoutsYetLower": "no workouts yet",
+  "notSavedCheckFields": "Not saved: check the fields.",
+  "notSavedCheckAmount": "Not saved: check the fields. The amount must be at least {p0}; fractions are rounded.",
+  "@notSavedCheckAmount": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
   "noTransactions": "no transactions",
   "noTxThisMonth": "No transactions this month.\nTap “+ Transaction” to add one.",
   "nodeAdd": "Add node",

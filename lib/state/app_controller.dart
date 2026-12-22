@@ -252,10 +252,9 @@ class AppController extends ChangeNotifier {
     return [for (var i = n - 1; i >= 0; i--) _d.snapshots[dayKey(DateTime(t.year, t.month, t.day - i))]];
   }
 
-  // Ряды за 7 дней для мини-графиков. На графике «нет данных» рисуется нулём;
-  // сами снимки различают ноль и отсутствие данных.
-  List<double> get stepsWeekHistory => [for (final x in lastDaysSnapshots(7)) (x?.steps ?? 0).toDouble()];
-  List<double> get caloriesWeekHistory => [for (final x in lastDaysSnapshots(7)) (x?.activeCalories ?? 0).toDouble()];
+  // Ряды за 7 дней для мини-графиков; null — нет данных за день: линия прерывается, а не падает в ноль.
+  List<double?> get stepsWeekHistory => [for (final x in lastDaysSnapshots(7)) x?.steps?.toDouble()];
+  List<double?> get caloriesWeekHistory => [for (final x in lastDaysSnapshots(7)) x?.activeCalories?.toDouble()];
 
   /// Число узлов графа по дням: пропущенный день повторяет последнее известное значение
   /// (узлы между днями не исчезают), до первого известного — текущее число.
@@ -319,7 +318,7 @@ class AppController extends ChangeNotifier {
     return null;
   }
 
-  List<double> metricSeries(String key) {
+  List<double?> metricSeries(String key) {
     switch (key) {
       case 'calories':
         return caloriesWeekHistory;

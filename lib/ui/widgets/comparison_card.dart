@@ -55,9 +55,9 @@ class _ComparisonCardState extends State<ComparisonCard> {
     final allDays = c.weekLabels;
     final labels = bothWeekly ? allDays.sublist(allDays.length - n) : List.generate(n, (i) => '${i + 1}');
 
-    // Коэффициент корреляции по 7 точкам не говорит о связи ничего надёжного (и дни без данных здесь — нули),
-    // поэтому число и вердикт не показываются: только сами кривые и честное число точек.
-    final pointsNote = tr.cmpTooFewPoints(n);
+    // Коэффициент корреляции по 7 точкам не говорит о связи ничего надёжного, поэтому число и вердикт не показываются:
+    // только сами кривые и честное число точек, где известны оба значения.
+    final pointsNote = tr.cmpTooFewPoints([for (var i = 0; i < n; i++) if (seriesA[i] != null && seriesB[i] != null) i].length);
 
     return Container(
       padding: const EdgeInsets.all(16),

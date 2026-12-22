@@ -1,6 +1,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:catenna/core/currency.dart';
 import 'package:catenna/core/statement_import.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';

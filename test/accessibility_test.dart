@@ -122,6 +122,9 @@ void main() {
     expect(describeSeries([]), 'нет данных');
     expect(describeSeries([5200, 6100.0, 80.5], labels: ['пн', 'вт', 'ср']), 'пн ${fmtMoney(5200)}, вт ${fmtMoney(6100)}, ср 80,5');
     expect(describeSeries([1, 2, 3]), '1, 2, 3');
+    // день без данных называется, а не читается нулём
+    expect(describeSeries([0, null, 3], labels: ['пн', 'вт', 'ср']), 'пн 0, вт нет данных, ср 3');
+    expect(describeSeries([null, null]), 'нет данных');
     expect(describeSeries([for (var i = 0; i < 30; i++) 80 + (i % 5)], maxListed: 12), 'точек: 30; первое 80, последнее 84, наименьшее 80, наибольшее 84');
     expect(speakNum(-1500), '−${fmtMoney(1500)}');
   });
@@ -168,7 +171,7 @@ void main() {
     await go(tester, screens['Тело']!);
     // «Сравнение метрик»: оба ряда — по дням недели, с подписями
     final label = node(RegExp(r'^Сравнение\. Шаги \(7 дн\): ')).label;
-    expect(label, contains('${c.weekLabels.last} ${speakNum(c.stepsWeekHistory.last)}'));
+    expect(label, contains('${c.weekLabels.last} ${speakNum(c.stepsWeekHistory.last!)}'));
     expect(label, contains('Калории (7 дн): '));
 
     await go(tester, screens['Финансы']!);

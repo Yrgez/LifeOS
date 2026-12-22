@@ -24,8 +24,8 @@ void main() {
       final c = make(data: data);
       await c.load();
       expect(c.stepsWeekHistory.length, 7);
-      expect(c.stepsWeekHistory.last, 0);
-      expect(c.stepsWeekHistory[5], 0);
+      expect(c.stepsWeekHistory.last, isNull); // нет данных ≠ 0
+      expect(c.stepsWeekHistory[5], isNull);
       expect(c.dailySteps, 0);
       expect(c.proteinGrams, 0);
     });
@@ -40,7 +40,7 @@ void main() {
       final c = make(data: AppData.defaults(now: DateTime(2026, 1, 1)));
       await c.load();
       expect(c.stepsWeekHistory.length, 7);
-      expect(c.stepsWeekHistory.every((v) => v == 0), isTrue);
+      expect(c.stepsWeekHistory.every((v) => v == null), isTrue);
     });
 
     test('подписи недели заканчиваются сегодняшним днём (24.10.2026 — суббота)', () async {

@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/core/chart_text.dart';
+import 'package:catenna/core/currency.dart';
 import 'package:catenna/core/utils.dart';
 import 'package:catenna/l10n/l10n.dart';
+import 'package:catenna/models/models.dart';
 
 void main() {
   group('oneRM', () {
@@ -17,9 +19,10 @@ void main() {
     test('мусор → null', () => expect(parseNum('abc'), isNull));
     test('fmtMoney', () => expect(fmtMoney(1000000), '1\u00A0000\u00A0000'));
     test('fmtMoney отрицательные', () => expect(fmtMoney(-1500), '-1\u00A0500'));
-    test('trimNum', () {
-      expect(trimNum(80), '80');
-      expect(trimNum(82.5), '82.5');
+    test('fmtDec: без лишнего нуля, читается обратно', () {
+      expect(fmtDec(80), '80');
+      expect(fmtDec(82.5), '82,5');
+      expect(parseNum(fmtDec(82.5)), 82.5);
     });
     test('dayKey', () => expect(dayKey(DateTime(2026, 3, 7)), '2026-03-07'));
     test('clampD', () {
@@ -32,7 +35,7 @@ void main() {
     test('fmtVolume', () {
       expect(fmtVolume(850), '850');
       expect(fmtVolume(4200), '4\u00A0200');
-      expect(fmtVolume(12400), '12.4 т');
+      expect(fmtVolume(12400), '12,4 т');
     });
     test('shortDate', () => expect(shortDate(DateTime(2026, 10, 24)), 'Сб, 24 окт'));
   });
@@ -70,10 +73,22 @@ void main() {
   });
 
   test('дробные числа — по языку', () {
+    final set = WorkoutSet(id: 's', muscleId: 'chest', at: DateTime(2026, 1, 5), weight: 82.5, reps: 4);
     expect((fmtKg(80.5), describeSeries([80.5, 81])), ('80,5 кг', '80,5, 81'));
+    expect((set.label, fmtVolume(12400)), ('82,5кг × 4', '12,4 т'));
     setLanguage('en');
     addTearDown(() => setLanguage(null));
     expect((fmtKg(80.5), describeSeries([80.5, 81])), ('80.5 kg', '80.5, 81'));
+    expect((set.label, fmtVolume(12400)), ('82.5 kg × 4', '12.4 t'));
+  });
+
+  test('сумма из поля ввода: разряды тысяч по-английски, доли округляются, слова не угадываются', () {
+    expect(parseAmount('1,234'), 1234); // раньше читалось как 1,234 → 1
+    expect(parseAmount('1 234,50'), 1235);
+    expect(parseAmount('−500'), -500);
+    expect(parseAmount('0,4'), 0);
+    expect(parseAmount('3к'), isNull);
+    expect(parseAmount(''), isNull);
   });
 
   test('«n дней назад» — по календарю: тот же час и при переходе на летнее время', () {

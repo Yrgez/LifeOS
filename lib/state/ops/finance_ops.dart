@@ -358,6 +358,9 @@ extension FinanceOps on AppController {
 
   Map<String, int> get budgets => Map.unmodifiable(_d.budgets);
 
+  /// Итоги шести месяцев по [month] включительно: проход по всему журналу — в кэше, а не при каждой перерисовке.
+  List<MonthTotals> monthsTrend(DateTime month) => _memo(('monthsTrend', ymKey(month)), () => lastMonthsTotals(_d.transactions, month, 6));
+
   /// Лимит расходов на месяц по категории; [limit] ≤ 0 снимает лимит. Только для категорий расходов.
   bool setBudget(String categoryId, int limit) {
     final cat = finCategory(categoryId);

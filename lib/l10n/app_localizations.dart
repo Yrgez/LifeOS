@@ -1344,7 +1344,7 @@ abstract class AppLocalizations {
   /// No description provided for @cmpTooFewPoints.
   ///
   /// In en, this message translates to:
-  /// **'Points: {p0}. Too few to conclude anything about a relationship — compare the shape of the curves yourself; days without data are shown as zero.'**
+  /// **'Days with both values: {p0}. That is too few to conclude anything — compare the shapes yourself; the line breaks on days without data.'**
   String cmpTooFewPoints(Object? p0);
 
   /// No description provided for @columnAmountSigned.
@@ -4929,6 +4929,12 @@ abstract class AppLocalizations {
   /// **'No checkpoints — add one from the ⋮ menu'**
   String get noCheckpoints;
 
+  /// No description provided for @noDataGap.
+  ///
+  /// In en, this message translates to:
+  /// **'A break in the line means no data for that day'**
+  String get noDataGap;
+
   /// No description provided for @noData.
   ///
   /// In en, this message translates to:
@@ -5096,6 +5102,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'no workouts yet'**
   String get noWorkoutsYetLower;
+
+  /// No description provided for @notSavedCheckFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved: check the fields.'**
+  String get notSavedCheckFields;
+
+  /// No description provided for @notSavedCheckAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved: check the fields. The amount must be at least {p0}; fractions are rounded.'**
+  String notSavedCheckAmount(Object? p0);
 
   /// No description provided for @noTransactions.
   ///

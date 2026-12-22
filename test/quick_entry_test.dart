@@ -75,6 +75,18 @@ void main() {
     expect(c.events.where((x) => x.source == EventSource.auto), hasLength(1));
   });
 
+  test('длинная тренировка: 60 подходов — одно событие со всеми ссылками, переживает копию', () async {
+    final c = make();
+    await c.load();
+    for (var i = 0; i < 60; i++) {
+      c.logWorkout('chest', 80, 5);
+    }
+    final e = c.eventById(c.recordWorkoutEvent(now)!)!;
+    expect(e.refs, hasLength(60));
+    expect(c.unrecordedSets(now), isEmpty);
+    expect(LifeEvent.tryFromJson(e.toJson())!.refs, e.refs);
+  });
+
   test('операция → событие: материальное, деньги расхода, ссылка; повторно не дублируется', () async {
     final c = make();
     await c.load();

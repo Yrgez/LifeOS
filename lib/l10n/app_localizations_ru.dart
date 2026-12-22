@@ -739,7 +739,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String cmpTooFewPoints(Object? p0) {
-    return 'Точек: $p0. Этого мало для вывода о связи — сравнивайте форму кривых сами; дни без данных показаны нулём.';
+    return 'Дней, где есть оба значения: $p0. Этого мало для вывода о связи — сравнивайте форму кривых сами; в дни без данных линия прерывается.';
   }
 
   @override
@@ -2834,6 +2834,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noCheckpoints => 'Чекпоинтов нет — добавьте через меню ⋮';
 
   @override
+  String get noDataGap => 'Разрыв линии — в этот день нет данных';
+
+  @override
   String get noData => 'нет данных';
 
   @override
@@ -2918,6 +2921,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get noWorkoutsYetLower => 'тренировок пока нет';
+
+  @override
+  String get notSavedCheckFields => 'Не сохранено: проверьте поля.';
+
+  @override
+  String notSavedCheckAmount(Object? p0) {
+    return 'Не сохранено: проверьте поля. Сумма — не меньше $p0, дробная часть округляется.';
+  }
 
   @override
   String get noTransactions => 'нет операций';

@@ -45,8 +45,8 @@ Memory? memoryFor({
   required List<LifeEvent> currentEvents,
   required List<LifeProcess> processes,
 }) {
-  for (final days in const [365, 30]) {
-    final day = DateTime(now.year, now.month, now.day - days);
+  // год назад — тот же день календаря, и после високосного года
+  for (final (days, day) in [(365, DateTime(now.year - 1, now.month, now.day)), (30, DateTime(now.year, now.month, now.day - 30))]) {
     final lines = <MemoryLine>[];
 
     final wThen = _weightNear(weights, day, 7);

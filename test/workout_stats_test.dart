@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/core/workout_stats.dart';
+import 'package:catenna/l10n/l10n.dart';
 import 'package:catenna/models/models.dart';
 
 WorkoutSet ws(DateTime at, double w, int r, {String m = 'chest', String? id}) =>
@@ -60,6 +61,9 @@ void main() {
     });
     test('подписи недель', () {
       final l = weekLabels(now, 3);
+      setLanguage('en');
+      addTearDown(() => setLanguage(null));
+      expect(weekLabels(now, 3).last, l.last.split('.').reversed.join('/')); // по-английски сначала месяц
       expect(l, ['05.10', '12.10', '19.10']);
     });
   });

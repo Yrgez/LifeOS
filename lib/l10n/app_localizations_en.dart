@@ -742,7 +742,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cmpTooFewPoints(Object? p0) {
-    return 'Points: $p0. Too few to conclude anything about a relationship — compare the shape of the curves yourself; days without data are shown as zero.';
+    return 'Days with both values: $p0. That is too few to conclude anything — compare the shapes yourself; the line breaks on days without data.';
   }
 
   @override
@@ -2877,6 +2877,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noCheckpoints => 'No checkpoints — add one from the ⋮ menu';
 
   @override
+  String get noDataGap => 'A break in the line means no data for that day';
+
+  @override
   String get noData => 'no data';
 
   @override
@@ -2960,6 +2963,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noWorkoutsYetLower => 'no workouts yet';
+
+  @override
+  String get notSavedCheckFields => 'Not saved: check the fields.';
+
+  @override
+  String notSavedCheckAmount(Object? p0) {
+    return 'Not saved: check the fields. The amount must be at least $p0; fractions are rounded.';
+  }
 
   @override
   String get noTransactions => 'no transactions';

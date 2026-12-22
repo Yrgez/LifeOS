@@ -23,6 +23,7 @@ Future<Map<String, String>?> showFormDialog(
   Color accent = AppColors.accent,
   Color actionTextColor = Colors.black,
   bool Function(Map<String, String>)? validate,
+  String? invalidHint, // что показать, если [validate] не принял ввод; по умолчанию — «проверьте поля»
   String? footer,
 }) {
   return showDialog<Map<String, String>>(
@@ -35,6 +36,7 @@ Future<Map<String, String>?> showFormDialog(
       accent: accent,
       actionTextColor: actionTextColor,
       validate: validate,
+      invalidHint: invalidHint,
     ),
   );
 }
@@ -46,6 +48,7 @@ class _FormDialog extends StatefulWidget {
   final Color accent;
   final Color actionTextColor;
   final bool Function(Map<String, String>)? validate;
+  final String? invalidHint;
   final String? footer; // пояснение под полями (например, журнал правок записи)
 
   const _FormDialog({
@@ -56,6 +59,7 @@ class _FormDialog extends StatefulWidget {
     required this.accent,
     required this.actionTextColor,
     this.validate,
+    this.invalidHint,
   });
 
   @override
@@ -65,6 +69,7 @@ class _FormDialog extends StatefulWidget {
 class _FormDialogState extends State<_FormDialog> {
   final Map<String, TextEditingController> _ctrls = {};
   final Map<String, String> _choices = {};
+  bool _invalid = false; // последнее нажатие «Сохранить» не принято
 
   @override
   void initState() {
@@ -122,6 +127,14 @@ class _FormDialogState extends State<_FormDialog> {
                         decoration: InputDecoration(labelText: f.label, helperText: f.help, helperMaxLines: 3),
                       ),
               ),
+            if (_invalid)
+              Semantics(
+                liveRegion: true, // программа чтения экрана называет причину сразу
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(widget.invalidHint ?? tr.notSavedCheckFields, key: const ValueKey('form_invalid'), style: const TextStyle(color: AppColors.text, fontSize: 13)),
+                ),
+              ),
             if (widget.footer != null)
               Align(alignment: Alignment.centerLeft, child: Text(widget.footer!, style: const TextStyle(color: AppColors.muted, fontSize: 11))),
           ],
@@ -136,7 +149,11 @@ class _FormDialogState extends State<_FormDialog> {
           style: ElevatedButton.styleFrom(backgroundColor: widget.accent),
           onPressed: () {
             final v = _collect();
-            if (widget.validate?.call(v) ?? true) Navigator.pop(context, v);
+            if (widget.validate?.call(v) ?? true) {
+              Navigator.pop(context, v);
+            } else {
+              setState(() => _invalid = true);
+            }
           },
           child: Text(widget.actionLabel, style: TextStyle(color: widget.actionTextColor, fontWeight: FontWeight.bold)),
         ),

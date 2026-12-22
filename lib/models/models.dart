@@ -216,7 +216,7 @@ class WorkoutSet {
   /// Расчётный 1RM, округлённый до 0.1 кг.
   double get estimated1RM => round1(oneRM(weight, reps));
 
-  String get label => tr.setLabel(trimNum(weight), reps);
+  String get label => tr.setLabel(fmtDec(weight), reps);
 
   Map<String, dynamic> toJson() => {
         'id': id,

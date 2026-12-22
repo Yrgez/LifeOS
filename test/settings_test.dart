@@ -76,7 +76,7 @@ void main() {
       final c = await make(blank: true);
       expect(c.recovery.recovered, c.recovery.total); // ни одной тренировки — всё восстановлено
       expect(c.muscles['chest']!.maxWeight, 0);
-      expect(c.progression('chest'), [0]); // нет данных
+      expect(c.progression('chest'), isEmpty); // нет данных
       c.logWorkout('chest', 100, 5);
       expect(c.progression('chest'), [112.5]); // без «нулевой» базовой точки
       expect(c.logWorkout('abs', 20, 10).isRecord, isTrue); // первый результат — всегда рекорд

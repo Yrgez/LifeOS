@@ -83,6 +83,16 @@ void main() {
       expect(m.lines.map((l) => l.text), containsAll(['Вес 86,4 кг → сейчас 81,2 кг', '1RM, Грудные мышцы: 90 → сейчас 113 кг']));
     });
 
+    test('год назад — тот же день календаря и через 29 февраля', () async {
+      final c = make();
+      await c.load();
+      now = DateTime(2027, 11, 18, 9);
+      c.addEvent(title: 'Марафон', dimensions: [LifeDimension.body]);
+      now = DateTime(2028, 11, 18, 20); // между датами — 366 дней
+      expect(c.memory!.day, DateTime(2027, 11, 18));
+      expect(c.memory!.lines.single.text, 'Марафон');
+    });
+
     test('нет данных за год — месяц назад; нет ничего — карточки нет', () async {
       final c = make();
       await c.load();

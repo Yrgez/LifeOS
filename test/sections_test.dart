@@ -28,6 +28,13 @@ void main() {
     expect(c.hiddenSections, isEmpty);
   });
 
+  test('сброс данных не возвращает скрытые разделы: это настройка', () {
+    final c = make();
+    c.setSectionShown(Sections.workouts, false);
+    c.resetAllData();
+    expect(c.hiddenSections, {Sections.workouts});
+  });
+
   test('скрытие не трогает данные: подходы и вес остаются, в копии — список разделов', () {
     final c = make();
     c.logWorkout('chest', 80, 5);

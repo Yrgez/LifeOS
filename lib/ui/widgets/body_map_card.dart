@@ -142,7 +142,7 @@ class BodyMapCard extends StatelessWidget {
                     children: [
                       Expanded(child: Text(tr.est1rm, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
                       // настоящий максимум, а не последний подход
-                      Text(tr.kgValue(activeMuscle.maxWeight.toInt()), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      Text(activeMuscle.maxWeight <= 0 ? '—' : tr.kgValue(activeMuscle.maxWeight.toInt()), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                     ],
                   ),
                   const SizedBox(height: 8),

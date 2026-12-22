@@ -28,7 +28,7 @@ class BodyMetrics extends StatelessWidget {
       title: tr.weightMeasurement,
       actionLabel: tr.record,
       fields: [
-        FieldSpec('w', tr.weightKg, numeric: true, initial: last == null ? '' : trimNum(last.kg)),
+        FieldSpec('w', tr.weightKg, numeric: true, initial: last == null ? '' : fmtDec(last.kg)),
         FieldSpec('d', tr.dateField, help: tr.emptyToday, initial: ''),
       ],
       validate: (v) {

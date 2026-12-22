@@ -45,6 +45,7 @@ class _HealthCardState extends State<HealthCard> {
 
   @override
   Widget build(BuildContext context) {
+    final steps = c.stepsWeekHistory;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: tileDecoration(radius: AppRadii.card),
@@ -110,14 +111,18 @@ class _HealthCardState extends State<HealthCard> {
           ],
           Text(tr.stepsWeekCaps, style: AppText.caption),
           const SizedBox(height: 6),
-          ChartSemantics(
-            label: tr.stepsWeekChart(describeSeries(c.stepsWeekHistory, labels: c.weekLabels)),
-            child: SizedBox(
-              height: 48,
-              width: double.infinity,
-              child: CustomPaint(painter: MiniSparklinePainter(data: c.stepsWeekHistory, color: AppColors.bodyChart)),
+          if (steps.every((x) => x == null))
+            Text(tr.noData, style: const TextStyle(color: AppColors.muted, fontSize: 13))
+          else
+            ChartSemantics(
+              label: tr.stepsWeekChart(describeSeries(steps, labels: c.weekLabels)),
+              child: SizedBox(
+                height: 48,
+                width: double.infinity,
+                child: CustomPaint(painter: MiniSparklinePainter(data: steps, color: AppColors.bodyChart)),
+              ),
             ),
-          ),
+          if (steps.contains(null) && steps.any((x) => x != null)) Text(tr.noDataGap, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
         ],
       ),
     );

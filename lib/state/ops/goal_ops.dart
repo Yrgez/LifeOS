@@ -44,7 +44,7 @@ extension GoalOps on AppController {
   String _linkTitle(MetricLink l) {
     switch (l.kind) {
       case MetricLink.oneRM:
-        return tr.cpOneRm(_d.muscles[l.muscleId]?.name ?? l.muscleId ?? '', trimNum(l.target));
+        return tr.cpOneRm(_d.muscles[l.muscleId]?.name ?? l.muscleId ?? '', fmtDec(l.target));
       case MetricLink.netWorth:
         return tr.cpNetWorth(fmtCur(l.target.round()));
       default:

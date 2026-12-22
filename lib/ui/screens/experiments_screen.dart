@@ -88,7 +88,7 @@ String fmtExperimentValue(String metric, num v) => switch (metric) {
       ExperimentMetric.protein => tr.gramsValue(v.round()),
       ExperimentMetric.calories => tr.kcalValue(v.round()),
       ExperimentMetric.weight => fmtKg(v.toDouble()),
-      _ => trimNum(v.toDouble()),
+      _ => fmtDec(v.toDouble()),
     };
 
 // ---------------- создание ----------------

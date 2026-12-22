@@ -67,7 +67,7 @@ void main() {
       expect(c.snapshotFor(DateTime(2026, 11, 17)), isNull);
       expect(c.snapshotFor(now)!.steps, isNull); // новый день: шагов ещё нет
       expect(c.snapshotFor(now)!.netWorth, 100000);
-      expect(c.stepsWeekHistory, [0, 0, 0, 7000, 0, 0, 0]);
+      expect(c.stepsWeekHistory, [null, null, null, 7000, null, null, null]); // пропуск — не ноль шагов
     });
 
     test('история не ограничена неделей', () async {

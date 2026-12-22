@@ -79,7 +79,7 @@ extension SettingsOps on AppController {
     _commit(() => _d.onboardingDone = false);
   }
 
-  /// Сбросить все данные: пустое состояние или примеры. Имя, цели дня и подключение Health Connect сохраняются.
+  /// Сбросить все данные: пустое состояние или примеры. Имя, цели дня, скрытые разделы и подключение Health Connect сохраняются.
   void resetAllData({bool demo = false}) {
     AppLog.w('data', 'all data reset by the user', {'demo': demo, 'events': _d.events.length, 'transactions': _d.transactions.length, 'goals': _d.goals.length});
     _commit(() => _replaceKeepingSettings(demo ? AppData.defaults(now: _clock()) : AppData.blank(now: _clock())));
@@ -96,6 +96,7 @@ extension SettingsOps on AppController {
       ..language = _d.language
       ..heightCm = _d.heightCm
       ..bodyGoal = _d.bodyGoal
+      ..hiddenSections = _d.hiddenSections
       ..lastHealthSyncMs = _d.lastHealthSyncMs
       ..onboardingDone = true;
     _d = fresh;

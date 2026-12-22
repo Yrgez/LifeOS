@@ -6,10 +6,12 @@ double clampD(double v, double lo, double hi) => v < lo ? lo : (v > hi ? hi : v)
 double? parseNum(String s) => double.tryParse(s.trim().replaceAll(',', '.').replaceAll(' ', ''));
 int? parseInt(String s) => int.tryParse(s.trim().replaceAll(' ', ''));
 double round1(double v) => (v * 10).round() / 10;
-String trimNum(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
 
-/// Дробное число для показа, разделитель — по языку: «80,5» / «80.5».
-String fmtDec(double v) => isRussian ? trimNum(v).replaceAll('.', ',') : trimNum(v);
+/// Число до десятых для показа и полей ввода, разделитель — по языку: «80», «80,5» / «80.5». Обратно читает [parseNum].
+String fmtDec(double v) {
+  final s = v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
+  return isRussian ? s.replaceAll('.', ',') : s;
+}
 
 /// «80,5 кг» / «80.5 kg».
 String fmtKg(double v) => tr.kgValue(fmtDec(round1(v)));
@@ -83,8 +85,8 @@ double oneRM(double weight, int reps) {
   return weight * (1 + reps / 30.0);
 }
 
-/// Объём нагрузки для подписей: 850 → «850», 12 400 → «12.4 т» / «12.4 t».
-String fmtVolume(double v) => v >= 10000 ? '${(v / 1000).toStringAsFixed(1)} ${isRussian ? 'т' : 't'}' : fmtMoney(v.round());
+/// Объём нагрузки для подписей: 850 → «850», 12 400 → «12,4 т» / «12.4 t».
+String fmtVolume(double v) => v >= 10000 ? isRussian ? '${(v / 1000).toStringAsFixed(1).replaceAll('.', ',')} т' : '${(v / 1000).toStringAsFixed(1)} t' : fmtMoney(v.round());
 
 const _monthShortRu = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const _monthShortEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
