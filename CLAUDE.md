@@ -60,6 +60,8 @@
   или ослабляет защиту, — после `lock.confirm(...)`; сбой датчика не открывает приложение. Файл человека читать прямо в память
   (`SystemFileSource`), не через копию в кэше. Новый пароль копии — `BackupCipher.isStrongPassphrase`. Поле ввода —
   с `enableIMEPersonalizedLearning: false` первой строкой (`test/design_tokens_test.dart`).
+- SQLCipher закреплён в `android/app/build.gradle.kts` (новее, чем в плагине); обновлять по PR Dependabot внутри 4.x — базу прежней
+  версии открывает `integration_test/device_test.dart`. В 5.0 другой формат базы: только с переносом данных.
 - `MainActivity` открывается только значком. Любой другой вход (пояснение Health Connect) — отдельным экраном без Flutter:
   вторая копия приложения над той же базой затирает правки первой.
 - Смена формата JSON → поднять `kSchemaVersion` (`lib/data/app_data.dart`) и перевести старое в `AppData.fromJson`

@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:sqflite_sqlcipher/sqflite.dart' show getDatabasesPath;
+import 'package:sqflite_sqlcipher/sqflite.dart' show getDatabasesPath, openDatabase;
 
 import 'package:catenna/core/app_log.dart';
 import 'package:catenna/core/reminders.dart';
@@ -22,6 +22,8 @@ import 'package:catenna/security/device_uptime.dart';
 import 'package:catenna/security/local_auth_authenticator.dart';
 import 'package:catenna/security/secure_key_store.dart';
 import 'package:catenna/state/app_controller.dart';
+
+import 'sqlcipher_4_10_db.dart';
 
 /// На настоящем Android (эмулятор в CI): то, что юнит-тесты подменяют, — SQLCipher, Keystore
 /// (flutter_secure_storage), нативные каналы своих плагинов и запуск приложения целиком.
@@ -74,6 +76,27 @@ void main() {
     await c.load();
     expect(c.exportBackup(), before);
     c.dispose();
+  });
+
+  testWidgets('база, зашифрованная прежней SQLCipher 4.10, открывается, дополняется и открывается снова', (tester) async {
+    final path = p.join(await getDatabasesPath(), 'sqlcipher-4-10.db');
+    File(path)
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(base64.decode(sqlcipher410Db));
+    var db = await openDatabase(path, password: 'catenna-test-key');
+    // в сборке — версия из build.gradle.kts, а не та, что закрепил плагин
+    final version = '${(await db.rawQuery('PRAGMA cipher_version')).single.values.single}';
+    expect(int.parse(version.split('.')[1]), greaterThanOrEqualTo(22), reason: version);
+    expect(await db.query('notes'), [
+      {'body': 'Записано SQLCipher 4.10'},
+    ]);
+    await db.insert('notes', {'body': 'и дополнено'});
+    await db.execute('VACUUM');
+    await db.close();
+    db = await openDatabase(path, password: 'catenna-test-key');
+    expect((await db.query('notes')).map((r) => r['body']), ['Записано SQLCipher 4.10', 'и дополнено']);
+    expect(await db.rawQuery('PRAGMA cipher_integrity_check'), isEmpty);
+    await db.close();
   });
 
   testWidgets('нативные каналы своих плагинов и биометрии отвечают', (tester) async {
