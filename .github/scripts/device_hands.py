@@ -44,31 +44,40 @@ def tap(text):
     sys.exit(f"не найдено: «{text}»; на экране: {labels}")
 
 
-def resumed():
-    m = re.search(r"ResumedActivity.*?(\S+)/(\S+)", adb("shell", "dumpsys", "activity", "activities"))
-    return m.group(1) if m else ""
+def picker_on_top():
+    m = re.search(r"ResumedActivity.*?(\S+)/\S+", adb("shell", "dumpsys", "activity", "activities"))
+    return m is not None and "documentsui" in m.group(1)
+
+
+def wait_picker():
+    until = time.time() + 30
+    while not picker_on_top():
+        if time.time() > until:
+            sys.exit("окно выбора не открылось")
+        time.sleep(0.5)
 
 
 def cancel():
+    wait_picker()
     for _ in range(8):
-        if resumed() == PKG:
-            return
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
         time.sleep(1)
+        if not picker_on_top():
+            return
     sys.exit("окно выбора не закрылось")
 
 
 def relaunch():
-    until = time.time() + 30
-    while resumed() == PKG:  # окно выбора ещё не открылось
-        if time.time() > until:
-            sys.exit("окно выбора не открылось")
-        time.sleep(0.5)
-    print(adb("shell", "am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", PKG, "-n", f"{PKG}/.MainActivity"), flush=True)
+    wait_picker()
+    started = adb("shell", "am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", PKG, "-n", f"{PKG}/.MainActivity")
+    print(started, flush=True)
+    if "Warning" in started:  # система обошлась без второго экрана — проверять было бы нечего
+        sys.exit("второй экран не создавался")
     time.sleep(3)
     screens = [line.strip() for line in adb("shell", "dumpsys", "activity", "activities").splitlines() if re.search(rf"\* Hist .*{re.escape(PKG)}/\.MainActivity", line)]
-    if len(screens) != 1 or resumed() == PKG:
-        sys.exit(f"второй экран приложения над той же базой: {screens}; сверху — {resumed()}")
+    print(screens, flush=True)
+    if len(screens) != 1 or not picker_on_top():
+        sys.exit("второй экран приложения над той же базой остался или закрыл окно выбора")
 
 
 log = subprocess.Popen(["adb", "logcat", "-v", "raw", "-T", "1", "flutter:I", "*:S"], stdout=subprocess.PIPE)
