@@ -37,6 +37,23 @@ jobs:
       - name: Resolve Dart dependencies
         run: flutter pub get
 
+      # Нативные библиотеки (SQLCipher, androidx, Health Connect) приходят через Gradle — в pubspec.lock их нет
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Resolve Android dependencies
+        run: |
+          flutter build apk --config-only
+          cd android
+          ./gradlew -q -I ../.github/scripts/lock_android_deps.gradle :app:dependencies --configuration releaseRuntimeClasspath --write-locks > /dev/null
+          cat app/gradle.lockfile
+          # пустой или чужой состав сканер счёл бы чистым
+          grep -q '^net.zetetic:sqlcipher-android:' app/gradle.lockfile
+
       - name: Set up Go
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:

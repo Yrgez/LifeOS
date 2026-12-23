@@ -6,3 +6,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # SQLCipher закреплён вручную (android/app/build.gradle.kts). В базе уязвимостей OSV о нём записей нет, поэтому о новой версии
+  # сообщает Dependabot. 5.0 меняет формат базы — только осознанно, с переносом данных.
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly
+    allow:
+      - dependency-name: net.zetetic:sqlcipher-android
+    ignore:
+      - dependency-name: net.zetetic:sqlcipher-android
+        update-types: [version-update:semver-major]

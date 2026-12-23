@@ -66,6 +66,13 @@ if (!hasReleaseKey) {
 dependencies {
     // Theme.AppCompat для системного окна биометрии
     implementation("androidx.appcompat:appcompat:1.7.0")
+    // SQLCipher новее, чем закрепил sqflite_sqlcipher (4.10.0): Gradle берёт старшую версию. Формат базы у всей линии 4.x один;
+    // в 5.0 он меняется — только с переносом данных. Без «@aar»: библиотеке нужна своя версия androidx.sqlite
+    implementation("net.zetetic:sqlcipher-android:4.22.0")
+    constraints {
+        // приходит через Health Connect (31.1); исправлены CVE-2026-102554, CVE-2023-2976, CVE-2020-8908 — нашёл OSV-Scanner
+        implementation("com.google.guava:guava:33.7.2-android")
+    }
 }
 
 kotlin {

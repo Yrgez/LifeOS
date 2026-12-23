@@ -1,0 +1,9 @@
+// Записывает состав release-сборки Android (android/app/gradle.lockfile) — его читает OSV-Scanner: в pubspec.lock только
+// пакеты Dart, а нативные библиотеки (SQLCipher, androidx, Health Connect) приходят через Gradle. Запуск — dependency-audit.yml.
+allprojects {
+    if (path == ':app') {
+        configurations.configureEach {
+            if (name == 'releaseRuntimeClasspath') resolutionStrategy.activateDependencyLocking()
+        }
+    }
+}

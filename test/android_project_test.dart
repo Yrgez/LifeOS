@@ -62,6 +62,11 @@ void main() {
     expect(w, contains(RegExp(r'^distributionSha256Sum=[0-9a-f]{64}$', multiLine: true)));
   });
 
+  test('SQLCipher закреплён в линии 4.x (в 5.0 другой формат базы), о новых версиях сообщает Dependabot', () {
+    expect(read('android/app/build.gradle.kts'), contains(RegExp(r'^    implementation\("net\.zetetic:sqlcipher-android:4\.\d+\.\d+"\)$', multiLine: true)));
+    expect(read('.github/dependabot.yml'), allOf(contains('package-ecosystem: gradle'), contains('dependency-name: net.zetetic:sqlcipher-android')));
+  });
+
   test('свой адаптивный значок: три измерения, тематический слой, без PNG Flutter', () {
     expect(read('android/app/src/main/AndroidManifest.xml'), contains('android:icon="@mipmap/ic_launcher"'));
     final icon = read('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml');
