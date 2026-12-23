@@ -11,7 +11,8 @@ String healthStatusLine(AppController c) {
   if (!c.healthSupported) return tr.manualEntryAndroid;
   if (!c.healthEnabled) return tr.manualEntryConnect;
   final t = c.lastHealthSync;
-  return t == null ? tr.healthWaitingSync : tr.healthSyncedAt(fmtTime(t));
+  if (t == null) return tr.healthWaitingSync;
+  return tr.healthSyncedAt(dayKey(t) == dayKey(c.now) ? fmtTime(t) : '${fmtDate(t)} ${fmtTime(t)}');
 }
 
 /// Подключает Health Connect (если ещё не подключён) или синхронизирует данные и показывает итог.

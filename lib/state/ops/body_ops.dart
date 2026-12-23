@@ -5,13 +5,23 @@ part of '../app_controller.dart';
 extension BodyOps on AppController {
   // ---------------- тело ----------------
 
-  /// Прогрессия 1RM по мышце: базовая история (до журнала) + лучший результат за каждый тренировочный день.
+  /// Прогрессия 1RM по мышце: базовая история (до журнала, без дат) + лучший результат за каждый тренировочный день.
   /// Последние 8 точек; пусто — подходов ещё не было.
-  List<double> progression(String muscleId) => _memo(('progression', muscleId), () {
-        final m = _d.muscles[muscleId];
-        final fromJournal = progressionFromSets(_d.workoutSets.where((s) => s.muscleId == muscleId));
-        final all = [...?m?.history1RM.where((v) => v > 0), ...fromJournal];
-        return List<double>.unmodifiable(all.length > 8 ? all.sublist(all.length - 8) : all);
+  List<double> progression(String muscleId) => _memo(('progression', muscleId), () => List<double>.unmodifiable([for (final x in _progressionDays(muscleId)) x.kg]));
+
+  /// Первая и последняя точка [progression] с датами; null — сравнивать нечего (тренировка была одна).
+  ({DateTime from, double was, DateTime to, double now})? progressionChange(String muscleId) {
+    final dated = [for (final x in _progressionDays(muscleId)) if (x.day != null) x];
+    if (dated.length < 2) return null;
+    return (from: dated.first.day!, was: dated.first.kg, to: dated.last.day!, now: dated.last.kg);
+  }
+
+  List<({DateTime? day, double kg})> _progressionDays(String muscleId) => _memo(('progressionDays', muscleId), () {
+        final all = [
+          for (final v in _d.muscles[muscleId]?.history1RM ?? const <double>[]) if (v > 0) (day: null, kg: v),
+          for (final d in dailyStats(_d.workoutSets.where((s) => s.muscleId == muscleId))) (day: d.day, kg: d.best1RM),
+        ];
+        return all.length > 8 ? all.sublist(all.length - 8) : all;
       });
 
   /// Последний записанный подход по мышце (для подстановки веса/повторов в форму).
@@ -41,7 +51,9 @@ extension BodyOps on AppController {
       weight: weight,
       reps: reps,
     );
-    final isRecord = set.estimated1RM > m.maxWeight + 1e-9;
+    // в первый тренировочный день сравнивать не с чем: каждый подход был бы «новым рекордом»
+    final hadBefore = m.baseMax > 0 || _d.workoutSets.any((s) => s.muscleId == muscleId && dayIndex(s.at) != dayIndex(at));
+    final isRecord = hadBefore && set.estimated1RM > m.maxWeight + 1e-9;
     _commit(() => _insertSet(set));
     return LogResult(ok: true, isRecord: isRecord, oneRm: set.estimated1RM);
   }
@@ -101,7 +113,10 @@ extension BodyOps on AppController {
         if (steps != null) _d.dailySteps = max(0, steps);
         if (calories != null) _d.activeCalories = max(0, calories);
         if (protein != null) _d.proteinGrams = max(0, protein);
-        if (steps != null || calories != null) _touchToday(activitySource: 'manual');
+        _touchToday(
+          activitySource: steps != null || calories != null ? 'manual' : null,
+          typed: {if (steps != null) 'steps', if (calories != null) 'calories', if (protein != null) 'protein'},
+        );
       });
 
   // ---------------- тело: вес, рост, цель ----------------

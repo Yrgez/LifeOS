@@ -90,7 +90,7 @@ ResourceBreakdown resourceBreakdown({
 
   var expense = 0, expenseCount = 0;
   for (final t in transactions) {
-    if (!t.isIncome && inPeriod(t.at)) {
+    if (t.isExpense && inPeriod(t.at)) {
       expense += t.amount;
       expenseCount++;
     }

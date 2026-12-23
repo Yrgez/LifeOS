@@ -29,7 +29,7 @@ void main() {
   group('правка операции', () {
     test('смена суммы пересчитывает капитал на разницу', () async {
       final c = await make();
-      final w0 = c.netWorth;
+      final w0 = c.netWorth!;
       c.addTransaction(categoryId: 'food', amount: 1000);
       final id = c.transactions.single.id;
       expect(c.updateTransaction(id, categoryId: 'food', amount: 1500, at: c.transactions.single.at, affectsNetWorth: true), isTrue);
@@ -38,7 +38,7 @@ void main() {
 
     test('смена категории с расхода на доход меняет знак влияния', () async {
       final c = await make();
-      final w0 = c.netWorth;
+      final w0 = c.netWorth!;
       c.addTransaction(categoryId: 'food', amount: 1000);
       final t = c.transactions.single;
       c.updateTransaction(t.id, categoryId: 'salary', amount: 1000, at: t.at, affectsNetWorth: true);
@@ -48,7 +48,7 @@ void main() {
 
     test('переключение «вне капитала» убирает и возвращает влияние', () async {
       final c = await make();
-      final w0 = c.netWorth;
+      final w0 = c.netWorth!;
       c.addTransaction(categoryId: 'food', amount: 700);
       final t = c.transactions.single;
       c.updateTransaction(t.id, categoryId: 'food', amount: 700, at: t.at, affectsNetWorth: false);
@@ -176,7 +176,7 @@ void main() {
   group('повторяющиеся операции', () {
     test('день ещё не наступил — операции нет; наступил — появляется один раз', () async {
       final c = await make();
-      final w0 = c.netWorth;
+      final w0 = c.netWorth!;
       expect(c.addRecurring(categoryId: 'housing', amount: 40000, dayOfMonth: 25), isTrue);
       expect(c.transactions, isEmpty); // сегодня 24-е
 
@@ -238,7 +238,7 @@ void main() {
 
     test('вручную удалённая операция не воссоздаётся', () async {
       final c = await make();
-      final w0 = c.netWorth;
+      final w0 = c.netWorth!;
       c.addRecurring(categoryId: 'subs', amount: 500, dayOfMonth: 24);
       c.deleteTransaction(c.transactions.single.id);
       await c.onResume();
@@ -261,7 +261,7 @@ void main() {
 
     test('«вне капитала» в правиле не меняет капитал', () async {
       final c = await make();
-      final w0 = c.netWorth;
+      final w0 = c.netWorth!;
       c.addRecurring(categoryId: 'subs', amount: 500, dayOfMonth: 24, affectsNetWorth: false);
       expect(c.transactions.single.affectsNetWorth, isFalse);
       expect(c.netWorth, w0);
@@ -339,7 +339,7 @@ void main() {
 
     test('новые значения действуют на следующие месяцы, созданные операции не меняются', () async {
       final c = await make();
-      final w0 = c.netWorth;
+      final w0 = c.netWorth!;
       final id = addRule(c); // 24-е — сегодня: октябрьская операция создаётся сразу
       expect(c.transactions.single.amount, 500);
 
@@ -408,7 +408,7 @@ void main() {
 
     test('«вне капитала» в правиле переключается для будущих операций', () async {
       final c = await make();
-      final w0 = c.netWorth;
+      final w0 = c.netWorth!;
       final id = addRule(c);
       c.updateRecurring(id, categoryId: 'subs', amount: 500, dayOfMonth: 24, affectsNetWorth: false);
       now = DateTime(2026, 11, 24);

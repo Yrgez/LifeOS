@@ -9,6 +9,7 @@ import 'package:catenna/core/chart_text.dart';
 import 'package:catenna/ui/theme.dart';
 import 'package:catenna/core/utils.dart';
 import 'package:catenna/data/app_repository.dart';
+import 'package:catenna/l10n/l10n.dart';
 import 'package:catenna/state/app_controller.dart';
 
 /// Доступность: программа чтения экрана (TalkBack) и области нажатия.
@@ -165,15 +166,18 @@ void main() {
     h.dispose();
   });
 
-  testWidgets('графики описаны данными: сравнение метрик, доход и расход', (tester) async {
+  testWidgets('графики описаны данными: шаги за неделю, доход и расход', (tester) async {
     final h = tester.ensureSemantics();
     final c = await boot(tester);
-    await go(tester, screens['Тело']!);
-    // «Сравнение метрик»: оба ряда — по дням недели, с подписями
-    final label = node(RegExp(r'^Сравнение\. Шаги \(7 дн\): ')).label;
-    expect(label, contains('${c.weekLabels.last} ${speakNum(c.stepsWeekHistory.last!)}'));
-    expect(label, contains('Калории (7 дн): '));
+    await tester.tap(find.byKey(const ValueKey('steps_tile')));
+    await tester.pumpAndSettle();
+    final steps = tr.stepsWeekChart(describeSeries(c.stepsWeekHistory, labels: c.weekLabels));
+    expect(steps, contains('${c.weekLabels.last} ${speakNum(c.stepsWeekHistory.last!)}'));
+    expect(find.semantics.byLabel(steps), findsOne);
+    await tester.tap(find.byTooltip('Назад'));
+    await tester.pumpAndSettle();
 
+    c.addTransaction(categoryId: 'food', amount: 500); // без операций вместо графика — «нет операций»
     await go(tester, screens['Финансы']!);
     expect(find.semantics.byLabel(RegExp(r'^Доход и расход за 6 месяцев: .*доход .*расход ')), findsOne);
     await shutdown(tester, c);

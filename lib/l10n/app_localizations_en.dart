@@ -117,7 +117,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String andAllVersions(Object? p0) {
-    return 'and all its versions ($p0)';
+    return ' and all its versions ($p0)';
   }
 
   @override
@@ -166,7 +166,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get archivedShort => 'archived';
 
   @override
-  String get archivedSuffix => '· archived';
+  String get archivedSuffix => ' · archived';
 
   @override
   String get arrangeInCircle => 'Arrange in a circle';
@@ -189,7 +189,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String attentionMarked(Object? p0, Object? p1) {
-    return '(marked in $p0 of $p1 with time)';
+    return ' (marked in $p0 of $p1 with time)';
   }
 
   @override
@@ -365,7 +365,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String bestVolumeDay(Object? p0, Object? p1) {
-    return '•  best day by volume: $p0 kg ($p1)';
+    return ' •  best day by volume: $p0 kg ($p1)';
   }
 
   @override
@@ -407,7 +407,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String billPaidTxSuffix(Object? p0) {
-    return '· transaction $p0';
+    return ' · transaction $p0';
   }
 
   @override
@@ -463,6 +463,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String bmiMeasuredOn(Object? p0) {
+    return 'Weight measured $p0';
+  }
+
+  @override
   String get bmiNormal => 'normal';
 
   @override
@@ -503,7 +508,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get byDimensionCaps => 'BY DIMENSION';
 
   @override
-  String get byPlan => '(by plan)';
+  String get byPlan => 'by plan';
 
   @override
   String get byProcessCaps => 'BY PROCESS';
@@ -537,6 +542,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catOther => 'Other';
+
+  @override
+  String get catTransferIn => 'Own transfer: in';
+
+  @override
+  String get catTransferOut => 'Own transfer: out';
 
   @override
   String get catSalary => 'Salary';
@@ -596,11 +607,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Usually off: past spending is already reflected in the net worth you entered';
 
   @override
-  String changedBy(Object? p0, Object? p1) {
-    return '$p0 by $p1';
-  }
-
-  @override
   String chartSummary(
       Object? p0, Object? p1, Object? p2, Object? p3, Object? p4) {
     return 'points: $p0; first $p1, last $p2, lowest $p3, highest $p4';
@@ -611,7 +617,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String checkinEditsSuffix(Object? p0, Object? p1) {
-    return '· edits: $p0, last $p1';
+    return ' · edits: $p0, last $p1';
   }
 
   @override
@@ -718,30 +724,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cmpCalories => 'Calories (7 d)';
-
-  @override
-  String get cmpChest => 'Chest · est. 1RM';
-
-  @override
-  String get cmpGraph => 'Graph nodes';
-
-  @override
-  String get cmpNormalized =>
-      'Each curve is scaled to its own range (from minimum to maximum) to compare the shape.';
-
-  @override
-  String get cmpQuads => 'Quadriceps · est. 1RM';
-
-  @override
-  String get cmpSteps => 'Steps (7 d)';
-
-  @override
-  String cmpTooFewPoints(Object? p0) {
-    return 'Days with both values: $p0. That is too few to conclude anything — compare the shapes yourself; the line breaks on days without data.';
-  }
-
-  @override
   String get columnAmountSigned => 'Amount (±)';
 
   @override
@@ -767,14 +749,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get columnsRecognized =>
       'Recognized by their names — correct them if needed.';
-
-  @override
-  String get compareMetrics => 'Compare metrics';
-
-  @override
-  String comparisonChart(Object? p0, Object? p1, Object? p2, Object? p3) {
-    return 'Comparison. $p0: $p1. $p2: $p3';
-  }
 
   @override
   String get complete => 'Complete';
@@ -944,6 +918,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get csvSupersedes => 'supersedes';
+
+  @override
+  String get csvTransfer => 'transfer';
 
   @override
   String get csvTags => 'tags';
@@ -1118,11 +1095,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get days2Ago => '2 days ago';
 
   @override
-  String days30Change(Object? p0, Object? p1) {
-    return '30 days: $p0$p1';
-  }
-
-  @override
   String get days3Ago => '3 days ago';
 
   @override
@@ -1156,7 +1128,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$p0 days ago',
       one: '1 day ago',
     );
-    return '($_temp0)';
+    return ' ($_temp0)';
   }
 
   @override
@@ -1206,9 +1178,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get debtMinusHint => 'Debt — with a minus sign';
-
-  @override
-  String get decreased => 'went down';
 
   @override
   String get decrypt => 'Remove encryption';
@@ -1361,11 +1330,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dimBody => 'Body';
 
   @override
-  String dimEventsLine(Object? p0, Object? p1, Object? p2) {
-    return '$p0: $p1 events$p2';
-  }
-
-  @override
   String get dimMaterial => 'Material';
 
   @override
@@ -1383,7 +1347,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String directViaProcesses(Object? p0, Object? p1) {
-    return '(directly $p0, via processes $p1)';
+    return ' (directly $p0, via processes $p1)';
   }
 
   @override
@@ -1489,6 +1453,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyNotSpecified => 'Empty — not specified';
 
   @override
+  String get emptyNoGoal => 'Empty — no goal';
+
+  @override
   String get emptyToday => 'Empty — today';
 
   @override
@@ -1565,13 +1532,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String energySuffix(Object? p0) {
-    return '· energy $p0';
+  String energyValue(Object? p0) {
+    return 'energy $p0/5';
   }
 
   @override
-  String energyValue(Object? p0) {
-    return 'energy $p0/5';
+  String energyCount(Object? p0, Object? p1) {
+    return '$p0 — $p1 ev.';
+  }
+
+  @override
+  String energyLower(Object? p0) {
+    return 'energy $p0';
   }
 
   @override
@@ -1608,7 +1580,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String est1rmLine(Object? p0, Object? p1) {
-    return 'est. 1RM $p0 kg · $p1';
+    return 'est. 1RM $p0 · $p1';
+  }
+
+  @override
+  String progressionLine(Object? p0, Object? p1, Object? p2, Object? p3) {
+    return '$p0 → $p1: $p2 → $p3';
   }
 
   @override
@@ -1671,8 +1648,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String eventsNWithTime(Object? p0, Object? p1) {
-    return 'events $p0$p1';
+  String processDots(Object? p0) {
+    return 'Days with events: $p0';
+  }
+
+  @override
+  String inTotal(Object? p0) {
+    return 'in total: $p0';
   }
 
   @override
@@ -1708,6 +1690,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String expensesPerMonthCur(Object? p0) {
     return 'Monthly expenses, $p0';
+  }
+
+  @override
+  String forMonth(Object? p0) {
+    return 'for $p0';
   }
 
   @override
@@ -1846,7 +1833,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String firstNShown(Object? p0) {
-    return '(first $p0 shown)';
+    return ' (first $p0 shown)';
   }
 
   @override
@@ -1996,9 +1983,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Green arrow — helps, red dashes — hinders, grey line — related; thickness — strength. Pinch to zoom.';
 
   @override
-  String get healthActivity7 => 'HEALTH & ACTIVITY (7 DAYS)';
-
-  @override
   String get healthAndroidOnly => 'Available on Android. Manual entry for now.';
 
   @override
@@ -2056,7 +2040,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'In the recent apps list; on Android — on screenshots too';
 
   @override
-  String get hindersPrefix => 'hinders:';
+  String get hindersPrefix => 'hinders: ';
 
   @override
   String hoursAgo(Object? p0) {
@@ -2182,9 +2166,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get incoming => 'Incoming';
 
   @override
-  String get increased => 'went up';
-
-  @override
   String investedAllTime(Object? p0) {
     return 'INVESTED OVER ALL TIME: $p0 EVENTS';
   }
@@ -2201,9 +2182,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get justNow => 'Just now';
 
   @override
-  String get kcalUnit => 'kcal';
-
-  @override
   String kcalValue(Object? p0) {
     return '$p0 kcal';
   }
@@ -2217,6 +2195,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String kgValue(Object? p0) {
     return '$p0 kg';
+  }
+
+  @override
+  String oneRmApprox(Object? p0) {
+    return '≈ $p0 kg';
   }
 
   @override
@@ -2275,14 +2258,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String summariesNotCounted(Object? p0) {
+    return 'Reviews and the app’s own milestones, not counted: $p0';
+  }
+
+  @override
   String last7Sets(Object? p0, Object? p1) {
     return 'Last 7 days: $p0 sets · $p1 kg';
   }
 
   @override
   String lastAccountNote(Object? p0) {
-    return 'This is the last account: net worth will again be entered manually — $p0.';
+    return ' This is the last account: net worth will again be entered manually — $p0.';
   }
+
+  @override
+  String lastMonthOngoing(Object? p0) {
+    return '$p0: the month is not over yet';
+  }
+
+  @override
+  String get lastAccountUnknown =>
+      ' This is the last account: net worth will no longer be specified.';
 
   @override
   String lastBackup(Object? p0) {
@@ -2301,7 +2298,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String lastSuffix(Object? p0) {
-    return '· last $p0';
+    return ' · last $p0';
   }
 
   @override
@@ -2620,6 +2617,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String weightSince(Object? p0, Object? p1, Object? p2) {
+    return 'since $p0: $p1$p2';
+  }
+
+  @override
+  String weightRange(Object? p0, Object? p1, Object? p2) {
+    return '$p0 measurements: $p1–$p2';
+  }
+
+  @override
   String get measurement => 'Measurement';
 
   @override
@@ -2633,7 +2640,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String memOneRm(Object? p0, Object? p1, Object? p2) {
-    return '1RM, $p0: $p1 → now $p2 kg';
+    return '1RM record, $p0: was $p1, now $p2';
   }
 
   @override
@@ -2647,15 +2654,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String memWeight(Object? p0, Object? p1) {
-    return 'Weight $p0 → now $p1';
+  String memWeight(Object? p0, Object? p1, Object? p2, Object? p3) {
+    return 'Weight: $p0 ($p1) → $p2 ($p3)';
   }
-
-  @override
-  String get metricAWhite => 'Metric A (white)';
-
-  @override
-  String get metricBGrey => 'Metric B (grey)';
 
   @override
   String get metricDayRating => 'Day rating (1–5)';
@@ -2680,6 +2681,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get metricUnavailable => 'metric unavailable';
+
+  @override
+  String get metricNoIncome =>
+      'no full month with income in the transactions yet';
+
+  @override
+  String get metricNoNetWorth => 'net worth is not specified';
 
   @override
   String get metricWeight => 'Weight';
@@ -2713,7 +2721,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String minutesSuffix(Object? p0) {
-    return '$p0 min';
+    return ' $p0 min';
   }
 
   @override
@@ -2745,11 +2753,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Starting figures for the “Net worth” tab. You can skip this and fill it in later — the amounts are never sent anywhere.';
 
   @override
-  String moneySuffix(Object? p0) {
-    return '· money $p0';
-  }
-
-  @override
   String get monthAgo => 'A month ago';
 
   @override
@@ -2764,12 +2767,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monthlyLimit => 'Monthly limit';
 
   @override
+  String get monthOngoing => 'the month is not over yet';
+
+  @override
   String moreN(Object? p0) {
     return '$p0 more';
   }
 
   @override
-  String get morePlan => '— more than planned';
+  String get morePlan => ' — more than planned';
 
   @override
   String get multiDimNote =>
@@ -2850,12 +2856,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get netWorthManual => 'Net worth · entered manually';
 
   @override
+  String get netWorthManualMoved =>
+      'Net worth · entered manually, adjusted by transactions';
+
+  @override
   String get netWorthManualHelp =>
       'If there are no accounts; with accounts it is the sum of their balances';
 
   @override
   String newRecord(Object? p0) {
-    return 'New record! Estimated 1RM: $p0 kg';
+    return 'New record! Estimated 1RM: $p0';
   }
 
   @override
@@ -2896,9 +2906,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noCheckpoints => 'No checkpoints — add one from the ⋮ menu';
-
-  @override
-  String get noDataGap => 'A break in the line means no data for that day';
 
   @override
   String get noData => 'no data';
@@ -3065,9 +3072,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nodesStay => 'The nodes stay on the graph.';
 
   @override
-  String get nodesUnit => 'nodes';
-
-  @override
   String get notCatennaBackup => 'This is not a Catenna backup file';
 
   @override
@@ -3141,7 +3145,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outOfNetWorth => 'outside net worth';
 
   @override
-  String get outOfNetWorthSuffix => '• outside net worth';
+  String get outOfNetWorthSuffix => ' • outside net worth';
 
   @override
   String get outgoing => 'Outgoing';
@@ -3219,9 +3223,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get perMonth => 'per month';
-
-  @override
-  String get perMonthByTx => 'for the month (from transactions)';
 
   @override
   String get perWeek => 'per week';
@@ -3307,8 +3308,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get previousImportsCaps => 'PREVIOUS IMPORTS';
 
   @override
-  String previousPeriod(Object? p0, Object? p1, Object? p2, Object? p3) {
-    return 'Previous $p0: $p1 events$p2$p3';
+  String previousPeriod(Object? p0, Object? p1) {
+    return 'Previous $p0: $p1';
   }
 
   @override
@@ -3430,7 +3431,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recordWithNote(Object? p0, Object? p1) {
-    return 'Record: $p0 kg$p1\nAn estimate from weight and reps; sets of all exercises for this muscle are counted together.';
+    return 'Record: $p0$p1\nEstimated by a formula from weight and reps; it is more accurate up to 10 reps. Sets of all exercises for this muscle are counted together.';
+  }
+
+  @override
+  String recordedOn(Object? p0) {
+    return 'recorded $p0';
   }
 
   @override
@@ -3443,7 +3449,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recoveredGroups(Object? p0, Object? p1) {
-    return '$p0 of $p1 groups · estimate';
+    return '$p0 of $p1 trained groups · estimate';
   }
 
   @override
@@ -3451,7 +3457,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoveryTooltip =>
-      'An estimate based on typical muscle recovery time after the last workout';
+      'An estimate from the typical recovery time of a muscle group since its last workout. Load is not taken into account: after heavy volume recovery takes longer';
 
   @override
   String get recurringCaption => 'RECURRING TRANSACTIONS';
@@ -3737,6 +3743,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get partialPeriod => 'partial period';
+
+  @override
   String get rhythmOptionalCaps => 'RHYTHM (OPTIONAL)';
 
   @override
@@ -3931,8 +3940,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get secWorkouts => 'Workouts';
 
   @override
-  String get secWorkoutsHint =>
-      'Body: muscle map, set log, metric comparison; Today: recovery';
+  String get secWorkoutsHint => 'Body: muscle map, set log; Today: recovery';
 
   @override
   String secondsShort(Object? p0) {
@@ -3977,7 +3985,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String setLogged(Object? p0) {
-    return 'Set logged • 1RM ≈ $p0 kg';
+    return 'Set logged • 1RM $p0';
   }
 
   @override
@@ -4017,11 +4025,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String signedKg(Object? p0, Object? p1) {
-    return '$p0$p1 kg';
-  }
-
-  @override
   String sinceDate(Object? p0) {
     return 'since $p0';
   }
@@ -4058,8 +4061,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get sourceAuto => 'the app, from your records';
+
+  @override
   String specifiedIn(Object? p0) {
-    return '(specified in $p0)';
+    return ' (specified in $p0)';
   }
 
   @override
@@ -4163,6 +4169,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepsWeekCaps => 'STEPS THIS WEEK';
 
   @override
+  String get todayOngoing => 'today is not over yet';
+
+  @override
+  String get weekOngoing => 'the last week is not over yet';
+
+  @override
   String stepsWeekChart(Object? p0) {
     return 'Steps this week: $p0';
   }
@@ -4247,11 +4259,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tapToRecord => 'Tap to record';
 
   @override
-  String targetGrams(Object? p0) {
-    return 'Target: $p0 g';
-  }
-
-  @override
   String get targetValue => 'Target value';
 
   @override
@@ -4333,11 +4340,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timeMin => 'Time, min';
-
-  @override
-  String timeSuffix(Object? p0) {
-    return '· time $p0';
-  }
 
   @override
   String timeWithSpec(Object? p0, Object? p1) {
@@ -4457,9 +4459,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unarchive => 'Restore from archive';
 
   @override
-  String get unchanged => 'unchanged';
-
-  @override
   String get undo => 'Undo';
 
   @override
@@ -4492,11 +4491,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Optional. It is filled into the event entry — the time can be changed. Only what is recorded counts.';
 
   @override
-  String valueSpecifiedIn(Object? p0, Object? p1, Object? p2) {
-    return '$p0 · specified in $p1 of $p2';
-  }
-
-  @override
   String valuesByDay(Object? p0) {
     return 'Values by day. $p0';
   }
@@ -4510,12 +4504,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get versionHistory => 'Version history';
-
-  @override
   String versionLine(Object? p0, Object? p1, Object? p2) {
     return 'event: $p0 · recorded: $p1$p2';
   }
+
+  @override
+  String get aboutRecord => 'About this record';
 
   @override
   String get versionNotSaved => 'Could not save the new version';
@@ -4525,7 +4519,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String versionsSuffix(Object? p0) {
-    return '· versions: $p0';
+    return ' · versions: $p0';
   }
 
   @override
@@ -4536,7 +4530,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String voidedSuffix(Object? p0) {
-    return '· voided $p0';
+    return ' · voided $p0';
   }
 
   @override
@@ -4591,8 +4585,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wednesday => 'Wednesday';
 
   @override
-  String weekBefore(Object? p0, Object? p1) {
-    return 'The week before: $p0 events$p1';
+  String weekBefore(Object? p0) {
+    return 'The week before: $p0';
   }
 
   @override
@@ -4603,11 +4597,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weeks8Short => '8 wk';
-
-  @override
-  String weight30Days(Object? p0) {
-    return 'Over 30 days, weight $p0';
-  }
 
   @override
   String weightChart(Object? p0) {

@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/currency.dart';
@@ -22,8 +20,10 @@ import '../widgets/toast.dart';
 import '../../l10n/l10n.dart';
 
 /// Категории для выбора: встроенные и свои; архивная остаётся, только если её уже выбрала правимая запись.
-Map<String, String> _allCategoryOptions({String? keep}) =>
-    {for (final k in pickableFinCategories(keep: keep)) k.id: '${k.isIncome ? tr.income : tr.expense} • ${k.name}'};
+Map<String, String> _allCategoryOptions({String? keep}) => {for (final k in pickableFinCategories(keep: keep)) k.id: finCategoryLabel(k)};
+
+/// «+1 000 ₽», «−500 ₽», «0 ₽» — ноль без знака.
+String _signed(int v) => '${v > 0 ? '+' : v < 0 ? '−' : ''}${fmtCur(v.abs())}';
 
 Map<String, String> get _capitalOptions => {'1': tr.yes, '0': tr.noJustTracking};
 
@@ -42,8 +42,8 @@ Future<void> showTransactionDialog(BuildContext context, AppController c, {Money
       FieldSpec('a', tr.amountParen(cur), numeric: true, initial: existing == null ? '' : '${existing.amount}'),
       FieldSpec('d', tr.dateField, initial: fmtDate(existing?.at ?? c.now)),
       FieldSpec('n', tr.note, help: tr.optional, initial: existing?.note ?? ''),
-      // при счетах капитал — их остатки: операции его не меняют, и спрашивать не о чем
-      if (!c.netWorthFromAccounts)
+      // капитал по счетам или не указан: операции его не меняют, и спрашивать не о чем
+      if (c.netWorthManual)
         FieldSpec('w', tr.countInNetWorth, initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
     ],
     validate: (v) {
@@ -112,7 +112,7 @@ Future<void> showRecurringDialog(BuildContext context, AppController c, {Recurri
       FieldSpec('a', tr.amountParen(cur), numeric: true, initial: existing == null ? '' : '${existing.amount}'),
       FieldSpec('d', tr.dayOfMonth, numeric: true, initial: '${existing?.dayOfMonth ?? c.now.day}'),
       FieldSpec('n', tr.note, help: tr.optional, initial: existing?.note ?? ''),
-      if (!c.netWorthFromAccounts)
+      if (c.netWorthManual)
         FieldSpec('w', tr.countInNetWorth, initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
     ],
     validate: (v) => (parseAmount(v['a']!) ?? 0) > 0 && (parseInt(v['d']!) ?? 0) >= 1 && (parseInt(v['d']!) ?? 0) <= 31,
@@ -176,7 +176,7 @@ Future<void> showRecurringSheet(BuildContext context, AppController c) {
                             ),
                             title: Text('${finCategory(r.categoryId)?.name ?? r.categoryId}${r.note.isEmpty ? '' : ' • ${r.note}'}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                             subtitle: Text(
-                              tr.recurringLine(r.dayOfMonth, finCategory(r.categoryId)?.isIncome == true ? '+' : '−', fmtCur(r.amount), r.affectsNetWorth || c.netWorthFromAccounts ? '' : tr.outOfNetWorthSuffix),
+                              tr.recurringLine(r.dayOfMonth, finCategory(r.categoryId)?.isIncome == true ? '+' : '−', fmtCur(r.amount), r.affectsNetWorth || !c.netWorthManual || finCategory(r.categoryId)?.isTransfer == true ? '' : tr.outOfNetWorthSuffix),
                               style: const TextStyle(color: AppColors.muted, fontSize: 11),
                             ),
                             trailing: IconButton(
@@ -257,20 +257,25 @@ class _FinanceScreenState extends State<FinanceScreen> {
         _monthSelector(),
         const SizedBox(height: 8),
         // два столбца, баланс — строкой ниже: в три узких столбца суммы сжимались каждая по-своему
-        AdaptivePair(
-          spacing: 8,
-          children: [
-            StatTile(tr.incomeCaps, '${totals.income > 0 ? '+' : ''}${fmtCur(totals.income)}', valueColor: AppColors.green),
-            StatTile(tr.expenseCaps, '${totals.expense > 0 ? '−' : ''}${fmtCur(totals.expense)}', valueColor: AppColors.red),
-          ],
-        ),
-        const SizedBox(height: 8),
-        StatTile(
-          tr.balanceCaps,
-          '${totals.saldo >= 0 ? '+' : '−'}${fmtCur(totals.saldo.abs())}',
-          valueColor: totals.saldo >= 0 ? AppColors.material : AppColors.red,
-          sub: totals.savingsRate == null ? tr.noIncome : tr.savingsPercent(totals.savingsRate!.round()),
-        ),
+        if (monthTxs.isEmpty)
+          StatTile(tr.balanceCaps, '—', sub: tr.noTransactions) // «+0 ₽» был бы итогом, которого нет
+        else ...[
+          AdaptivePair(
+            spacing: 8,
+            children: [
+              StatTile(tr.incomeCaps, _signed(totals.income), valueColor: AppColors.green),
+              StatTile(tr.expenseCaps, _signed(-totals.expense), valueColor: AppColors.red),
+            ],
+          ),
+          const SizedBox(height: 8),
+          StatTile(
+            tr.balanceCaps,
+            _signed(totals.saldo),
+            valueColor: totals.saldo >= 0 ? AppColors.material : AppColors.red,
+            // норма сбережений — у законченного месяца: зарплата первого числа и одна покупка дали бы «99 %»
+            sub: _isCurrentMonth ? tr.monthOngoing : (totals.savingsRate == null ? tr.noIncome : tr.savingsPercent(totals.savingsRate!.round())),
+          ),
+        ],
         const SizedBox(height: 12),
         _trendCard(),
         const SizedBox(height: 12),
@@ -300,6 +305,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
   Widget _trendCard() {
     final months = c.monthsTrend(_month);
+    final empty = months.every((m) => m.isEmpty);
     final labels = List.generate(6, (i) => monthShortName(addMonths(_month, i - 5).month));
     return Container(
       padding: const EdgeInsets.all(14),
@@ -327,10 +333,10 @@ class _FinanceScreenState extends State<FinanceScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          ChartSemantics(
+          if (empty) Text(tr.noTransactions, style: const TextStyle(color: AppColors.muted, fontSize: 13)) else ChartSemantics(
             label: tr.sixMonthChart([for (var i = 0; i < months.length; i++) tr.monthIncomeExpense(labels[i], fmtCur(months[i].income), fmtCur(months[i].expense))].join('; ')),
             child: SizedBox(
-              height: 110,
+              height: 90 + DualBarsPainter.labelsHeight,
               width: double.infinity,
               child: CustomPaint(
                 painter: DualBarsPainter(
@@ -343,6 +349,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
               ),
             ),
           ),
+          if (!empty && _isCurrentMonth) Text(tr.lastMonthOngoing(labels.last), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
         ],
       ),
     );
@@ -350,7 +357,6 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
   Widget _categoriesCard(MonthTotals totals) {
     final statuses = budgetStatuses(c.transactions, c.budgets, _month.year, _month.month);
-    final maxSpent = statuses.isEmpty ? 0 : statuses.map((e) => e.spent).reduce(max);
     final exceeded = statuses.where((s) => s.exceeded).length;
     return Container(
       padding: const EdgeInsets.all(14),
@@ -383,18 +389,19 @@ class _FinanceScreenState extends State<FinanceScreen> {
             for (final st in statuses)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: _categoryRow(st, totals.expense, maxSpent),
+                child: _categoryRow(st, totals.expense),
               ),
         ],
       ),
     );
   }
 
-  Widget _categoryRow(BudgetStatus st, int total, int maxSum) {
+  /// Полоса — только у категории с лимитом: доля лимита. Без лимита мерить нечем, и рядом стояли бы два разных масштаба.
+  Widget _categoryRow(BudgetStatus st, int total) {
     final cat = finCategory(st.categoryId);
     final color = st.exceeded ? AppColors.text : AppColors.materialChart; // превышение — белым и знаком ⚠, не цветом
     final pct = total <= 0 ? 0 : (st.spent / total * 100).round();
-    final double value = st.hasLimit ? min(1.0, st.ratio) : (maxSum <= 0 ? 0.0 : st.spent / maxSum);
+    final name = Text(cat?.name ?? st.categoryId, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13));
     final label = st.hasLimit
         ? '${fmtMoney(st.spent)} / ${fmtCur(st.limit)}'
         : '${fmtCur(st.spent)} · $pct%';
@@ -404,16 +411,20 @@ class _FinanceScreenState extends State<FinanceScreen> {
         children: [
           Icon(categoryIcon(cat), size: 16, color: categoryColor(cat) ?? AppColors.muted),
           const SizedBox(width: 8),
-          SizedBox(width: 92, child: Text(cat?.name ?? st.categoryId, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
-          Expanded(
-            child: LinearProgressIndicator(
-              value: value,
-              minHeight: 6,
-              borderRadius: BorderRadius.circular(AppRadii.bar),
-              backgroundColor: AppColors.track,
-              valueColor: AlwaysStoppedAnimation(color),
+          if (!st.hasLimit)
+            Expanded(child: name)
+          else ...[
+            SizedBox(width: 92, child: name),
+            Expanded(
+              child: LinearProgressIndicator(
+                value: st.ratio.clamp(0.0, 1.0),
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(AppRadii.bar),
+                backgroundColor: AppColors.track,
+                valueColor: AlwaysStoppedAnimation(color),
+              ),
             ),
-          ),
+          ],
           const SizedBox(width: 8),
           SizedBox(
             width: 104,
@@ -443,7 +454,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
       final di = dayIndex(t.at);
       if (di != currentDay) {
         currentDay = di;
-        final dayTotal = txs.where((x) => dayIndex(x.at) == di).fold(0, (a, x) => a + x.signed);
+        final counted = txs.where((x) => dayIndex(x.at) == di && !x.isTransfer);
+        final dayTotal = counted.fold(0, (a, x) => a + x.signed);
         out.add(Padding(
           padding: const EdgeInsets.only(top: 10, bottom: 6),
           child: Row(
@@ -451,7 +463,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
             children: [
               Flexible(child: Text(shortDate(t.at), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
               const SizedBox(width: 8),
-              Text('${dayTotal >= 0 ? '+' : '−'}${fmtCur(dayTotal.abs())}', style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+              if (counted.isNotEmpty) Text(_signed(dayTotal), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
             ],
           ),
         ));
@@ -463,6 +475,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
   Widget _txTile(MoneyTx t) {
     final cat = finCategory(t.categoryId);
+    final outOfNetWorth = !t.affectsNetWorth && c.netWorthManual && !t.isTransfer;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(
@@ -489,14 +502,14 @@ class _FinanceScreenState extends State<FinanceScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(cat?.name ?? t.categoryId, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                if (t.note.isNotEmpty || (!t.affectsNetWorth && !c.netWorthFromAccounts) || t.recurringId != null || t.importId != null || t.history.isNotEmpty)
+                if (t.note.isNotEmpty || outOfNetWorth || t.recurringId != null || t.importId != null || t.history.isNotEmpty)
                   Text(
                     [
                       if (t.recurringId != null) tr.recurringMark,
                       if (t.importId != null) tr.fromStatement,
                       if (t.history.isNotEmpty) tr.editedOn(fmtDate(t.history.last.at)),
                       if (t.note.isNotEmpty) t.note,
-                      if (!t.affectsNetWorth && !c.netWorthFromAccounts) tr.outOfNetWorth,
+                      if (outOfNetWorth) tr.outOfNetWorth,
                     ].join(' • '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -507,7 +520,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
           ),
           Text(
             '${t.isIncome ? '+' : '−'}${fmtCur(t.amount)}',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: t.isIncome ? AppColors.green : Colors.white),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: t.isTransfer ? AppColors.muted : (t.isIncome ? AppColors.green : Colors.white)),
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline, color: AppColors.muted, size: 18),

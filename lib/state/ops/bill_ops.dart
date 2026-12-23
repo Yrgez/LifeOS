@@ -20,6 +20,7 @@ extension BillOps on AppController {
     final cat = finCategory(categoryId);
     if (cat == null) return _rejectNull('addBill', 'cat == null');
     if (cat.isIncome) return _rejectNull('addBill', 'cat.isIncome');
+    if (cat.isTransfer) return _rejectNull('addBill', 'cat.isTransfer');
     if (_d.bills.length >= maxBills) return _rejectNull('addBill', '_d.bills.length >= maxBills');
     final now = _clock();
     final b = Bill(
@@ -44,6 +45,7 @@ extension BillOps on AppController {
     if (b == null) return _reject('updateBill', 'b == null');
     if (cat == null) return _reject('updateBill', 'cat == null');
     if (cat.isIncome) return _reject('updateBill', 'cat.isIncome');
+    if (cat.isTransfer) return _reject('updateBill', 'cat.isTransfer');
     final schedule = firstDue != null && dayKey(firstDue) != b.firstDue || repeat != null && repeat != b.repeat;
     if (schedule && b.payments.isNotEmpty) return _reject('updateBill', 'schedule && b.payments.isNotEmpty');
     final probe = Bill(
@@ -92,7 +94,7 @@ extension BillOps on AppController {
           amount: sum,
           categoryId: b.categoryId,
           note: tr.billTxNote(b.title),
-          affectsNetWorth: _manualNetWorth,
+          affectsNetWorth: netWorthManual,
         );
         _insertTx(tx, applyNetWorth: true);
         txId = tx.id;
@@ -115,7 +117,7 @@ extension BillOps on AppController {
       if (i >= 0) {
         final t = _d.transactions.removeAt(i);
         _pending.deleteTx(t.id);
-        if (t.affectsNetWorth) _d.netWorth -= t.signed;
+        if (t.affectsNetWorth) _shiftNetWorth(-t.signed);
         removed = t;
       }
     });

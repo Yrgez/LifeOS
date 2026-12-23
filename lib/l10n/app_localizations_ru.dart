@@ -460,6 +460,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String bmiMeasuredOn(Object? p0) {
+    return 'Вес от $p0';
+  }
+
+  @override
   String get bmiNormal => 'норма';
 
   @override
@@ -500,7 +505,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get byDimensionCaps => 'ПО ИЗМЕРЕНИЯМ';
 
   @override
-  String get byPlan => '(по плану)';
+  String get byPlan => 'по плану';
 
   @override
   String get byProcessCaps => 'ПО ПРОЦЕССАМ';
@@ -534,6 +539,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get catOther => 'Прочее';
+
+  @override
+  String get catTransferIn => 'Перевод себе: пришло';
+
+  @override
+  String get catTransferOut => 'Перевод себе: ушло';
 
   @override
   String get catSalary => 'Зарплата';
@@ -591,11 +602,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get changeNetWorthHint =>
       'Обычно выключено: в указанном капитале прошлые траты уже учтены';
-
-  @override
-  String changedBy(Object? p0, Object? p1) {
-    return '$p0 на $p1';
-  }
 
   @override
   String chartSummary(
@@ -714,30 +720,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get cmpCalories => 'Калории (7 дн)';
-
-  @override
-  String get cmpChest => 'Грудь · расч. 1RM';
-
-  @override
-  String get cmpGraph => 'Узлы Графа';
-
-  @override
-  String get cmpNormalized =>
-      'Каждая кривая приведена к своему диапазону (от минимума до максимума), чтобы сравнить форму.';
-
-  @override
-  String get cmpQuads => 'Квадрицепсы · расч. 1RM';
-
-  @override
-  String get cmpSteps => 'Шаги (7 дн)';
-
-  @override
-  String cmpTooFewPoints(Object? p0) {
-    return 'Дней, где есть оба значения: $p0. Этого мало для вывода о связи — сравнивайте форму кривых сами; в дни без данных линия прерывается.';
-  }
-
-  @override
   String get columnAmountSigned => 'Сумма (±)';
 
   @override
@@ -763,14 +745,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get columnsRecognized =>
       'Распознаны по названиям — поправьте, если нужно.';
-
-  @override
-  String get compareMetrics => 'Сравнение метрик';
-
-  @override
-  String comparisonChart(Object? p0, Object? p1, Object? p2, Object? p3) {
-    return 'Сравнение. $p0: $p1. $p2: $p3';
-  }
 
   @override
   String get complete => 'Завершить';
@@ -940,6 +914,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get csvSupersedes => 'заменяет';
+
+  @override
+  String get csvTransfer => 'перевод';
 
   @override
   String get csvTags => 'метки';
@@ -1114,11 +1091,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get days2Ago => '2 дня назад';
 
   @override
-  String days30Change(Object? p0, Object? p1) {
-    return '30 дней: $p0$p1';
-  }
-
-  @override
   String get days3Ago => '3 дня назад';
 
   @override
@@ -1184,9 +1156,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get debtMinusHint => 'Долг — со знаком минус';
-
-  @override
-  String get decreased => 'снизился';
 
   @override
   String get decrypt => 'Снять шифрование';
@@ -1339,11 +1308,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dimBody => 'Тело';
 
   @override
-  String dimEventsLine(Object? p0, Object? p1, Object? p2) {
-    return '$p0: событий $p1$p2';
-  }
-
-  @override
   String get dimMaterial => 'Материальное';
 
   @override
@@ -1461,6 +1425,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get emptyNotSpecified => 'Пусто — не указан';
 
   @override
+  String get emptyNoGoal => 'Пусто — без цели';
+
+  @override
   String get emptyToday => 'Пусто — сегодня';
 
   @override
@@ -1536,13 +1503,18 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String energySuffix(Object? p0) {
-    return ' · энергия $p0';
+  String energyValue(Object? p0) {
+    return 'энергия $p0/5';
   }
 
   @override
-  String energyValue(Object? p0) {
-    return 'энергия $p0/5';
+  String energyCount(Object? p0, Object? p1) {
+    return '$p0 — $p1 соб.';
+  }
+
+  @override
+  String energyLower(Object? p0) {
+    return 'энергия $p0';
   }
 
   @override
@@ -1579,7 +1551,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String est1rmLine(Object? p0, Object? p1) {
-    return 'расч. 1RM $p0 кг · $p1';
+    return 'расч. 1RM $p0 · $p1';
+  }
+
+  @override
+  String progressionLine(Object? p0, Object? p1, Object? p2, Object? p3) {
+    return '$p0 → $p1: $p2 → $p3';
   }
 
   @override
@@ -1636,8 +1613,13 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String eventsNWithTime(Object? p0, Object? p1) {
-    return 'событий $p0$p1';
+  String processDots(Object? p0) {
+    return 'Дни с событиями: $p0';
+  }
+
+  @override
+  String inTotal(Object? p0) {
+    return 'всего: $p0';
   }
 
   @override
@@ -1673,6 +1655,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String expensesPerMonthCur(Object? p0) {
     return 'Расходы в месяц, $p0';
+  }
+
+  @override
+  String forMonth(Object? p0) {
+    return 'за $p0';
   }
 
   @override
@@ -1961,9 +1948,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'Зелёная стрелка — помогает, красный пунктир — мешает, серая линия — связаны; толщина — сила. Щипок — масштаб.';
 
   @override
-  String get healthActivity7 => 'HEALTH & ACTIVITY (7 ДНЕЙ)';
-
-  @override
   String get healthAndroidOnly => 'Доступен на Android. Сейчас — ручной ввод.';
 
   @override
@@ -2148,9 +2132,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get incoming => 'Поступления';
 
   @override
-  String get increased => 'вырос';
-
-  @override
   String investedAllTime(Object? p0) {
     return 'ВЛОЖЕНО ЗА ВСЁ ВРЕМЯ: событий $p0';
   }
@@ -2168,9 +2149,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get justNow => 'Только что';
 
   @override
-  String get kcalUnit => 'ккал';
-
-  @override
   String kcalValue(Object? p0) {
     return '$p0 ккал';
   }
@@ -2184,6 +2162,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String kgValue(Object? p0) {
     return '$p0 кг';
+  }
+
+  @override
+  String oneRmApprox(Object? p0) {
+    return '≈ $p0 кг';
   }
 
   @override
@@ -2232,7 +2215,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String last7DaysEvents(int p0) {
-    return 'ЗА 7 ДНЕЙ: $p0 событий';
+    return 'ЗА 7 ДНЕЙ: событий $p0';
+  }
+
+  @override
+  String summariesNotCounted(Object? p0) {
+    return 'Обзоры и вехи приложения, в число не входят: $p0';
   }
 
   @override
@@ -2244,6 +2232,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String lastAccountNote(Object? p0) {
     return ' Это последний счёт: капитал снова будет указан вручную — $p0.';
   }
+
+  @override
+  String lastMonthOngoing(Object? p0) {
+    return '$p0: месяц ещё идёт';
+  }
+
+  @override
+  String get lastAccountUnknown =>
+      ' Это последний счёт: капитал станет не указан.';
 
   @override
   String lastBackup(Object? p0) {
@@ -2583,6 +2580,16 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String weightSince(Object? p0, Object? p1, Object? p2) {
+    return 'с $p0: $p1$p2';
+  }
+
+  @override
+  String weightRange(Object? p0, Object? p1, Object? p2) {
+    return 'замеров $p0: $p1–$p2';
+  }
+
+  @override
   String get measurement => 'Замер';
 
   @override
@@ -2596,7 +2603,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String memOneRm(Object? p0, Object? p1, Object? p2) {
-    return '1RM, $p0: $p1 → сейчас $p2 кг';
+    return 'Рекорд 1RM, $p0: был $p1, теперь $p2';
   }
 
   @override
@@ -2610,15 +2617,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String memWeight(Object? p0, Object? p1) {
-    return 'Вес $p0 → сейчас $p1';
+  String memWeight(Object? p0, Object? p1, Object? p2, Object? p3) {
+    return 'Вес: $p0 ($p1) → $p2 ($p3)';
   }
-
-  @override
-  String get metricAWhite => 'Метрика A (белая)';
-
-  @override
-  String get metricBGrey => 'Метрика B (серая)';
 
   @override
   String get metricDayRating => 'Оценка дня (1–5)';
@@ -2643,6 +2644,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get metricUnavailable => 'метрика недоступна';
+
+  @override
+  String get metricNoIncome => 'в операциях ещё нет полного месяца с доходом';
+
+  @override
+  String get metricNoNetWorth => 'капитал не указан';
 
   @override
   String get metricWeight => 'Вес';
@@ -2708,11 +2715,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'Стартовые цифры для вкладки «Капитал». Можно пропустить и заполнить позже — суммы нигде не отправляются.';
 
   @override
-  String moneySuffix(Object? p0) {
-    return ' · деньги $p0';
-  }
-
-  @override
   String get monthAgo => 'Месяц назад';
 
   @override
@@ -2725,6 +2727,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get monthlyLimit => 'Лимит на месяц';
+
+  @override
+  String get monthOngoing => 'месяц ещё идёт';
 
   @override
   String moreN(Object? p0) {
@@ -2813,12 +2818,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get netWorthManual => 'Чистый капитал · указан вручную';
 
   @override
+  String get netWorthManualMoved =>
+      'Чистый капитал · указан вручную, с учётом операций';
+
+  @override
   String get netWorthManualHelp =>
       'Если счетов нет; со счетами считается по их остаткам';
 
   @override
   String newRecord(Object? p0) {
-    return 'Новый рекорд! Расчётный 1RM: $p0 кг';
+    return 'Новый рекорд! Расчётный 1RM: $p0';
   }
 
   @override
@@ -2853,9 +2862,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get noCheckpoints => 'Чекпоинтов нет — добавьте через меню ⋮';
-
-  @override
-  String get noDataGap => 'Разрыв линии — в этот день нет данных';
 
   @override
   String get noData => 'нет данных';
@@ -3023,9 +3029,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get nodesStay => 'Узлы останутся на графе.';
 
   @override
-  String get nodesUnit => 'узлов';
-
-  @override
   String get notCatennaBackup => 'Это не файл резервной копии Catenna';
 
   @override
@@ -3167,9 +3170,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get perMonth => 'в месяц';
 
   @override
-  String get perMonthByTx => 'за месяц (по операциям)';
-
-  @override
   String get perWeek => 'в неделю';
 
   @override
@@ -3252,8 +3252,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get previousImportsCaps => 'ПРЕЖНИЕ ИМПОРТЫ';
 
   @override
-  String previousPeriod(Object? p0, Object? p1, Object? p2, Object? p3) {
-    return 'Предыдущие $p0: событий $p1$p2$p3';
+  String previousPeriod(Object? p0, Object? p1) {
+    return 'Предыдущие $p0: $p1';
   }
 
   @override
@@ -3375,7 +3375,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String recordWithNote(Object? p0, Object? p1) {
-    return 'Рекорд: $p0 кг$p1\nОценка по формуле из веса и повторов; подходы всех упражнений на эту мышцу считаются вместе.';
+    return 'Рекорд: $p0$p1\nОценка по формуле из веса и повторов, точнее она до 10 повторов; подходы всех упражнений на эту мышцу считаются вместе.';
+  }
+
+  @override
+  String recordedOn(Object? p0) {
+    return 'записано $p0';
   }
 
   @override
@@ -3388,7 +3393,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String recoveredGroups(Object? p0, Object? p1) {
-    return '$p0 из $p1 групп · оценка';
+    return '$p0 из $p1 тренированных · оценка';
   }
 
   @override
@@ -3396,7 +3401,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get recoveryTooltip =>
-      'Оценка по типовому времени восстановления групп мышц после последней тренировки';
+      'Оценка по типовому времени восстановления группы мышц после последней тренировки. Нагрузка не учитывается: после большого объёма восстановление дольше';
 
   @override
   String get recurringCaption => 'ПОВТОРЯЮЩИЕСЯ ОПЕРАЦИИ';
@@ -3688,6 +3693,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get partialPeriod => 'период неполный';
+
+  @override
   String get rhythmOptionalCaps => 'РИТМ (НЕОБЯЗАТЕЛЬНО)';
 
   @override
@@ -3882,7 +3890,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get secWorkoutsHint =>
-      'Тело: карта мышц, журнал подходов, сравнение метрик; «Сегодня»: восстановление';
+      'Тело: карта мышц, журнал подходов; «Сегодня»: восстановление';
 
   @override
   String secondsShort(Object? p0) {
@@ -3927,7 +3935,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String setLogged(Object? p0) {
-    return 'Подход записан • 1RM ≈ $p0 кг';
+    return 'Подход записан • 1RM $p0';
   }
 
   @override
@@ -3968,11 +3976,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String signedKg(Object? p0, Object? p1) {
-    return '$p0$p1 кг';
-  }
-
-  @override
   String sinceDate(Object? p0) {
     return 'с $p0';
   }
@@ -4007,6 +4010,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String sourceLine(Object? p0) {
     return 'Источник: $p0';
   }
+
+  @override
+  String get sourceAuto => 'приложение, из ваших записей';
 
   @override
   String specifiedIn(Object? p0) {
@@ -4114,6 +4120,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get stepsWeekCaps => 'ДИНАМИКА ШАГОВ ЗА НЕДЕЛЮ';
 
   @override
+  String get todayOngoing => 'сегодня ещё идёт';
+
+  @override
+  String get weekOngoing => 'последняя неделя ещё идёт';
+
+  @override
   String stepsWeekChart(Object? p0) {
     return 'Шаги за неделю: $p0';
   }
@@ -4198,11 +4210,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tapToRecord => 'Нажмите, чтобы записать';
 
   @override
-  String targetGrams(Object? p0) {
-    return 'Норма: $p0г';
-  }
-
-  @override
   String get targetValue => 'Целевое значение';
 
   @override
@@ -4284,11 +4291,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get timeMin => 'Время, мин';
-
-  @override
-  String timeSuffix(Object? p0) {
-    return ' · время $p0';
-  }
 
   @override
   String timeWithSpec(Object? p0, Object? p1) {
@@ -4411,9 +4413,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get unarchive => 'Вернуть из архива';
 
   @override
-  String get unchanged => 'не изменился';
-
-  @override
   String get undo => 'Отменить';
 
   @override
@@ -4446,11 +4445,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'Необязательно. Подставится в запись события — время можно изменить. Учитывается только то, что записано.';
 
   @override
-  String valueSpecifiedIn(Object? p0, Object? p1, Object? p2) {
-    return '$p0 · указано в $p1 из $p2';
-  }
-
-  @override
   String valuesByDay(Object? p0) {
     return 'Значения по дням. $p0';
   }
@@ -4464,12 +4458,12 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get versionHistory => 'История версий';
-
-  @override
   String versionLine(Object? p0, Object? p1, Object? p2) {
     return 'событие: $p0 · записано: $p1$p2';
   }
+
+  @override
+  String get aboutRecord => 'О записи';
 
   @override
   String get versionNotSaved => 'Не удалось сохранить новую версию';
@@ -4545,8 +4539,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get wednesday => 'Среда';
 
   @override
-  String weekBefore(Object? p0, Object? p1) {
-    return 'Неделей раньше: событий $p0$p1';
+  String weekBefore(Object? p0) {
+    return 'Неделей раньше: $p0';
   }
 
   @override
@@ -4557,11 +4551,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get weeks8Short => '8 нед';
-
-  @override
-  String weight30Days(Object? p0) {
-    return 'За 30 дней вес $p0';
-  }
 
   @override
   String weightChart(Object? p0) {

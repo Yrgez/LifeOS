@@ -45,72 +45,6 @@ List<List<Offset>> seriesRuns(List<double?> data, Offset Function(int i, double 
   return [for (final r in runs) if (r.isNotEmpty) r];
 }
 
-/// Сравнение двух рядов. Ряды уже выровнены по длине (хвост), подписи соответствуют точкам.
-class DualLineComparisonPainter extends CustomPainter {
-  final List<double?> dataA;
-  final List<double?> dataB;
-  final List<String> labels;
-  final Color colorA;
-  final Color colorB;
-  final String unitA;
-  final String unitB;
-
-  DualLineComparisonPainter({
-    required this.dataA,
-    required this.dataB,
-    required this.labels,
-    required this.colorA,
-    required this.colorB,
-    required this.unitA,
-    required this.unitB,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final n = min(dataA.length, dataB.length);
-    if (n < 2) return;
-
-    // Боковые поля: крайние точки и подписи больше не обрезаются.
-    const padX = 20.0, top = 28.0, bottom = 22.0;
-    final plotW = size.width - padX * 2;
-    final plotH = size.height - top - bottom;
-    final stepX = plotW / (n - 1);
-
-    final gridPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.05)
-      ..strokeWidth = 1.0;
-    for (final f in const [0.0, 0.5, 1.0]) {
-      final y = top + plotH * f;
-      canvas.drawLine(Offset(padX, y), Offset(size.width - padX, y), gridPaint);
-    }
-
-    const labelStyle = TextStyle(color: AppColors.muted, fontSize: 11);
-    for (var i = 0; i < n && i < labels.length; i++) {
-      drawText(canvas, labels[i], Offset(padX + i * stepX, size.height - 14), labelStyle, anchor: 0.5);
-    }
-    void line(List<double?> data, Color color) {
-      final dot = Paint()..color = color;
-      final stroke = Paint()..color = color..strokeWidth = 2.5..style = PaintingStyle.stroke;
-      for (final run in seriesRuns(data.sublist(0, n), (i, norm) => Offset(padX + i * stepX, top + plotH * (1 - norm)))) {
-        for (final p in run) {
-          canvas.drawCircle(p, 4, dot);
-        }
-        canvas.drawPath(Path()..addPolygon(run, false), stroke);
-      }
-    }
-
-    line(dataA, colorA);
-    line(dataB, colorB);
-
-    String last(List<double?> data, String unit) => data.last == null ? '—' : '${data.last!.toInt()} $unit';
-    drawText(canvas, last(dataA, unitA), Offset(size.width, 0), TextStyle(color: colorA, fontSize: 11, fontWeight: FontWeight.bold), anchor: 1);
-    drawText(canvas, last(dataB, unitB), Offset(size.width, 13), TextStyle(color: colorB, fontSize: 11, fontWeight: FontWeight.bold), anchor: 1);
-  }
-
-  @override
-  bool shouldRepaint(covariant DualLineComparisonPainter old) => true; // данные мутируются на месте
-}
-
 class MiniSparklinePainter extends CustomPainter {
   final List<double?> data;
   final Color color;
@@ -210,20 +144,23 @@ class SalaryLineChartPainter extends CustomPainter {
   bool shouldRepaint(covariant SalaryLineChartPainter old) => true;
 }
 
-/// Столбцы объёма нагрузки (дни или недели). Последний столбец — текущий период, выделен ярче.
-class VolumeBarsPainter extends CustomPainter {
-  final List<double> values;
+/// Подписанные столбцы по дням или неделям (объём, шаги). null — нет данных: прочерк вместо столбца.
+/// Последний столбец — текущий период, выделен ярче.
+class ValueBarsPainter extends CustomPainter {
+  final List<double?> values;
   final List<String> labels;
   final Color color;
 
-  VolumeBarsPainter({required this.values, required this.labels, required this.color});
+  final String Function(double) fmt;
+
+  ValueBarsPainter({required this.values, required this.labels, required this.color, required this.fmt});
 
   @override
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
     const top = 16.0, bottom = 16.0;
     final plotH = size.height - top - bottom;
-    final maxV = values.reduce(max);
+    final maxV = values.nonNulls.fold(0.0, max);
     final slot = size.width / values.length;
     final barW = min(slot * 0.62, 34.0);
     final baseY = top + plotH;
@@ -238,15 +175,16 @@ class VolumeBarsPainter extends CustomPainter {
 
     for (int i = 0; i < values.length; i++) {
       final cx = slot * (i + 0.5);
-      final h = maxV <= 0 ? 0.0 : (values[i] / maxV) * plotH;
+      final v = values[i] ?? 0;
+      final h = maxV <= 0 ? 0.0 : (v / maxV) * plotH;
       final isLast = i == values.length - 1;
       final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(cx - barW / 2, baseY - max(h, values[i] > 0 ? 2.0 : 0.0), barW, max(h, values[i] > 0 ? 2.0 : 0.0)),
+        Rect.fromLTWH(cx - barW / 2, baseY - max(h, v > 0 ? 2.0 : 0.0), barW, max(h, v > 0 ? 2.0 : 0.0)),
         const Radius.circular(4),
       );
       canvas.drawRRect(rect, Paint()..color = color.withValues(alpha: isLast ? 0.95 : 0.45));
-      if (values[i] > 0) {
-        drawText(canvas, fmtVolume(values[i]), Offset(cx, baseY - max(h, 2.0) - 12), const TextStyle(color: AppColors.muted, fontSize: 11), anchor: 0.5);
+      if (values[i] == null || v > 0) {
+        drawText(canvas, values[i] == null ? '—' : fmt(v), Offset(cx, baseY - max(h, 2.0) - canvasTextScaler().scale(13)), const TextStyle(color: AppColors.muted, fontSize: 11), anchor: 0.5);
       }
       if (i < labels.length) {
         drawText(canvas, labels[i], Offset(cx, baseY + 3), const TextStyle(color: AppColors.muted, fontSize: 11), anchor: 0.5);
@@ -255,11 +193,15 @@ class VolumeBarsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant VolumeBarsPainter old) => true;
+  bool shouldRepaint(covariant ValueBarsPainter old) => true;
 }
 
 /// Парные столбцы по периодам (доходы и расходы по месяцам). Последняя пара — текущий период.
+/// Под каждой — подпись периода и оба числа: «+» и «−», чтобы ряды различались не только цветом.
 class DualBarsPainter extends CustomPainter {
+  /// Место под три строки подписей; добавить к высоте самих столбцов.
+  static double get labelsHeight => canvasTextScaler().scale(14) * 3 + 4;
+
   final List<double> a;
   final List<double> b;
   final List<String> labels;
@@ -272,8 +214,8 @@ class DualBarsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final n = min(a.length, b.length);
     if (n == 0) return;
-    const top = 8.0, bottom = 16.0;
-    final plotH = size.height - top - bottom;
+    const top = 8.0;
+    final plotH = size.height - top - labelsHeight;
     final maxV = [...a.take(n), ...b.take(n)].reduce(max);
     final slot = size.width / n;
     final barW = min(slot * 0.30, 18.0);
@@ -295,9 +237,12 @@ class DualBarsPainter extends CustomPainter {
       final isLast = i == n - 1;
       bar(cx - barW * 0.6, a[i], colorA, isLast);
       bar(cx + barW * 0.6, b[i], colorB, isLast);
-      if (i < labels.length) {
-        drawText(canvas, labels[i], Offset(cx, baseY + 3), const TextStyle(color: AppColors.muted, fontSize: 11), anchor: 0.5);
-      }
+      final line = canvasTextScaler().scale(14);
+      void label(int row, String text, Color color) =>
+          drawText(canvas, text, Offset(cx, baseY + 3 + line * row), TextStyle(color: color, fontSize: 11), anchor: 0.5);
+      if (i < labels.length) label(0, labels[i], AppColors.muted);
+      if (a[i] > 0) label(1, '+${fmtCompact(a[i])}', colorA);
+      if (b[i] > 0) label(2, '−${fmtCompact(b[i])}', colorB);
     }
   }
 

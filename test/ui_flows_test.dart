@@ -492,8 +492,8 @@ void main() {
 
       Finder longMenu() => find.descendant(of: find.ancestor(of: find.text('Long walk'), matching: find.byType(Row)).first, matching: find.byIcon(Icons.more_vert));
       await top(tester);
-      await menu(tester, longMenu(), tr.versionHistory);
-      expect(find.text(tr.versionHistory), findsWidgets);
+      await menu(tester, longMenu(), tr.aboutRecord);
+      expect(find.text(tr.aboutRecord), findsWidgets);
       await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text(tr.close)));
 
       await top(tester);
@@ -710,12 +710,15 @@ void main() {
     expect(find.textContaining('не указан'), findsOneWidget);
     expect(find.textContaining('Норма сбережений'), findsNothing);
 
-    c.updateWealth(netWorth: 1000, income: 100, expense: 100);
+    c.updateWealth(netWorth: 1000, income: 100);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Норма сбережений'), findsNothing); // «100 %» без расходов в плане — выдумка
+    c.updateWealth(expense: 100);
     c.logWorkout('chest', 60, 5);
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byKey(const ValueKey('net_worth'))).data, contains('1'));
     expect(find.textContaining('Норма сбережений'), findsOneWidget);
     await tab(tester, 'tab_today');
-    expect(find.textContaining('11 из 12'), findsOneWidget);
+    expect(find.textContaining('0 из 1 тренированных'), findsOneWidget); // про остальные 11 групп сказать нечего
   });
 }

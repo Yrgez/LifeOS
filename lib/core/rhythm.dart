@@ -10,7 +10,7 @@ import '../l10n/l10n.dart';
 class RhythmSpan {
   final DateTime from; // начало периода (понедельник или 1-е число)
   final DateTime to; // конец периода, не включительно
-  final int? target; // сколько раз задумано; null — ритм в этот период не был задан или был в других периодах
+  final int? target; // сколько раз задумано; null — ритм в этот период не был задан, был в других периодах или период неполный
   final int done; // дней с событиями процесса
   final bool active; // процесс шёл хоть часть периода (не на паузе, не закрыт, уже начат)
   final bool current; // период ещё идёт
@@ -32,12 +32,13 @@ DateTime _prev(DateTime start, String period) =>
 
 /// Последние [count] периодов (текущий первым) по текущему ритму процесса. Цель каждого периода — ритм,
 /// действовавший на его конец (для текущего — сейчас); если тогда ритм считался в других периодах (раз в неделю, а не
-/// в месяц) — цели нет: «3 раза в неделю» не «3 раза в месяц». Периоды до начала процесса не показываются.
+/// в месяц) — цели нет: «3 раза в неделю» не «3 раза в месяц». Нет её и у первого периода, начатого не с начала:
+/// с четверга трёх раз в неделю никто не обещал. Периоды до начала процесса не показываются.
 List<RhythmSpan> rhythmHistory(LifeProcess p, List<LifeEvent> current, DateTime now, {int count = 8}) {
   final period = p.rhythm?.period ?? RhythmPeriod.week;
   final days = <String>{
     for (final e in current)
-      if (e.kind != LifeEventKind.review && e.processIds.contains(p.id)) dayKey(e.at)
+      if (!e.isSummary && e.processIds.contains(p.id)) dayKey(e.at)
   };
   final startDay = DateTime(p.startedAt.year, p.startedAt.month, p.startedAt.day);
   final out = <RhythmSpan>[];
@@ -55,7 +56,7 @@ List<RhythmSpan> rhythmHistory(LifeProcess p, List<LifeEvent> current, DateTime 
     out.add(RhythmSpan(
       from: from,
       to: to,
-      target: then?.period == period ? then!.times : null,
+      target: then?.period == period && !startDay.isAfter(from) ? then!.times : null,
       done: done,
       active: p.activeDuring(from, isCurrent ? now : to),
       current: isCurrent,
@@ -71,6 +72,9 @@ String timesLabel(int n) => tr.timesCount(n);
 /// «3 раза в неделю».
 String rhythmLabel(ProcessRhythm r) => '${timesLabel(r.times)} ${RhythmPeriod.labels[r.period]}';
 
-/// «на этой неделе 2 из 3» — факт текущего периода.
-String rhythmNowLabel(ProcessRhythm r, RhythmSpan s) =>
-    tr.rhythmNow(r.period == RhythmPeriod.month ? tr.thisMonth : tr.thisWeek, s.done, r.times);
+/// «на этой неделе 2 из 3» — факт текущего периода; на паузе и в неполный первый период — число без нормы.
+String rhythmNowLabel(ProcessRhythm r, RhythmSpan s) {
+  final period = r.period == RhythmPeriod.month ? tr.thisMonth : tr.thisWeek;
+  if (!s.active) return '$period ${s.done} · ${tr.pauseLower}';
+  return s.target == null ? '$period ${s.done} · ${tr.partialPeriod}' : tr.rhythmNow(period, s.done, s.target);
+}

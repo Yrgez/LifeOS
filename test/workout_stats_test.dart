@@ -24,13 +24,13 @@ void main() {
     expect(d[1].volume, 600);
   });
 
-  test('progressionFromSets: лучший 1RM за день, по возрастанию дат', () {
+  test('dailyStats: лучший 1RM за день, по возрастанию дат', () {
     final sets = [
       ws(DateTime(2026, 10, 24), 60, 10),
       ws(DateTime(2026, 10, 20), 100, 1),
       ws(DateTime(2026, 10, 20, 12), 90, 1),
     ];
-    expect(progressionFromSets(sets), [100, 80]);
+    expect([for (final d in dailyStats(sets)) d.best1RM], [100, 80]);
   });
 
   group('volumeLastDays', () {

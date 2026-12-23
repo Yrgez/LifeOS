@@ -55,7 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       fields: [FieldSpec('n', tr.personName, help: tr.canBeEmpty, initial: c.userName)],
     );
     if (r == null || !mounted) return;
-    c.updateSettings(userName: r['n']);
+    c.setUserName(r['n']!);
   }
 
   /// Язык интерфейса: английский (по умолчанию) или русский. Записанное раньше остаётся на языке записи.
@@ -128,11 +128,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context,
       title: tr.stepsGoalTitle,
       actionLabel: tr.save,
-      fields: [FieldSpec('v', tr.stepsPerDay, initial: '${c.stepsGoal}', numeric: true)],
-      validate: (v) => (parseInt(v['v']!) ?? 0) >= 1 && (parseInt(v['v']!) ?? 0) <= 100000,
+      fields: [FieldSpec('v', tr.stepsPerDay, initial: '${c.stepsGoal ?? ''}', help: tr.emptyNoGoal, numeric: true)],
+      validate: (v) => v['v']!.isEmpty || (parseInt(v['v']!) ?? 0) >= 1 && (parseInt(v['v']!) ?? 0) <= 100000,
     );
     if (r == null || !mounted) return;
-    c.updateSettings(stepsGoal: parseInt(r['v']!));
+    c.setStepsGoal(parseInt(r['v']!));
   }
 
   Future<void> _editProteinGoal() async {
@@ -140,11 +140,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context,
       title: tr.proteinGoalTitle,
       actionLabel: tr.save,
-      fields: [FieldSpec('v', tr.gramsPerDay, initial: '${c.proteinGoal}', numeric: true)],
-      validate: (v) => (parseInt(v['v']!) ?? 0) >= 1 && (parseInt(v['v']!) ?? 0) <= 1000,
+      fields: [FieldSpec('v', tr.gramsPerDay, initial: '${c.proteinGoal ?? ''}', help: tr.emptyNoGoal, numeric: true)],
+      validate: (v) => v['v']!.isEmpty || (parseInt(v['v']!) ?? 0) >= 1 && (parseInt(v['v']!) ?? 0) <= 1000,
     );
     if (r == null || !mounted) return;
-    c.updateSettings(proteinGoal: parseInt(r['v']!));
+    c.setProteinGoal(parseInt(r['v']!));
   }
 
   // ---------------- напоминания ----------------
@@ -525,8 +525,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _tile(Icons.currency_exchange, tr.currency, tr.currencyLine(currentCurrency.symbol, currentCurrency.name), onTap: _editCurrency),
         ]),
         _section(tr.dailyGoalsCaps, [
-          _tile(Icons.directions_walk, tr.steps, fmtMoney(c.stepsGoal), onTap: _editStepsGoal),
-          _tile(Icons.restaurant, tr.proteinG, '${c.proteinGoal}', onTap: _editProteinGoal),
+          _tile(Icons.directions_walk, tr.steps, c.stepsGoal == null ? tr.notSet : fmtMoney(c.stepsGoal!), onTap: _editStepsGoal),
+          _tile(Icons.restaurant, tr.proteinG, c.proteinGoal == null ? tr.notSet : '${c.proteinGoal}', onTap: _editProteinGoal),
         ]),
         _section(tr.healthCaps, [
           if (!c.healthSupported)

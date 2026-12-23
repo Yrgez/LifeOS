@@ -178,7 +178,7 @@ void main() {
       expect(() => AppData.fromJson({'schemaVersion': kSchemaVersion}, strict: true), throwsFormatException);
       final d = AppData.fromJson({'schemaVersion': kSchemaVersion});
       expect(d.userName, '');
-      expect(d.netWorth, 0);
+      expect(d.netWorth, isNull);
       expect(d.goals, isEmpty);
       expect(d.events, isEmpty);
       expect(d.graphNodes, isEmpty);

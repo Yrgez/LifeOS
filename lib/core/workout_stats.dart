@@ -1,7 +1,7 @@
 import 'dart:math';
 
-import '../l10n/l10n.dart';
 import '../models/models.dart';
+import 'utils.dart';
 
 /// Чистая статистика журнала: без Flutter и без состояния — легко тестируется.
 
@@ -39,9 +39,6 @@ List<DayStats> dailyStats(Iterable<WorkoutSet> sets) {
   ];
 }
 
-/// Прогрессия: лучший 1RM за каждый тренировочный день, по возрастанию даты.
-List<double> progressionFromSets(Iterable<WorkoutSet> sets) => dailyStats(sets).map((d) => d.best1RM).toList();
-
 /// Объём за каждый из последних [days] дней, последний элемент = сегодня.
 List<double> volumeLastDays(Iterable<WorkoutSet> sets, DateTime now, int days) {
   final today = dayIndex(now);
@@ -65,14 +62,10 @@ List<double> volumeLastWeeks(Iterable<WorkoutSet> sets, DateTime now, int weeks)
   return out;
 }
 
-/// Подписи недель: дата понедельника «дд.мм».
+/// Подписи недель: дата понедельника.
 List<String> weekLabels(DateTime now, int weeks) {
   final monday = mondayOf(now);
-  return List.generate(weeks, (i) {
-    final d = DateTime(monday.year, monday.month, monday.day - 7 * (weeks - 1 - i));
-    final day = d.day.toString().padLeft(2, '0'), month = d.month.toString().padLeft(2, '0');
-    return isRussian ? '$day.$month' : '$month/$day';
-  });
+  return List.generate(weeks, (i) => shortDay(DateTime(monday.year, monday.month, monday.day - 7 * (weeks - 1 - i))));
 }
 
 /// Суммарный объём за [days] последних дней, сдвинутых назад на [offsetDays] (для сравнения с прошлой неделей).

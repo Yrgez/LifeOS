@@ -41,11 +41,12 @@ void main() {
   });
 
   test('оплата: история, операция расхода, капитал, отмена', () {
-    final c = make();
+    final c = make()..updateWealth(netWorth: 10000);
     expect(c.addBill(title: 'Зарплата?', categoryId: 'salary', firstDue: now), isNull); // категория дохода
+    expect(c.addBill(title: 'Накопления?', categoryId: 'transfer_out', firstDue: now), isNull); // перевод себе — не счёт
     final id = c.addBill(title: 'Интернет', amount: 650, categoryId: 'subs', firstDue: DateTime(2026, 11, 16))!;
     expect(c.upcomingBillsWithin(1).single.$2, DateTime(2026, 11, 16)); // просрочен — в списке
-    final nw = c.netWorth;
+    final nw = c.netWorth!;
     expect(c.payBill(id), DateTime(2026, 11, 16));
     final tx = c.transactions.single;
     expect((tx.amount, tx.categoryId, tx.note, tx.isIncome), (650, 'subs', 'Счёт: Интернет', false));

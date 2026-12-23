@@ -49,7 +49,9 @@ import 'default_data.dart';
 /// 26 — отпечаток строки выписки у всех операций из неё (`transactions[].ik`): день из выписки не зависит от пояса телефона;
 ///      последний прогон повторяющейся операции (`recurring[].ran`, `pm`); исправления капитала прошедшего дня
 ///      (`snapshots[].nwFix`).
-const int kSchemaVersion = 26;
+/// 27 — «не указано» вместо нуля и заводских чисел: капитал (`netWorth`), цель по шагам и норма белка бывают null;
+///      переводы между своими счетами (категории `transfer_out`, `transfer_in`).
+const int kSchemaVersion = 27;
 
 /// Поля верхнего уровня, появившиеся после [kMinSchemaVersion]: в копии более старой схемы их нет законно.
 const _fieldSince = {'language': 24, 'removedHealthWeights': 25};
@@ -78,7 +80,7 @@ const int kMaxTasks = 20000;
 
 /// Весь сохраняемый срез состояния приложения (чистые данные, без UI и без Flutter-зависимостей логики).
 class AppData {
-  int netWorth;
+  int? netWorth; // капитал, названный человеком, с учётом операций после; null — не назван
   int monthlyIncome;
   int monthlyExpense;
   int dailySteps;
@@ -111,8 +113,8 @@ class AppData {
   Set<String> hiddenSections; // скрытые разделы (Sections); данные не затрагиваются
   List<LifeEvent> events; // журнал событий жизни (все версии, включая отменённые), по возрастанию времени
   String userName; // как обращаться (пусто — без имени)
-  int stepsGoal; // цель шагов в день
-  int proteinGoal; // норма белка, г в день
+  int? stepsGoal; // цель шагов в день; null — человек её не ставил
+  int? proteinGoal; // норма белка, г в день; null — не задана
   bool onboardingDone; // знакомство пройдено
   bool healthEnabled; // подключён Health Connect (автосинхронизация включена)
   String currency; // код основной валюты (RUB, USD…): только обозначение, суммы не пересчитываются
@@ -157,8 +159,8 @@ class AppData {
     this.bodyGoal,
     Set<String>? hiddenSections,
     this.userName = '',
-    this.stepsGoal = 10000,
-    this.proteinGoal = 140,
+    this.stepsGoal,
+    this.proteinGoal,
     this.onboardingDone = true,
     this.healthEnabled = false,
     this.currency = kDefaultCurrency,
@@ -200,6 +202,8 @@ class AppData {
         snapshots: defaultSnapshots(now: now),
         workoutSets: <WorkoutSet>[],
         userName: tr.demoUserName,
+        stepsGoal: 10000,
+        proteinGoal: 140,
         onboardingDone: true,
       );
 
@@ -208,7 +212,7 @@ class AppData {
   /// Знакомство ещё не пройдено ([onboardingDone] = false).
   factory AppData.blank({DateTime? now}) {
     return AppData(
-      netWorth: 0,
+      netWorth: null,
       monthlyIncome: 0,
       monthlyExpense: 0,
       dailySteps: 0,
@@ -280,13 +284,13 @@ class AppData {
     final schema = j['schemaVersion'] is num ? (j['schemaVersion'] as num).toInt() : kSchemaVersion;
     if (schema < 25) j = _instantsToDays(j);
     if (schema < 26) j = _withImportKeys(j);
+    if (schema < 27) j = _withoutUnnamedNetWorth(j);
 
     T pick<T>(String key, T Function(dynamic) parse, T fallback) {
       final v = j[key];
       if (v == null) {
-        // отсутствие поля допустимо (поле новее копии), а явный null — нет; рост, цель по весу и время синхронизации
-        // бывают пустыми по смыслу
-        if (strict && j.containsKey(key) && !const {'lastHealthSyncMs', 'heightCm', 'bodyGoal', 'language'}.contains(key)) {
+        // отсутствие поля допустимо (поле новее копии), а явный null — только там, где «не указано» имеет смысл
+        if (strict && j.containsKey(key) && !const {'lastHealthSyncMs', 'heightCm', 'bodyGoal', 'language', 'netWorth', 'stepsGoal', 'proteinGoal'}.contains(key)) {
           throw FormatException('AppData: field "$key" must not be null');
         }
         return fallback;
@@ -376,7 +380,7 @@ class AppData {
     }
 
     final data = AppData(
-      netWorth: pick<int>('netWorth', (v) => (v as num).toInt(), d.netWorth),
+      netWorth: pick<int?>('netWorth', (v) => (v as num).toInt(), d.netWorth),
       monthlyIncome: pick<int>('monthlyIncome', (v) => (v as num).toInt(), d.monthlyIncome),
       monthlyExpense: pick<int>('monthlyExpense', (v) => (v as num).toInt(), d.monthlyExpense),
       dailySteps: pick<int>('dailySteps', (v) => (v as num).toInt(), d.dailySteps),
@@ -432,8 +436,8 @@ class AppData {
         d.recurring,
       ),
       userName: pick<String>('userName', (v) => v as String, d.userName),
-      stepsGoal: pick<int>('stepsGoal', (v) => (v as num).toInt(), d.stepsGoal),
-      proteinGoal: pick<int>('proteinGoal', (v) => (v as num).toInt(), d.proteinGoal),
+      stepsGoal: pick<int?>('stepsGoal', (v) => (v as num).toInt(), d.stepsGoal),
+      proteinGoal: pick<int?>('proteinGoal', (v) => (v as num).toInt(), d.proteinGoal),
       onboardingDone: pick<bool>('onboardingDone', (v) => v as bool, d.onboardingDone),
       healthEnabled: pick<bool>('healthEnabled', (v) => v as bool, false),
       weights: pick<List<WeightEntry>>('weights', (v) {
@@ -571,6 +575,22 @@ class AppData {
           else
             t,
       ],
+    };
+  }
+
+  /// Схемы до 27 не отличали капитал «0» от «не указан»: операции меняли и неназванный, и одна покупка давала «−350 ₽».
+  /// Число, целиком сложенное из операций, человек не называл — его нет, а сами операции ничего не изменили.
+  static Map<String, dynamic> _withoutUnnamedNetWorth(Map<String, dynamic> j) {
+    final txs = j['transactions'] ?? const <Object?>[];
+    if (j['netWorth'] is! int || txs is! List) return j;
+    bool counted(Object? t) => t is Map<String, dynamic> && t['nw'] != false && t['a'] is int;
+    final fromTxs = txs.where(counted).fold<int>(0, (a, t) => a + ((t as Map)['in'] == true ? t['a'] as int : -(t['a'] as int)));
+    if (j['netWorth'] != fromTxs) return j;
+    AppLog.i('storage', 'net worth was never named by the user: stored as unknown', {'transactions': txs.where(counted).length});
+    return {
+      ...j,
+      'netWorth': null,
+      if (j['transactions'] != null) 'transactions': [for (final t in txs) counted(t) ? {...t as Map<String, dynamic>, 'nw': false} : t],
     };
   }
 

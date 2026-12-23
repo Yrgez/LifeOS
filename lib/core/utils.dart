@@ -16,6 +16,9 @@ String fmtDec(double v) {
 /// «80,5 кг» / «80.5 kg».
 String fmtKg(double v) => tr.kgValue(fmtDec(round1(v)));
 
+/// Расчётный 1RM: «≈ 83 кг», «—» — данных нет. Это оценка по формуле, десятые в ней не имеют смысла.
+String fmtOneRm(double v) => v <= 0 ? '—' : tr.oneRmApprox(v.round());
+
 /// Целое с разделителем тысяч по языку: «12 400» (неразрывный пробел) / «12,400».
 String fmtMoney(int v) {
   final s = v.abs().toString();
@@ -112,6 +115,9 @@ String _two(int v) => v.toString().padLeft(2, '0');
 
 /// «24.10.2026» / «10/24/2026»
 String fmtDate(DateTime d) => isRussian ? '${_two(d.day)}.${_two(d.month)}.${d.year}' : '${_two(d.month)}/${_two(d.day)}/${d.year}';
+
+/// «24.10» / «10/24» — день и месяц для узких подписей.
+String shortDay(DateTime d) => isRussian ? '${_two(d.day)}.${_two(d.month)}' : '${_two(d.month)}/${_two(d.day)}';
 
 /// Подсказка формата даты для полей ввода: «дд.мм.гггг» / «MM/DD/YYYY».
 String get dateFormatHint => isRussian ? 'дд.мм.гггг' : 'MM/DD/YYYY';

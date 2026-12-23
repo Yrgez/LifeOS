@@ -12,6 +12,7 @@ import '../../state/app_controller.dart';
 import '../screens/events_screen.dart';
 import 'confirm_dialog.dart';
 import 'form_dialog.dart';
+import 'process_ui.dart' show knownSum;
 import '../../l10n/l10n.dart';
 
 /// Диалог создания цели.
@@ -298,7 +299,7 @@ class GoalCard extends StatelessWidget {
                       const SizedBox(width: 3),
                       Flexible(
                         child: Text(
-                          current == null ? tr.metricUnavailable : '${_best(link)} ${_fmt(link, current)} / ${_fmt(link, link.target)} ${link.unit}',
+                          current == null ? _noData(link) : '${_best(link)} ${_fmt(link, current)} / ${_fmt(link, link.target)} ${link.unit}',
                           style: const TextStyle(color: AppColors.muted, fontSize: 11),
                         ),
                       ),
@@ -327,6 +328,13 @@ class GoalCard extends StatelessWidget {
       ],
     );
   }
+
+  /// Почему сравнивать не с чем: план дохода и неназванный капитал ничего не доказывают.
+  String _noData(MetricLink l) => switch (l.kind) {
+        MetricLink.netWorth => tr.metricNoNetWorth,
+        MetricLink.income => tr.metricNoIncome,
+        _ => c.muscles.containsKey(l.muscleId) ? tr.noWorkoutsYetLower : tr.metricUnavailable,
+      };
 
   static String _fmt(MetricLink l, double v) => l.kind == MetricLink.oneRM ? fmtDec(v) : fmtMoney(v.round());
 
@@ -409,7 +417,6 @@ class GoalResources extends StatelessWidget {
     final plan = goal.plan;
     if (r.events == 0 && plan == null && f.processIds.isEmpty) return const SizedBox.shrink();
     final titles = {for (final p in controller.processes) p.id: p.title};
-    String known(int k, String v) => k == r.events ? v : tr.valueSpecifiedIn(v, k, r.events);
     return Padding(
       padding: const EdgeInsets.only(top: 8, right: 12),
       child: Column(
@@ -427,14 +434,14 @@ class GoalResources extends StatelessWidget {
           if (plan?.minutes != null || r.minutesKnown > 0)
             _PlanRow(
               label: tr.time,
-              fact: r.minutesKnown == 0 ? tr.notSpecified : known(r.minutesKnown, fmtMinutes(r.minutes)),
+              fact: knownSum(r, r.minutesKnown, fmtMinutes(r.minutes)) ?? tr.notSpecified,
               plan: plan?.minutes == null ? null : fmtMinutes(plan!.minutes!),
               ratio: plan?.minutes == null ? null : r.minutes / plan!.minutes!,
             ),
           if (plan?.money != null || r.moneyKnown > 0)
             _PlanRow(
               label: tr.money,
-              fact: r.moneyKnown == 0 ? tr.notSpecified : known(r.moneyKnown, fmtCur(r.money)),
+              fact: knownSum(r, r.moneyKnown, fmtCur(r.money)) ?? tr.notSpecified,
               plan: plan?.money == null ? null : fmtCur(plan!.money!),
               ratio: plan?.money == null ? null : r.money / plan!.money!,
             ),

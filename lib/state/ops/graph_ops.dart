@@ -139,7 +139,7 @@ extension GraphOps on AppController {
     final a = nodeById(e.fromId)?.ref, b = nodeById(e.toId)?.ref;
     if (a == null || b == null) return null;
     bool touches(LifeEvent ev, NodeRef r) => r.type == NodeRef.process ? ev.processIds.contains(r.id) : ev.goalIds.contains(r.id);
-    final both = events.where((ev) => ev.kind != LifeEventKind.review && touches(ev, a) && touches(ev, b)).length;
+    final both = events.where((ev) => !ev.isSummary && touches(ev, a) && touches(ev, b)).length;
     final parts = <String>[];
     final p = a.type == NodeRef.process ? a : (b.type == NodeRef.process ? b : null);
     final g = a.type == NodeRef.goal ? a : (b.type == NodeRef.goal ? b : null);

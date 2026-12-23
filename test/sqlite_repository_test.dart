@@ -184,7 +184,7 @@ void main() {
       final d = rich();
       await repo.save(d);
       final before = await changes();
-      d.netWorth += 1;
+      d.netWorth = d.netWorth! + 1;
       final snap = d.snapshots['2026-10-24']!..steps = 1234;
       await repo.save(d, changes: ChangeSet()..upsertSnapshot(snap));
       expect(await changes() - before, 2);

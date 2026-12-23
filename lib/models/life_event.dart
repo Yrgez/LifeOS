@@ -72,6 +72,7 @@ class EventSource {
   static const health = 'health';
   static const auto = 'auto';
   static const _all = {manual, health, auto};
+  static Map<String, String> get labels => {manual: tr.manualShort, health: 'Health Connect', auto: tr.sourceAuto};
   static bool isValid(String s) => _all.contains(s);
 }
 
@@ -214,6 +215,10 @@ class LifeEvent {
   bool get isVoided => voidedAt != null;
 
   bool touches(String dimension) => dimensions.contains(dimension);
+
+  /// Запись о жизни, а не вложенное в неё: обзор недели и веха «Достигнута цель», которую поставило само приложение.
+  /// В ресурсах, числе событий и ритме не участвует.
+  bool get isSummary => kind == LifeEventKind.review || (kind == LifeEventKind.milestone && source == EventSource.auto);
 
   /// Проверка инвариантов (контроллер не создаёт, а строгий импорт не принимает событие, не прошедшее её).
   bool get isValid =>

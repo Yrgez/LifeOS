@@ -263,7 +263,7 @@ extension EventOps on AppController {
     return addEvent(title: title, dimensions: [LifeDimension.body], at: first, note: note, refs: refs, source: EventSource.auto);
   }
 
-  /// Событие из денежной операции: материальное измерение, деньги расхода — в ресурсах, ссылка на операцию.
+  /// Событие из денежной операции: материальное измерение, деньги расхода — в ресурсах (доход и перевод — не траты), ссылка на операцию.
   String? eventFromTransaction(String txId) {
     MoneyTx? t;
     for (final x in _d.transactions) {
@@ -278,7 +278,7 @@ extension EventOps on AppController {
       title: t.note.isNotEmpty ? t.note : (cat?.name ?? tr.kindTransactionLabel),
       dimensions: [LifeDimension.material],
       at: t.at.isAfter(_clock()) ? _clock() : t.at, // операции записаны полуднем: до полудня «сегодня» — ещё будущее
-      cost: t.isIncome ? ResourceCost.none : ResourceCost(money: t.amount),
+      cost: t.isExpense ? ResourceCost(money: t.amount) : ResourceCost.none,
       refs: [EventRef(EventRef.transaction, t.id)],
       source: EventSource.auto,
     );

@@ -53,7 +53,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
           ],
         ),
         const SizedBox(height: 4),
-        Text('${fmtDate(b.from)} — ${fmtDate(daysBefore(b.to, 1))}', style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+        Text('${fmtDate(b.from)} — ${fmtDate(daysBefore(b.to, 1))} · ${tr.todayOngoing}', style: const TextStyle(color: AppColors.muted, fontSize: 11)),
         const SizedBox(height: 12),
         if (b.total.events == 0)
           _Card(
@@ -117,7 +117,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
           ),
         const SizedBox(height: 8),
         Text(
-          tr.previousPeriod(period.label.toLowerCase(), p.events, p.minutesKnown > 0 ? tr.timeSuffix(fmtMinutes(p.minutes)) : '', p.moneyKnown > 0 ? tr.moneySuffix(fmtCur(p.money)) : ''),
+          tr.previousPeriod(period.label.toLowerCase(), resourceLine(p)),
           style: const TextStyle(color: AppColors.muted, fontSize: 11),
         ),
       ],
@@ -138,7 +138,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
               value: b.byDimension[d]!.minutes,
               max: total.minutes,
               color: dimensionChartColor(d),
-              text: _known(b.byDimension[d]!, b.byDimension[d]!.minutesKnown, fmtMinutes(b.byDimension[d]!.minutes)),
+              text: knownSum(b.byDimension[d]!, b.byDimension[d]!.minutesKnown, fmtMinutes(b.byDimension[d]!.minutes)) ?? '—',
             ),
         ],
         if (total.money > 0) ...[
@@ -149,7 +149,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
               value: b.byDimension[d]!.money,
               max: total.money,
               color: dimensionChartColor(d),
-              text: _known(b.byDimension[d]!, b.byDimension[d]!.moneyKnown, fmtCur(b.byDimension[d]!.money)),
+              text: knownSum(b.byDimension[d]!, b.byDimension[d]!.moneyKnown, fmtCur(b.byDimension[d]!.money)) ?? '—',
             ),
         ],
         _Sub(tr.eventsAndEnergy),
@@ -157,7 +157,10 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 2),
             child: Text(
-              tr.dimEventsLine(LifeDimension.labels[d], b.byDimension[d]!.events, b.byDimension[d]!.energyKnown == 0 ? '' : tr.energySuffix(_energy(b.byDimension[d]!))),
+              '${LifeDimension.labels[d]}: ${[
+                tr.eventsN(b.byDimension[d]!.events),
+                if (knownSum(b.byDimension[d]!, b.byDimension[d]!.energyKnown, energyDistribution(b.byDimension[d]!.energy)) case final v?) tr.energyLower(v),
+              ].join(' · ')}',
               style: const TextStyle(fontSize: 13),
             ),
           ),
@@ -176,11 +179,6 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
   Widget _processCard(ResourceBreakdown b) {
     final titles = {for (final p in c.processes) p.id: p.title};
     final maxMin = [for (final s in b.byProcess) s.summary.minutes, b.withoutProcess.minutes].fold(0, (a, v) => v > a ? v : a);
-    String detail(ResourceSummary s) => [
-          tr.eventsN(s.events),
-          if (s.minutesKnown > 0) fmtMinutes(s.minutes),
-          if (s.moneyKnown > 0) fmtCur(s.money),
-        ].join(' · ');
     return _Card(
       title: tr.byProcessCaps,
       children: [
@@ -196,11 +194,11 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
               value: s.summary.minutes,
               max: maxMin,
               color: AppColors.muted, // одна нейтральная заливка: процесс опознаётся подписью, а не цветом
-              text: detail(s.summary),
+              text: resourceLine(s.summary),
             ),
           ),
         if (b.withoutProcess.events > 0 && b.byProcess.isNotEmpty)
-          _Bar(label: tr.outsideProcesses, value: b.withoutProcess.minutes, max: maxMin, color: const Color(0xFF4C4C52), text: detail(b.withoutProcess)),
+          _Bar(label: tr.outsideProcesses, value: b.withoutProcess.minutes, max: maxMin, color: const Color(0xFF4C4C52), text: resourceLine(b.withoutProcess)),
         if (b.byProcess.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -209,11 +207,6 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
       ],
     );
   }
-
-  static String _known(ResourceSummary s, int known, String value) =>
-      known == 0 ? '—' : known == s.events ? value : tr.valueSpecifiedIn(value, known, s.events);
-
-  static String _energy(ResourceSummary s) => [for (var i = 1; i <= 5; i++) if (s.energy[i] != null) '$i×${s.energy[i]}'].join(', ');
 }
 
 class _Card extends StatelessWidget {
@@ -268,7 +261,8 @@ class _Bar extends StatelessWidget {
             children: [
               Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
               const SizedBox(width: 8),
-              Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 11))),
+              // переносится, а не обрезается: «указано в 1 из 3» — часть числа
+              Flexible(flex: 2, child: Text(text, textAlign: TextAlign.end, style: const TextStyle(color: AppColors.muted, fontSize: 11))),
             ],
           ),
           const SizedBox(height: 3),

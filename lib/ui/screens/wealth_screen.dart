@@ -58,8 +58,8 @@ class _WealthScreenState extends State<WealthScreen> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FinanceScreen(controller: c)));
   }
 
-  /// Карточка-вход в учёт финансов: факт за текущий месяц.
-  Widget _financeEntryCard(MonthTotals fact) {
+  /// Карточка-вход в учёт финансов. Итоги месяца — в плитках выше, второй раз не повторяются.
+  Widget _financeEntryCard() {
     return Material(
       color: AppColors.card,
       clipBehavior: Clip.antiAlias,
@@ -79,12 +79,7 @@ class _WealthScreenState extends State<WealthScreen> {
                   children: [
                     Text(tr.txAccounting, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
                     const SizedBox(height: 2),
-                    Text(
-                      fact.isEmpty
-                          ? tr.txAccountingHint
-                          : '${monthYear(c.now)}: +${fmtMoney(fact.income)} / −${fmtCur(fact.expense)}',
-                      style: const TextStyle(color: AppColors.muted, fontSize: 11),
-                    ),
+                    Text(tr.txAccountingHint, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
                   ],
                 ),
               ),
@@ -97,6 +92,7 @@ class _WealthScreenState extends State<WealthScreen> {
   }
 
   Future<void> _editWealthDialog() async {
+    String amount(int? v) => v == null || v == 0 ? '' : '$v'; // план 0 — не задан
     final r = await showFormDialog(
       context,
       title: tr.planAndNetWorth,
@@ -104,9 +100,9 @@ class _WealthScreenState extends State<WealthScreen> {
       accent: AppColors.accent,
       fields: [
         // при счетах капитал считается по остаткам — вручную не задаётся
-        if (!c.netWorthFromAccounts) FieldSpec('w', tr.netWorthCur(cur), help: tr.netWorthManualHelp, initial: '${c.netWorth}', numeric: true),
-        FieldSpec('i', tr.incomePerMonthCur(cur), help: tr.planHint, initial: '${c.monthlyIncome}', numeric: true),
-        FieldSpec('e', tr.expensesPerMonthCur(cur), help: tr.planHint, initial: '${c.monthlyExpense}', numeric: true),
+        if (!c.netWorthFromAccounts) FieldSpec('w', tr.netWorthCur(cur), help: tr.netWorthManualHelp, initial: c.netWorth == null ? '' : '${c.netWorth}', numeric: true),
+        FieldSpec('i', tr.incomePerMonthCur(cur), help: tr.planHint, initial: amount(c.monthlyIncome), numeric: true),
+        FieldSpec('e', tr.expensesPerMonthCur(cur), help: tr.planHint, initial: amount(c.monthlyExpense), numeric: true),
       ],
       // пустое поле — без изменений; отрицательным бывает только капитал
       validate: (v) => v.entries.every((e) {
@@ -153,19 +149,40 @@ class _WealthScreenState extends State<WealthScreen> {
   }
 
   Future<void> _removeAccount(Account a) async {
+    final manual = c.manualNetWorth;
+    final after = c.accounts.length > 1 ? '' : (manual == null ? tr.lastAccountUnknown : tr.lastAccountNote(fmtCur(manual)));
     final ok = await confirmDialog(
       context,
       title: tr.accountDeleteQ,
-      message: tr.accountDeleteMsg(a.name, a.history.length, c.accounts.length == 1 ? tr.lastAccountNote(fmtCur(c.manualNetWorth)) : ''),
+      message: tr.accountDeleteMsg(a.name, a.history.length, after),
       confirmLabel: tr.delete,
       danger: true,
     );
     if (ok && mounted) c.removeAccount(a.id);
   }
 
+  /// Норма сбережений и за что она: последний полный месяц — текущий ещё идёт, и зарплата первого числа дала бы «99 %».
+  /// Дохода в нём не было — по плану, если заданы и доход, и расходы. null — считать не из чего.
+  ({String of, int rate})? _savings() {
+    final month = addMonths(c.now, -1);
+    final fact = monthTotals(c.transactions, month.year, month.month).savingsRate;
+    if (fact != null) return (of: tr.forMonth(isRussian ? monthNames[month.month - 1].toLowerCase() : monthNames[month.month - 1]), rate: fact.round());
+    if (c.monthlyIncome <= 0 || c.monthlyExpense <= 0) return null;
+    return (of: tr.byPlan, rate: MonthTotals(c.monthlyIncome, c.monthlyExpense).savingsRate!.round());
+  }
+
   /// Капитал: по счетам (у каждой цифры — дата снимка) или указанный вручную.
-  Widget _capitalTile(bool isFact, int? savingsRate) {
+  Widget _capitalTile() {
     final accounts = c.accounts;
+    final worth = c.netWorth;
+    final title = worth == null
+        ? tr.netWorthUnknown
+        : accounts.isNotEmpty
+            ? tr.netWorthByAccounts
+            : c.netWorthMovedByTransactions
+                ? tr.netWorthManualMoved
+                : tr.netWorthManual;
+    final savings = _savings();
     return Container(
       padding: const EdgeInsets.all(20),
       width: double.infinity,
@@ -173,14 +190,15 @@ class _WealthScreenState extends State<WealthScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(!c.netWorthKnown ? tr.netWorthUnknown : (accounts.isEmpty ? tr.netWorthManual : tr.netWorthByAccounts), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+          Text(title, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 6),
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(c.netWorthKnown ? fmtCur(c.netWorth) : '—', key: const ValueKey('net_worth'), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
-          if (savingsRate != null) ...[
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(worth == null ? '—' : fmtCur(worth), key: const ValueKey('net_worth'), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
+          if (savings != null) ...[
             const SizedBox(height: 4),
             Text(
-              tr.savingsRateLine(isFact ? tr.perMonthByTx : tr.byPlan, savingsRate),
-              style: TextStyle(color: savingsRate == 0 ? AppColors.text : (savingsRate > 0 ? AppColors.green : AppColors.red), fontSize: 13, fontWeight: FontWeight.bold),
+              tr.savingsRateLine(savings.of, savings.rate),
+              key: const ValueKey('savings_rate'),
+              style: TextStyle(color: savings.rate == 0 ? AppColors.text : (savings.rate > 0 ? AppColors.green : AppColors.red), fontSize: 13, fontWeight: FontWeight.bold),
             ),
           ],
           const SizedBox(height: 10),
@@ -302,10 +320,6 @@ class _WealthScreenState extends State<WealthScreen> {
   @override
   Widget build(BuildContext context) {
     final fact = monthTotals(c.transactions, c.now.year, c.now.month);
-    final factRate = fact.savingsRate;
-    final isFact = factRate != null;
-    // дохода нет ни в операциях, ни в плане — нормы сбережений нет: «0 %» был бы выдумкой
-    final savingsRate = (factRate ?? (c.monthlyIncome > 0 ? ((c.monthlyIncome - c.monthlyExpense) / c.monthlyIncome) * 100 : null))?.round();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
@@ -329,7 +343,7 @@ class _WealthScreenState extends State<WealthScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          _capitalTile(isFact, savingsRate),
+          _capitalTile(),
           const SizedBox(height: 16),
           // факт — из журнала операций; ручные цифры — план и подписаны так
           AdaptivePair(
@@ -339,7 +353,7 @@ class _WealthScreenState extends State<WealthScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          _financeEntryCard(fact),
+          _financeEntryCard(),
           if (c.isShown(Sections.bills)) ...[const SizedBox(height: 12), _billsTile()],
           if (c.isShown(Sections.salary)) ..._salarySection(),
         ],
@@ -390,7 +404,11 @@ class _WealthScreenState extends State<WealthScreen> {
     );
   }
 
-  List<Widget> _salarySection() => [
+  List<Widget> _salarySection() {
+    // по годам, а не в порядке ввода: точка за 2023-й, добавленная последней, встаёт перед 2025-м
+    final order = salaryOrder(c.salaryHistory);
+    final steps = [for (final i in order) c.salaryHistory[i]];
+    return [
         const SizedBox(height: 24),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -408,11 +426,12 @@ class _WealthScreenState extends State<WealthScreen> {
           height: 200,
           decoration: tileDecoration(radius: AppRadii.card),
           child: ChartSemantics(
-            label: tr.salaryChart(c.salaryHistory.isEmpty ? tr.noData : [for (final st in c.salaryHistory) '${st.year} — ${fmtCur(st.salary)}'].join(', ')),
-            child: CustomPaint(size: Size.infinite, painter: SalaryLineChartPainter(steps: c.salaryHistory)),
+            label: tr.salaryChart(steps.isEmpty ? tr.noData : [for (final st in steps) '${st.year} — ${fmtCur(st.salary)}'].join(', ')),
+            child: CustomPaint(size: Size.infinite, painter: SalaryLineChartPainter(steps: steps)),
           ),
         ),
         const SizedBox(height: 8),
-        for (int i = 0; i < c.salaryHistory.length; i++) _salaryRow(i),
+        for (final i in order) _salaryRow(i),
       ];
+  }
 }

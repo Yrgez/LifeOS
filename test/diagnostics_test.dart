@@ -112,7 +112,7 @@ void main() {
     final c = AppController(MemoryAppRepository(),
         clock: () => DateTime(2026, 11, 20, 12), saveDelay: Duration.zero, initialData: (n) => AppData.blank(now: n));
     await c.load();
-    c.updateSettings(userName: '$secret Person');
+    c.setUserName('$secret Person');
     final ev = c.addEvent(title: '$secret lesson', dimensions: [LifeDimension.mind], note: '$secret note')!;
     expect(c.addEvent(title: '  ', dimensions: [LifeDimension.mind]), isNull);
     c.addTransaction(categoryId: 'food', amount: 40, note: '$secret groceries');

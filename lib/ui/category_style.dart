@@ -17,6 +17,7 @@ const Map<String, IconData> categoryIcons = {
   'salary': Icons.work,
   'side': Icons.handyman,
   'invest': Icons.trending_up,
+  'transfer': Icons.swap_horiz,
   // свои
   'tag': Icons.sell_outlined,
   'school': Icons.school_outlined,

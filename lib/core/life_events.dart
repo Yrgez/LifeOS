@@ -1,4 +1,5 @@
 import '../models/life_event.dart';
+import '../l10n/l10n.dart';
 
 /// Чтение журнала событий: актуальные версии, история версий, сводка ресурсов. Чистая логика без Flutter.
 
@@ -78,12 +79,12 @@ ResourceSummary summarizeResources(
         (dimension == null || e.touches(dimension)) &&
         (processId == null || e.processIds.contains(processId))));
 
-/// Сводка по уже отобранным событиям. Обзоры не учитываются: это осмысление, а не трата ресурсов.
+/// Сводка по уже отобранным событиям. Обзоры и вехи самого приложения не учитываются (см. [LifeEvent.isSummary]).
 ResourceSummary summarizeEvents(Iterable<LifeEvent> events) {
   var n = 0, min = 0, minK = 0, rub = 0, rubK = 0, focus = 0, scatter = 0, attK = 0;
   final energy = <int, int>{};
   for (final e in events) {
-    if (e.kind == LifeEventKind.review) continue;
+    if (e.isSummary) continue;
     n++;
     if (e.cost.minutes != null) {
       min += e.cost.minutes!;
@@ -116,6 +117,12 @@ ResourceSummary summarizeEvents(Iterable<LifeEvent> events) {
   );
 }
 
+/// Энергия по оценкам: «4 — 2 соб., 1 — 1 соб.». Среднее не считается: шкала субъективная.
+String energyDistribution(Map<int, int> energy) => [
+      for (var i = ResourceCost.maxEnergy; i >= ResourceCost.minEnergy; i--)
+        if (energy[i] != null) tr.energyCount(i, energy[i]),
+    ].join(', ');
+
 /// Что вложено в процесс за всё время: ресурсы, первое и последнее событие.
 class ProcessActivity {
   final ResourceSummary resources;
@@ -127,7 +134,7 @@ class ProcessActivity {
 ProcessActivity processActivity(List<LifeEvent> current, String processId) {
   DateTime? first, last;
   for (final e in current) {
-    if (!e.processIds.contains(processId)) continue;
+    if (e.isSummary || !e.processIds.contains(processId)) continue;
     if (first == null || e.at.isBefore(first)) first = e.at;
     if (last == null || e.at.isAfter(last)) last = e.at;
   }

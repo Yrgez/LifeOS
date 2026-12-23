@@ -16,13 +16,23 @@ import '../../l10n/l10n.dart';
 
 // ---------------- общий текст ресурсов ----------------
 
+/// Сумма известного и честный счёт неуказанного: «1 ч 30 мин», «1 ч 30 мин (указано в 2 из 5)»; null — не указано нигде.
+String? knownSum(ResourceSummary s, int known, String value) => known == 0 ? null : known == s.events ? value : tr.specifiedInParen(value, known, s.events);
+
+/// Сводка одной строкой: «событий 5 · 1 ч 30 мин (указано в 2 из 5) · 700 ₽ (указано в 1 из 5)».
+String resourceLine(ResourceSummary s, {bool money = true}) => [
+      tr.eventsN(s.events),
+      knownSum(s, s.minutesKnown, fmtMinutes(s.minutes)),
+      if (money) knownSum(s, s.moneyKnown, fmtCur(s.money)),
+    ].nonNulls.join(' · ');
+
 /// Строки сводки ресурсов: честно показывает, где значения не указаны.
 List<String> resourceLines(ResourceSummary s) {
-  String part(int known, String value) => known == 0 ? tr.notSpecified : known == s.events ? value : tr.specifiedInParen(value, known, s.events);
+  String part(int known, String value) => knownSum(s, known, value) ?? tr.notSpecified;
   return [
     tr.timeLine(part(s.minutesKnown, fmtMinutes(s.minutes))),
     tr.moneyLine(part(s.moneyKnown, fmtCur(s.money))),
-    tr.energyLine(s.energyKnown == 0 ? tr.notSpecified : [for (var i = 1; i <= 5; i++) if (s.energy[i] != null) '$i×${s.energy[i]}'].join(', ')),
+    tr.energyLine(part(s.energyKnown, energyDistribution(s.energy))),
     // внимание показываем, только если его отмечали: пустая строка «не указано» здесь — шум
     if (s.attentionKnown > 0)
       tr.attentionLine(fmtMinutes(s.focusedMinutes), fmtMinutes(s.scatteredMinutes), s.attentionKnown == s.minutesKnown ? '' : tr.attentionMarked(s.attentionKnown, s.minutesKnown)),
@@ -419,7 +429,7 @@ class RhythmStrip extends StatelessWidget {
 
   static String _periodLabel(RhythmSpan s, String period) {
     if (s.current) return period == RhythmPeriod.month ? tr.thisMonthShort : tr.thisWeekShort;
-    return period == RhythmPeriod.month ? monthShortName(s.from.month) : '${s.from.day.toString().padLeft(2, '0')}.${s.from.month.toString().padLeft(2, '0')}';
+    return period == RhythmPeriod.month ? monthShortName(s.from.month) : shortDay(s.from);
   }
 
   @override
@@ -456,7 +466,8 @@ class RhythmStrip extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 3),
                             child: Text(
-                              !s.active ? tr.pauseLower : (s.target == null ? '${s.done}' : '${s.done}/${s.target}'),
+                              // событие бывает и на паузе — число не прячется
+                              !s.active ? (s.done == 0 ? tr.pauseLower : '${s.done} · ${tr.pauseLower}') : (s.target == null ? '${s.done}' : '${s.done}/${s.target}'),
                               style: TextStyle(fontSize: 13, color: s.active ? AppColors.text : AppColors.muted),
                             ),
                           ),

@@ -34,7 +34,7 @@ List<LifeEvent> goalEvents(String goalId, List<LifeEvent> current, List<LifeProc
 }
 
 GoalFact goalFact(String goalId, List<LifeEvent> current, List<LifeProcess> processes) {
-  final events = goalEvents(goalId, current, processes);
+  final events = [for (final e in goalEvents(goalId, current, processes)) if (!e.isSummary) e];
   var direct = 0;
   final dims = <String>{};
   DateTime? first, last;

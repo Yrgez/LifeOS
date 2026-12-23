@@ -39,7 +39,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('tab_body')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('weight_tile')), findsOneWidget);
-    expect(find.text('Сравнение метрик'), findsOneWidget); // переехало с HUB
 
     await tester.tap(find.byKey(const ValueKey('tab_mind')));
     await tester.pumpAndSettle();
@@ -354,12 +353,12 @@ void main() {
       await shutdown(tester, c);
     });
 
-    testWidgets('«Пропустить» завершает знакомство с умолчаниями', (tester) async {
+    testWidgets('«Пропустить» завершает знакомство и норм не выдумывает', (tester) async {
       final c = await boot(tester, blank: true);
       await tester.tap(find.text('Пропустить'));
       await tester.pumpAndSettle();
       expect(c.onboardingDone, isTrue);
-      expect(c.stepsGoal, 10000);
+      expect((c.stepsGoal, c.proteinGoal), (null, null));
       expect(find.byKey(const ValueKey('today_date')), findsOneWidget);
       await shutdown(tester, c);
     });

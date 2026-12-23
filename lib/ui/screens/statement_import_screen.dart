@@ -138,7 +138,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
       fields: [
         FieldSpec('p', tr.ruleIfContains, initial: pattern),
         FieldSpec('c', tr.category, initial: 'food', options: {
-          for (final x in pickableFinCategories()) x.id: '${x.isIncome ? tr.income : tr.expense} • ${x.name}',
+          for (final x in pickableFinCategories()) x.id: finCategoryLabel(x),
         }),
       ],
       validate: (v) => v['p']!.trim().length >= 2,
@@ -361,7 +361,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
               ],
             ),
         ],
-        if (!c.netWorthFromAccounts)
+        if (c.netWorthManual)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: _affectsNetWorth,

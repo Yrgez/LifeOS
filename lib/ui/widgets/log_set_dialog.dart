@@ -50,7 +50,7 @@ Future<void> showLogSetDialog(BuildContext context, AppController c, {String? mu
     return;
   }
 
-  final text = res.isRecord ? tr.newRecord(fmtDec(res.oneRm)) : tr.setLogged(fmtDec(res.oneRm));
+  final text = res.isRecord ? tr.newRecord(fmtOneRm(res.oneRm)) : tr.setLogged(fmtOneRm(res.oneRm));
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
