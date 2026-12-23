@@ -103,7 +103,7 @@
   },
   "appLock": "App lock",
   "appLockOffHint": "Ask for biometrics or PIN on opening",
-  "appLockOnHint": "Device biometrics or PIN on launch and return",
+  "appLockOnHint": "Biometrics or PIN on launch, on return and before exporting data",
   "appTitle": "Catenna",
   "apply": "Apply",
   "approxDays": "≈ {p0} d",
@@ -135,14 +135,6 @@
   "archivedShort": "archived",
   "archivedSuffix": "· archived",
   "arrangeInCircle": "Arrange in a circle",
-  "atLeastChars": "At least {p0} characters",
-  "@atLeastChars": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
   "atTime": "at {p0}",
   "@atTime": {
     "placeholders": {
@@ -1848,6 +1840,8 @@
   "lockAuthFailed": "Could not confirm it is you. Try again.",
   "lockConfirmDisable": "Confirm to turn off the lock",
   "lockConfirmEnable": "Confirm to turn on the lock",
+  "lockConfirmExport": "Confirm to export your data",
+  "lockConfirmProtection": "Confirm to change data protection",
   "lockDisabled": "Lock turned off",
   "lockEnabled": "Lock turned on",
   "lockImmediately": "Immediately on leaving the app",
@@ -2423,8 +2417,10 @@
   "paid": "Paid",
   "paidShort": "paid",
   "password": "Password",
-  "passwordHelp": "At least 8 characters; needed only for encryption",
+  "passwordHelp": "At least 12 characters, 4 random words are best; needed only for encryption",
   "passwordNotSet": "Not set — no backup is made without it",
+  "passwordRejected": "Password not accepted: at least 12 characters, not just digits, repeats or a common word. Both fields must match.",
+  "passwordRule": "At least 12 characters; 4 random words are best",
   "passwordSaved": "Password saved. Write it down: without it the backup cannot be opened on a new phone",
   "passwordSet": "Set · stored in the phone's secure storage",
   "pasteBackup": "Paste the backup",

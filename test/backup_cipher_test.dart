@@ -105,8 +105,18 @@ void main() {
       await expectLater(cipher.decrypt('просто текст', pass), reason(DecryptFailure.notBackup));
     });
 
-    test('слишком короткий пароль отклоняется при шифровании', () {
+    test('слишком короткий пароль отклоняется при шифровании; заданный раньше восьмизначный — работает', () async {
       expect(() => cipher.encrypt('x', '1234567'), throwsArgumentError);
+      expect(await cipher.decrypt(await cipher.encrypt('x', '12345678'), '12345678'), 'x');
+    });
+
+    test('новый пароль: короткие, цифры, повторы, частые слова и имя с датой не годятся', () {
+      for (final weak in ['', '12345678', 'x7#K9!2mQ', '123456789012', 'aaaaaaaaaaaa', 'abcabcabcabc', 'password1234', 'Passw0rd2026', 'qwertyuiop12', 'пароль123456', 'anna19900101', '            ']) {
+        expect(BackupCipher.isStrongPassphrase(weak), isFalse, reason: weak);
+      }
+      for (final ok in ['x7#K9!2mQ!4z', 'надёжный пароль', 'лампа река сорок утюг', 'correct horse battery staple']) {
+        expect(BackupCipher.isStrongPassphrase(ok), isTrue, reason: ok);
+      }
     });
   });
 

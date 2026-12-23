@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -17,6 +18,7 @@ import 'package:catenna/data/sqlite_app_repository.dart';
 import 'package:catenna/main.dart' as app;
 import 'package:catenna/models/life_event.dart';
 import 'package:catenna/security/db_encryption.dart';
+import 'package:catenna/security/device_uptime.dart';
 import 'package:catenna/security/local_auth_authenticator.dart';
 import 'package:catenna/security/secure_key_store.dart';
 import 'package:catenna/state/app_controller.dart';
@@ -43,6 +45,14 @@ void main() {
     expect(c.addEvent(title: 'On device', dimensions: [LifeDimension.mind], at: now), isNotNull);
     c.addTransaction(categoryId: 'food', amount: 12);
     await c.flush();
+    // удалённое стирается и в самом файле (SQLCipher собран без SECURE_DELETE — включает приложение)
+    c.addTransaction(categoryId: 'food', amount: 13, note: 'ERASEDNOTE');
+    await c.flush();
+    bool onDisk() => latin1.decode(File(path).readAsBytesSync()).contains('ERASEDNOTE');
+    expect(onDisk(), isTrue);
+    c.deleteTransaction(c.transactions.firstWhere((t) => t.note == 'ERASEDNOTE').id);
+    await c.flush();
+    expect(onDisk(), isFalse);
     final before = c.exportBackup();
     c.dispose();
 
@@ -81,6 +91,8 @@ void main() {
         throwsA(isA<PlatformException>().having((e) => '$e', 'text', allOf(contains('SecurityException'), isNot(contains('content:'))))));
 
     expect(await LocalAuthAuthenticator().isAvailable(), isA<bool>());
+    // время работы устройства отвечает система: запасной секундомер в первом вызове показал бы почти ноль
+    expect(deviceUptime(), greaterThan(const Duration(seconds: 20)));
   });
 
   testWidgets('приложение запускается настоящим main(): база, ключи, плагины — без сбоев в журнале', (tester) async {

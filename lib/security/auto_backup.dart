@@ -148,8 +148,8 @@ class AutoBackup extends ChangeNotifier {
 
   /// Пароль копий. Хранится в защищённом хранилище устройства; нужен, чтобы восстановить копию на другом телефоне.
   Future<bool> setPassword(String passphrase) async {
-    if (passphrase.length < BackupCipher.minPassphraseLength) {
-      AppLog.w('backup', 'backup password rejected: too short', {'min': BackupCipher.minPassphraseLength});
+    if (!BackupCipher.isStrongPassphrase(passphrase)) {
+      AppLog.w('backup', 'backup password rejected: too weak', {'min': BackupCipher.minNewPassphraseLength});
       return false;
     }
     await keys.write(passKey, passphrase);

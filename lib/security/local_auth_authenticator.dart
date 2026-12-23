@@ -22,6 +22,15 @@ class LocalAuthAuthenticator implements BiometricAuthenticator {
     }
   }
 
+  Future<bool> _protectionGone() async {
+    try {
+      return !await _auth.isDeviceSupported();
+    } catch (e, st) {
+      AppLog.e('lock', 'could not check device support for authentication', e, st);
+      return false; // не узнали — значит, не открываем
+    }
+  }
+
   @override
   Future<AuthOutcome> authenticate(String reason) async {
     try {
@@ -36,8 +45,11 @@ class LocalAuthAuthenticator implements BiometricAuthenticator {
         case auth_error.notAvailable:
         case auth_error.notEnrolled:
         case auth_error.passcodeNotSet:
-          AppLog.w('lock', 'authentication not available on the device', {'code': e.code});
-          return AuthOutcome.notAvailable;
+          // Тот же код приходит и при временном сбое датчика. «Защиты нет» снимает блокировку, поэтому ответ
+          // перепроверяется: пока на телефоне есть PIN или биометрия, это отказ, и приложение остаётся закрытым.
+          final gone = await _protectionGone();
+          AppLog.w('lock', 'authentication not available on the device', {'code': e.code, 'deviceProtected': !gone});
+          return gone ? AuthOutcome.notAvailable : AuthOutcome.failed;
         case auth_error.lockedOut:
         case auth_error.permanentlyLockedOut:
           AppLog.w('lock', 'authentication locked out by the system', {'code': e.code});

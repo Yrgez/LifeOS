@@ -133,7 +133,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get appLockOnHint =>
-      'Биометрия или PIN устройства при запуске и возврате';
+      'Биометрия или PIN при запуске, возврате и перед выгрузкой данных';
 
   @override
   String get appTitle => 'Catenna';
@@ -170,11 +170,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get arrangeInCircle => 'Расставить по кругу';
-
-  @override
-  String atLeastChars(Object? p0) {
-    return 'Не короче $p0 символов';
-  }
 
   @override
   String atTime(Object? p0) {
@@ -2404,6 +2399,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get lockConfirmEnable => 'Подтвердите, чтобы включить блокировку';
 
   @override
+  String get lockConfirmExport => 'Подтвердите, чтобы выгрузить данные';
+
+  @override
+  String get lockConfirmProtection =>
+      'Подтвердите, чтобы изменить защиту данных';
+
+  @override
   String get lockDisabled => 'Блокировка отключена';
 
   @override
@@ -3132,10 +3134,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get password => 'Пароль';
 
   @override
-  String get passwordHelp => 'От 8 символов; нужен только для шифрования';
+  String get passwordHelp =>
+      'От 12 символов, лучше 4 случайных слова; нужен только для шифрования';
 
   @override
   String get passwordNotSet => 'Не задан — без него копия не делается';
+
+  @override
+  String get passwordRejected =>
+      'Пароль не принят: нужно от 12 символов, но не одни цифры, повторы или частое слово. В обоих полях — одинаковый.';
+
+  @override
+  String get passwordRule => 'От 12 символов; лучше 4 случайных слова';
 
   @override
   String get passwordSaved =>

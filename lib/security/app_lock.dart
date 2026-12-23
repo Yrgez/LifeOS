@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:flutter/widgets.dart';
 
 import '../core/app_log.dart';
 import 'biometric_authenticator.dart';
+import 'device_uptime.dart';
 import 'screen_security.dart';
 import 'security_settings.dart';
 import '../l10n/l10n.dart';
@@ -15,18 +17,21 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
     required this.authenticator,
     required this.settings,
     this.screen,
-    DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+    Duration Function()? uptime,
+  }) : _uptime = uptime ?? deviceUptime;
 
   final BiometricAuthenticator authenticator;
   final SecuritySettings settings;
   final ScreenSecurity? screen;
-  final DateTime Function() _clock;
+
+  /// Сколько приложение было в фоне, считается не по часам: их можно перевести назад и открыть приложение без запроса.
+  final Duration Function() _uptime;
 
   bool _locked = false;
   bool _shielded = false;
   bool _authenticating = false;
-  DateTime? _backgroundAt;
+  bool _expiredDuringAuth = false; // пока был открыт системный запрос, приложение пробыло в фоне дольше срока
+  Duration? _backgroundAt;
   String? _message;
 
   bool get enabled => settings.lockEnabled;
@@ -55,14 +60,35 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) => onLifecycle(state);
 
+  /// Системное «Назад» под блокировкой — выход из приложения, а не закрытие экранов под слоем блокировки
+  /// (вместе с несохранённым вводом). Спрашивают раньше навигатора: [attach] вызывается до построения интерфейса.
+  @override
+  Future<bool> didPopRoute() async {
+    if (!locked) return false;
+    await SystemNavigator.pop();
+    return true;
+  }
+
+  Duration? _awayFor() => _backgroundAt == null ? null : _uptime() - _backgroundAt!;
+
+  bool _tooLong(Duration? away) => enabled && away != null && away.inSeconds >= timeoutSec;
+
   void onLifecycle(AppLifecycleState state) {
-    // Системный запрос биометрии сам переводит приложение в inactive/paused — на это не реагируем,
-    // иначе разблокировка зацикливается.
-    if (_authenticating) return;
+    // Системный запрос биометрии сам переводит приложение в inactive/paused — блокировать из-за этого нельзя:
+    // разблокировка зациклилась бы. Но время в фоне считается: иначе с открытым запросом приложение можно было бы
+    // оставить на часы, отменить запрос и попасть внутрь (см. [_authenticate]).
+    if (_authenticating) {
+      if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _backgroundAt ??= _uptime();
+      if (state == AppLifecycleState.resumed) {
+        _expiredDuringAuth |= _tooLong(_awayFor());
+        _backgroundAt = null;
+      }
+      return;
+    }
+    final away = _awayFor();
     // жизненный цикл — в журнал: по нему видно, где сценарий прервался (свёрнуто, вернулось, заблокировано)
     if (state != AppLifecycleState.inactive) {
-      final away = state == AppLifecycleState.resumed && _backgroundAt != null ? _clock().difference(_backgroundAt!) : null;
-      AppLog.i('app', 'lifecycle ${state.name}', {if (away != null) 'awayFor': away, 'lockEnabled': enabled});
+      AppLog.i('app', 'lifecycle ${state.name}', {if (state == AppLifecycleState.resumed && away != null) 'awayFor': away, 'lockEnabled': enabled});
     }
     switch (state) {
       case AppLifecycleState.inactive:
@@ -70,16 +96,15 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
         _shielded = true;
-        _backgroundAt ??= _clock();
+        _backgroundAt ??= _uptime();
         if (enabled && timeoutSec == 0 && !_locked) {
           _locked = true;
           AppLog.i('lock', 'locked on leaving the app');
         }
       case AppLifecycleState.resumed:
         _shielded = false;
-        final at = _backgroundAt;
         _backgroundAt = null;
-        if (enabled && !_locked && at != null && _clock().difference(at).inSeconds >= timeoutSec) {
+        if (!_locked && _tooLong(away)) {
           _locked = true;
           AppLog.i('lock', 'locked after the background timeout', {'timeoutSec': timeoutSec});
         }
@@ -99,15 +124,32 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<AuthOutcome> _authenticate(String reason) async {
     _authenticating = true;
+    _expiredDuringAuth = false;
     notifyListeners();
+    var out = AuthOutcome.failed;
     try {
-      return await authenticator.authenticate(reason);
+      out = await authenticator.authenticate(reason);
     } catch (e, st) {
       AppLog.e('lock', 'authentication request threw', e, st);
-      return AuthOutcome.failed;
-    } finally {
-      _authenticating = false;
     }
+    _authenticating = false;
+    if (out != AuthOutcome.success && _expiredDuringAuth && !_locked) {
+      _locked = true;
+      AppLog.i('lock', 'locked: the background timeout passed while the request was open', {'timeoutSec': timeoutSec});
+    }
+    return out;
+  }
+
+  /// Подтверждение личности перед тем, что выносит данные из приложения или ослабляет защиту: блокировка, пройденная
+  /// один раз, не должна давать это любому, кто взял открытое приложение. Блокировка выключена — не спрашивается.
+  Future<AuthOutcome> confirm(String reason) async {
+    if (!enabled) return AuthOutcome.success;
+    if (_authenticating) return AuthOutcome.cancelled;
+    final out = await _authenticate(reason);
+    (out == AuthOutcome.success ? AppLog.i : AppLog.w)('lock', 'protected action ${out.name}');
+    notifyListeners();
+    // защиты экрана на телефоне больше нет: блокировку всё равно нечем обеспечить (см. [unlock]), а данные — человека
+    return out == AuthOutcome.notAvailable ? AuthOutcome.success : out;
   }
 
   /// Разблокировка. Если на устройстве больше нет защиты экрана, блокировку нечем обеспечить:

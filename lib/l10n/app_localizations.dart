@@ -305,7 +305,7 @@ abstract class AppLocalizations {
   /// No description provided for @appLockOnHint.
   ///
   /// In en, this message translates to:
-  /// **'Device biometrics or PIN on launch and return'**
+  /// **'Biometrics or PIN on launch, on return and before exporting data'**
   String get appLockOnHint;
 
   /// No description provided for @appTitle.
@@ -367,12 +367,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Arrange in a circle'**
   String get arrangeInCircle;
-
-  /// No description provided for @atLeastChars.
-  ///
-  /// In en, this message translates to:
-  /// **'At least {p0} characters'**
-  String atLeastChars(Object? p0);
 
   /// No description provided for @atTime.
   ///
@@ -4221,6 +4215,18 @@ abstract class AppLocalizations {
   /// **'Confirm to turn on the lock'**
   String get lockConfirmEnable;
 
+  /// No description provided for @lockConfirmExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm to export your data'**
+  String get lockConfirmExport;
+
+  /// No description provided for @lockConfirmProtection.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm to change data protection'**
+  String get lockConfirmProtection;
+
   /// No description provided for @lockDisabled.
   ///
   /// In en, this message translates to:
@@ -5460,7 +5466,7 @@ abstract class AppLocalizations {
   /// No description provided for @passwordHelp.
   ///
   /// In en, this message translates to:
-  /// **'At least 8 characters; needed only for encryption'**
+  /// **'At least 12 characters, 4 random words are best; needed only for encryption'**
   String get passwordHelp;
 
   /// No description provided for @passwordNotSet.
@@ -5468,6 +5474,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not set — no backup is made without it'**
   String get passwordNotSet;
+
+  /// No description provided for @passwordRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Password not accepted: at least 12 characters, not just digits, repeats or a common word. Both fields must match.'**
+  String get passwordRejected;
+
+  /// No description provided for @passwordRule.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 12 characters; 4 random words are best'**
+  String get passwordRule;
 
   /// No description provided for @passwordSaved.
   ///

@@ -259,6 +259,37 @@ void main() {
       expect(await count('workout_sets'), 3);
     });
 
+    test('удалённое и сброшенное стирается и в самом файле базы', () async {
+      final dir = Directory.systemTemp.createTempSync('erase');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final path = '${dir.path}/a.db';
+      final file = await SqliteAppRepository.openDb(databaseFactoryFfi, path);
+      expect((await file.rawQuery('PRAGMA secure_delete')).single.values.single, 1);
+      int traces(String s) => s.allMatches(latin1.decode(File(path).readAsBytesSync())).length;
+
+      final c = AppController(repoOn(file), saveDelay: const Duration(days: 1), initialData: (n) => AppData.blank(now: n));
+      await c.load();
+      for (var i = 0; i < 50; i++) {
+        c.addTransaction(amount: 100 + i, categoryId: 'food', note: 'SECRETNOTE$i-');
+      }
+      await c.flush();
+      expect(traces('SECRETNOTE'), greaterThanOrEqualTo(50));
+      c.deleteTransaction(c.transactions.firstWhere((t) => t.note == 'SECRETNOTE7-').id);
+      await c.flush();
+      expect(traces('SECRETNOTE7-'), 0);
+
+      // следы, оставшиеся до этой правки, убирает полная перезапись (сброс, импорт копии)
+      await file.rawQuery('PRAGMA secure_delete = OFF');
+      await file.delete('money_tx');
+      expect(traces('SECRETNOTE'), greaterThan(0));
+      c.resetAllData();
+      await c.flush();
+      expect(traces('SECRETNOTE'), 0);
+      expect((await repoOn(file).load())!.transactions, isEmpty);
+      c.dispose();
+      await file.close();
+    });
+
     test('пропавшая строка настроек — повреждение, а не ноль; пустое значение — нет', () async {
       await repoOn(db).save(rich()..heightCm = null);
       expect((await repoOn(db).load())!.damaged, isEmpty);

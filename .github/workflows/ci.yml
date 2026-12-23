@@ -102,8 +102,8 @@ jobs:
         with:
           fetch-depth: 0 # номер сборки = число коммитов
 
-      # Java 21: lint плагинов на новом Android Gradle Plugin (file_selector_android) использует API Java 21
-      # (List.removeLast) и на JDK 17 падает в lintVitalAnalyzeRelease
+      # Java 21: lint плагинов на новом Android Gradle Plugin использует API Java 21 (List.removeLast)
+      # и на JDK 17 падал в lintVitalAnalyzeRelease
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin

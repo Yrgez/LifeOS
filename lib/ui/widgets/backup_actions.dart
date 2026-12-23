@@ -10,7 +10,7 @@ import '../theme.dart';
 import '../../security/backup_cipher.dart';
 import '../../state/app_controller.dart';
 import '../../core/text_decoding.dart';
-import '../../data/file_selector_source.dart';
+import '../../data/system_file_source.dart';
 import '../../data/file_source.dart';
 import 'confirm_dialog.dart';
 import 'form_dialog.dart';
@@ -44,7 +44,8 @@ Future<void> exportBackup(
       FieldSpec('p', tr.password, help: tr.passwordHelp, obscure: true),
       FieldSpec('p2', tr.repeatPassword, obscure: true),
     ],
-    validate: (v) => v['mode'] == 'plain' || (v['p']!.length >= BackupCipher.minPassphraseLength && v['p'] == v['p2']),
+    validate: (v) => v['mode'] == 'plain' || (BackupCipher.isStrongPassphrase(v['p']!) && v['p'] == v['p2']),
+    invalidHint: tr.passwordRejected,
   );
   if (r == null || !context.mounted) return;
 
@@ -106,7 +107,7 @@ Future<void> importBackupDialog(BuildContext context, AppController c, {BackupCi
 Future<void> restoreFromFile(
   BuildContext context,
   AppController c, {
-  FileSource files = const FileSelectorSource(maxBytes: maxBackupFileBytes),
+  FileSource files = const SystemFileSource(maxBytes: maxBackupFileBytes),
   BackupCipher cipher = const BackupCipher(useIsolate: true),
 }) async {
   PickedFile? f;

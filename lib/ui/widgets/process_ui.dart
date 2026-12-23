@@ -121,6 +121,7 @@ class _ProcessDialogState extends State<_ProcessDialog> {
                   child: Text(tr.processIntro, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
                 ),
               TextField(
+                enableIMEPersonalizedLearning: false,
                 key: const ValueKey('process_title'),
                 controller: _title,
                 maxLength: LifeProcess.maxTitle,
@@ -168,9 +169,10 @@ class _ProcessDialogState extends State<_ProcessDialog> {
                 ),
               ],
               fieldLabel(tr.descriptionCaps),
-              TextField(controller: _desc, maxLines: 3, maxLength: LifeProcess.maxDescription, decoration: _dec(tr.description).copyWith(helperText: tr.processDescHint, helperMaxLines: 3)),
+              TextField(enableIMEPersonalizedLearning: false, controller: _desc, maxLines: 3, maxLength: LifeProcess.maxDescription, decoration: _dec(tr.description).copyWith(helperText: tr.processDescHint, helperMaxLines: 3)),
               const SizedBox(height: 4),
               TextField(
+                enableIMEPersonalizedLearning: false,
                 key: const ValueKey('process_minutes'),
                 controller: _minutes,
                 keyboardType: TextInputType.number,
@@ -313,6 +315,7 @@ class ProcessHeader extends StatelessWidget {
         backgroundColor: AppColors.card,
         title: Text(tr.statusLine(ProcessStatus.labels[status]), style: const TextStyle(fontSize: 16)),
         content: TextField(
+          enableIMEPersonalizedLearning: false,
           controller: note,
           maxLength: ProcessStatusChange.maxNote,
           decoration: InputDecoration(labelText: tr.whyOptional),

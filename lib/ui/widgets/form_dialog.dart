@@ -117,11 +117,14 @@ class _FormDialogState extends State<_FormDialog> {
                         onChanged: (v) => setState(() => _choices[f.key] = v),
                       )
                     : TextField(
+                        enableIMEPersonalizedLearning: false,
                         controller: _ctrls[f.key],
                         keyboardType: f.numeric
                             ? const TextInputType.numberWithOptions(decimal: true)
                             : (f.lines > 1 ? TextInputType.multiline : TextInputType.text),
                         obscureText: f.obscure,
+                        autocorrect: !f.obscure, // пароль не должен попасть в подсказки и словарь клавиатуры
+                        enableSuggestions: !f.obscure,
                         minLines: f.obscure ? 1 : f.lines,
                         maxLines: f.obscure ? 1 : f.lines,
                         decoration: InputDecoration(labelText: f.label, helperText: f.help, helperMaxLines: 3),

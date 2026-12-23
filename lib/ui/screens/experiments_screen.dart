@@ -161,6 +161,7 @@ class _NewExperimentScreenState extends State<NewExperimentScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           TextField(
+            enableIMEPersonalizedLearning: false,
             key: const ValueKey('exp_title'),
             controller: _title,
             maxLength: Experiment.maxText,
@@ -168,6 +169,7 @@ class _NewExperimentScreenState extends State<NewExperimentScreen> {
             onChanged: (_) => setState(() {}),
           ),
           TextField(
+            enableIMEPersonalizedLearning: false,
             key: const ValueKey('exp_hypothesis'),
             controller: _hypothesis,
             maxLength: Experiment.maxText,
@@ -306,6 +308,7 @@ class _ExperimentScreenState extends State<ExperimentScreen> {
               const SizedBox(height: 16),
               Text(tr.yourConclusion, style: AppText.caption),
               TextField(
+                enableIMEPersonalizedLearning: false,
                 key: const ValueKey('exp_conclusion'),
                 controller: _conclusion,
                 maxLines: null,

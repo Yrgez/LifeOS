@@ -145,6 +145,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextField(
+        enableIMEPersonalizedLearning: false,
         controller: ctrl,
         maxLength: maxLength,
         keyboardType: numeric ? const TextInputType.numberWithOptions(signed: true) : TextInputType.text,

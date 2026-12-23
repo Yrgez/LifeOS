@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/security/app_lock.dart';
 import 'package:catenna/security/biometric_authenticator.dart';
+import 'package:catenna/security/device_uptime.dart';
 import 'package:catenna/security/screen_security.dart';
 import 'package:catenna/security/security_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,7 +23,7 @@ void main() {
       ..lockEnabled = enabled
       ..lockTimeoutSec = timeout
       ..screenProtection = protect;
-    return AppLock(authenticator: auth, settings: s, screen: screen, clock: () => now)..start();
+    return AppLock(authenticator: auth, settings: s, screen: screen, uptime: () => now.difference(DateTime(2026)))..start();
   }
 
   setUp(() {
@@ -142,6 +145,54 @@ void main() {
       expect(l.locked, isFalse);
     });
 
+    test('запрос оставили открытым и ушли дольше срока: отказ запирает приложение, подтверждение — нет', () async {
+      for (final (outcome, away, locked) in [
+        (AuthOutcome.cancelled, const Duration(hours: 2), true),
+        (AuthOutcome.failed, const Duration(hours: 2), true),
+        (AuthOutcome.cancelled, const Duration(seconds: 10), false),
+        (AuthOutcome.success, const Duration(hours: 2), false),
+      ]) {
+        final l = await make(timeout: 30);
+        auth
+          ..duringAuth = null
+          ..nextOutcome = AuthOutcome.success;
+        await l.unlock();
+        auth
+          ..nextOutcome = outcome
+          ..duringAuth = () async {
+            l.onLifecycle(AppLifecycleState.paused);
+            now = now.add(away);
+            l.onLifecycle(AppLifecycleState.resumed);
+          };
+        expect(await l.confirm('r'), outcome);
+        expect(l.locked, locked, reason: '$outcome, $away');
+      }
+    });
+
+    test('запрос отменён, пока приложение ещё в фоне: срок считается до возврата', () async {
+      final l = await make(timeout: 30);
+      await l.unlock();
+      auth
+        ..nextOutcome = AuthOutcome.cancelled
+        ..duringAuth = () async => l.onLifecycle(AppLifecycleState.paused);
+      await l.setEnabled(false);
+      expect(l.locked, isFalse);
+      now = now.add(const Duration(minutes: 1));
+      l.onLifecycle(AppLifecycleState.resumed);
+      expect(l.locked, isTrue);
+    });
+
+    test('срок считается по времени работы устройства, а не по часам: их переводят в настройках', () {
+      expect(File('lib/security/app_lock.dart').readAsStringSync(), isNot(contains('DateTime')));
+      final a = deviceUptime();
+      expect(deviceUptime(), greaterThanOrEqualTo(a));
+      // настоящие системные часы, а не запасной секундомер процесса
+      if (Platform.isLinux) {
+        final system = double.parse(File('/proc/uptime').readAsStringSync().split(' ').first);
+        expect(a.inMilliseconds / 1000, closeTo(system, 5));
+      }
+    });
+
     test('lockNow блокирует только при включённой блокировке', () async {
       final l = await make();
       await l.unlock();
@@ -237,6 +288,25 @@ void main() {
       final before = auth.calls;
       expect(await l.setEnabled(true), AuthOutcome.success);
       expect(auth.calls, before);
+    });
+  });
+
+  group('подтверждение перед выгрузкой данных', () {
+    test('блокировка выключена — без запроса; включена — по ответу; защиты экрана нет — не держит данные в заложниках', () async {
+      final off = await make(enabled: false);
+      expect(await off.confirm('r'), AuthOutcome.success);
+      expect(auth.calls, 0);
+
+      final l = await make();
+      await l.unlock();
+      for (final out in [AuthOutcome.success, AuthOutcome.cancelled, AuthOutcome.failed, AuthOutcome.lockedOut]) {
+        auth.nextOutcome = out;
+        expect(await l.confirm('r'), out);
+        expect((l.locked, l.enabled), (false, true));
+      }
+      auth.available = false;
+      expect(await l.confirm('r'), AuthOutcome.success);
+      expect(l.enabled, isTrue); // снимает блокировку только [unlock]
     });
   });
 

@@ -155,6 +155,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             Text(reviewQuestions[i], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
             const SizedBox(height: 8),
             TextField(
+              enableIMEPersonalizedLearning: false,
               key: ValueKey('review_q$i'),
               controller: _answers[i],
               minLines: 2,

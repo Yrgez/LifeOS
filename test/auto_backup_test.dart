@@ -9,6 +9,7 @@ import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/data/backup_storage.dart';
 import 'package:catenna/data/file_source.dart';
+import 'package:catenna/l10n/l10n.dart';
 import 'package:catenna/models/life_event.dart';
 import 'package:catenna/security/app_lock.dart';
 import 'package:catenna/security/auto_backup.dart';
@@ -79,11 +80,13 @@ void main() {
       keys = MemoryKeyStore();
     });
 
-    test('без папки или пароля копия не делается; короткий пароль отвергается', () async {
+    test('без папки или пароля копия не делается; слабый пароль отвергается', () async {
       final b = await make();
       expect(await b.maybeRun(), isNull);
       expect(await b.runNow(), BackupOutcome.notConfigured);
-      expect(await b.setPassword('короткий'.substring(0, 5)), isFalse);
+      for (final weak in ['корот', '12345678', 'password1234']) {
+        expect(await b.setPassword(weak), isFalse, reason: weak);
+      }
       expect(await b.chooseFolder(), isTrue);
       expect(b.configured, isFalse);
       expect(await b.setPassword('надёжный пароль'), isTrue);
@@ -297,6 +300,34 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));
       source.dispose();
+      c.dispose();
+    });
+
+    testWidgets('при включённой блокировке папку и пароль копий меняет только подтвердивший личность', (tester) async {
+      tester.view.physicalSize = const Size(800, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.blank(now: n));
+      await c.load();
+      final backup = AutoBackup(controller: c, storage: MemoryBackupStorage(), keys: MemoryKeyStore(), cipher: fastCipher, prefs: await SharedPreferences.getInstance(), clock: () => now);
+      await backup.init();
+      final auth = FakeAuthenticator(nextOutcome: AuthOutcome.cancelled);
+      final security = SecurityService(lock: AppLock(authenticator: auth, settings: SecuritySettings(lockEnabled: true)), backupCipher: fastCipher, backup: backup);
+      await tester.pumpWidget(MaterialApp(home: SettingsScreen(controller: c, security: security)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tr.backupFolder));
+      await tester.pumpAndSettle();
+      expect(backup.folder, isNull);
+      await tester.tap(find.text(tr.backupPasswordShort));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(auth.reasons, [tr.lockConfirmProtection, tr.lockConfirmProtection]);
+      auth.nextOutcome = AuthOutcome.success;
+      await tester.tap(find.text(tr.backupFolder));
+      await tester.pumpAndSettle();
+      expect(backup.folder, isNotNull);
+      await tester.pumpWidget(const SizedBox());
       c.dispose();
     });
 

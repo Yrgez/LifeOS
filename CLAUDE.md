@@ -56,6 +56,10 @@
   (`test/platform_adapters_test.dart`; каналы своих плагинов — с именами методов и аргументов из Java). Подделка повторяет
   плагин, а не ожидания: Health Connect отдаёт пустой `sourceId` и ноль шагов вместо «нет записей». Ошибка из нативного кода —
   только её вид, без `toString()`/`getMessage()`: в тексте бывает путь к папке человека.
+- Блокировка (`AppLock`): время — только `deviceUptime`, не `DateTime` (часы переводят); новое действие, которое выносит данные
+  или ослабляет защиту, — после `lock.confirm(...)`; сбой датчика не открывает приложение. Файл человека читать прямо в память
+  (`SystemFileSource`), не через копию в кэше. Новый пароль копии — `BackupCipher.isStrongPassphrase`. Поле ввода —
+  с `enableIMEPersonalizedLearning: false` первой строкой (`test/design_tokens_test.dart`).
 - `MainActivity` открывается только значком. Любой другой вход (пояснение Health Connect) — отдельным экраном без Flutter:
   вторая копия приложения над той же базой затирает правки первой.
 - Смена формата JSON → поднять `kSchemaVersion` (`lib/data/app_data.dart`) и перевести старое в `AppData.fromJson`

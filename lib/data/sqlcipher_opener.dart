@@ -10,6 +10,7 @@ Future<Database> openSqlCipher(String path, {String? password}) {
     path,
     password: password,
     version: kDbVersion,
+    onConfigure: SqliteAppRepository.onConfigureDb,
     onCreate: SqliteAppRepository.onCreateSchema,
     onUpgrade: SqliteAppRepository.onUpgradeSchema,
     onDowngrade: SqliteAppRepository.onDowngradeSchema,

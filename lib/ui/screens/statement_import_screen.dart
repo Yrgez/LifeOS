@@ -8,7 +8,7 @@ import '../../core/statement_import.dart';
 import '../../core/text_decoding.dart';
 import '../theme.dart';
 import '../../core/utils.dart';
-import '../../data/file_selector_source.dart';
+import '../../data/system_file_source.dart';
 import '../../data/file_source.dart';
 import '../../state/app_controller.dart';
 import '../widgets/adaptive_pair.dart';
@@ -25,7 +25,7 @@ class StatementImportScreen extends StatefulWidget {
 
   final AppController controller;
   final FileSource files;
-  const StatementImportScreen({super.key, required this.controller, this.files = const FileSelectorSource(maxBytes: maxFileBytes)});
+  const StatementImportScreen({super.key, required this.controller, this.files = const SystemFileSource(maxBytes: maxFileBytes)});
 
   @override
   State<StatementImportScreen> createState() => _StatementImportScreenState();
@@ -195,6 +195,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
                 child: Text(tr.sourceLine(_source), key: const ValueKey('import_source'), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
               ),
             TextField(
+              enableIMEPersonalizedLearning: false,
               key: const ValueKey('import_text'),
               controller: _text,
               minLines: 3,
@@ -369,6 +370,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
             subtitle: Text(tr.changeNetWorthHint, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           ),
         TextField(
+          enableIMEPersonalizedLearning: false,
           key: const ValueKey('import_name'),
           controller: _name,
           maxLength: 120,

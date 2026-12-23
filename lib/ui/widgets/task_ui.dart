@@ -211,6 +211,7 @@ class _TaskSheetState extends State<_TaskSheet> {
             Text(editing ? tr.task : tr.taskNew, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
             const SizedBox(height: 12),
             TextField(
+              enableIMEPersonalizedLearning: false,
               key: const ValueKey('task_title'),
               controller: _title,
               autofocus: !editing,
@@ -283,12 +284,14 @@ class _TaskSheetState extends State<_TaskSheet> {
               ],
             ),
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: _minutes,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(hintText: tr.approxMinutesOptional),
               onChanged: (_) => setState(() {}),
             ),
             TextField(
+              enableIMEPersonalizedLearning: false,
               controller: _note,
               maxLines: 3,
               minLines: 1,
