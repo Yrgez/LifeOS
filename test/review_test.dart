@@ -80,7 +80,11 @@ void main() {
       c.logWorkout('chest', 100, 5); // 1RM ≈ 112,5
       final m = c.memory!;
       expect(m.daysAgo, 365);
-      expect(m.lines.map((l) => l.text), containsAll(['Вес 86,4 кг → сейчас 81,2 кг', '1RM, Грудные мышцы: 90 → сейчас 113 кг']));
+      expect(m.lines.map((l) => l.text), containsAll(['Вес: 86,4 кг (20.11.2025) → 81,2 кг (18.11.2026)', 'Рекорд 1RM, Грудные мышцы: был ≈ 90 кг, теперь ≈ 113 кг']));
+
+      now = DateTime(2026, 12, 18, 20); // последнему замеру месяц: «сейчас» по нему не скажешь
+      c.addWeight(85, at: DateTime(2025, 12, 18));
+      expect(c.memory!.lines.where((l) => l.text.startsWith('Вес')), isEmpty);
     });
 
     test('год назад — тот же день календаря и через 29 февраля', () async {

@@ -85,7 +85,7 @@
       }
     }
   },
-  "andAllVersions": "and all its versions ({p0})",
+  "andAllVersions": " and all its versions ({p0})",
   "@andAllVersions": {
     "placeholders": {
       "p0": {
@@ -133,7 +133,7 @@
   "approxMinutesOptional": "About how many minutes (optional)",
   "archive": "Archive",
   "archivedShort": "archived",
-  "archivedSuffix": "· archived",
+  "archivedSuffix": " · archived",
   "arrangeInCircle": "Arrange in a circle",
   "atTime": "at {p0}",
   "@atTime": {
@@ -159,7 +159,7 @@
       }
     }
   },
-  "attentionMarked": "(marked in {p0} of {p1} with time)",
+  "attentionMarked": " (marked in {p0} of {p1} with time)",
   "@attentionMarked": {
     "placeholders": {
       "p0": {
@@ -282,7 +282,7 @@
   "bestHighest": "highest",
   "bestMonth": "best month",
   "bestRecord": "record",
-  "bestVolumeDay": "•  best day by volume: {p0} kg ({p1})",
+  "bestVolumeDay": " •  best day by volume: {p0} kg ({p1})",
   "@bestVolumeDay": {
     "placeholders": {
       "p0": {
@@ -324,7 +324,7 @@
       }
     }
   },
-  "billPaidTxSuffix": "· transaction {p0}",
+  "billPaidTxSuffix": " · transaction {p0}",
   "@billPaidTxSuffix": {
     "placeholders": {
       "p0": {
@@ -370,6 +370,14 @@
       }
     }
   },
+  "bmiMeasuredOn": "Weight measured {p0}",
+  "@bmiMeasuredOn": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
   "bmiNormal": "normal",
   "bmiObese": "obese",
   "bmiOver": "overweight",
@@ -383,7 +391,7 @@
   "buildFromProcesses": "Build from processes and goals",
   "byDays": "days",
   "byDimensionCaps": "BY DIMENSION",
-  "byPlan": "(by plan)",
+  "byPlan": "by plan",
   "byProcessCaps": "BY PROCESS",
   "byWeeks": "weeks",
   "calories": "Calories",
@@ -395,6 +403,8 @@
   "catHousing": "Housing",
   "catInvest": "Interest & investments",
   "catOther": "Other",
+  "catTransferIn": "Own transfer: in",
+  "catTransferOut": "Own transfer: out",
   "catSalary": "Salary",
   "catShopping": "Shopping",
   "catSideIncome": "Side income",
@@ -438,17 +448,6 @@
   },
   "changeNetWorth": "Change net worth",
   "changeNetWorthHint": "Usually off: past spending is already reflected in the net worth you entered",
-  "changedBy": "{p0} by {p1}",
-  "@changedBy": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      },
-      "p1": {
-        "type": "Object?"
-      }
-    }
-  },
   "chartSummary": "points: {p0}; first {p1}, last {p2}, lowest {p3}, highest {p4}",
   "@chartSummary": {
     "placeholders": {
@@ -470,7 +469,7 @@
     }
   },
   "checkIn": "Day check-in",
-  "checkinEditsSuffix": "· edits: {p0}, last {p1}",
+  "checkinEditsSuffix": " · edits: {p0}, last {p1}",
   "@checkinEditsSuffix": {
     "placeholders": {
       "p0": {
@@ -570,20 +569,6 @@
       }
     }
   },
-  "cmpCalories": "Calories (7 d)",
-  "cmpChest": "Chest · est. 1RM",
-  "cmpGraph": "Graph nodes",
-  "cmpNormalized": "Each curve is scaled to its own range (from minimum to maximum) to compare the shape.",
-  "cmpQuads": "Quadriceps · est. 1RM",
-  "cmpSteps": "Steps (7 d)",
-  "cmpTooFewPoints": "Days with both values: {p0}. That is too few to conclude anything — compare the shapes yourself; the line breaks on days without data.",
-  "@cmpTooFewPoints": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
   "columnAmountSigned": "Amount (±)",
   "columnDate": "Date",
   "columnDescription": "Description",
@@ -599,24 +584,6 @@
   "columnOutgoing": "Outgoing",
   "columnsCaps": "COLUMNS",
   "columnsRecognized": "Recognized by their names — correct them if needed.",
-  "compareMetrics": "Compare metrics",
-  "comparisonChart": "Comparison. {p0}: {p1}. {p2}: {p3}",
-  "@comparisonChart": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      },
-      "p1": {
-        "type": "Object?"
-      },
-      "p2": {
-        "type": "Object?"
-      },
-      "p3": {
-        "type": "Object?"
-      }
-    }
-  },
   "complete": "Complete",
   "conclusionHint": "What did you notice? Keep going, drop it, change it?",
   "conclusionSaved": "Conclusion saved",
@@ -714,6 +681,7 @@
   "csvSource": "source",
   "csvSteps": "steps",
   "csvSupersedes": "supersedes",
+  "csvTransfer": "transfer",
   "csvTags": "tags",
   "csvTitle": "title",
   "csvType": "type",
@@ -830,17 +798,6 @@
   },
   "days28": "DAYS / 28",
   "days2Ago": "2 days ago",
-  "days30Change": "30 days: {p0}{p1}",
-  "@days30Change": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      },
-      "p1": {
-        "type": "Object?"
-      }
-    }
-  },
   "days3Ago": "3 days ago",
   "days4Ago": "4 days ago",
   "days5Ago": "5 days ago",
@@ -854,7 +811,7 @@
       }
     }
   },
-  "daysAgoParen": "({p0, plural, =1{1 day ago} other{{p0} days ago}})",
+  "daysAgoParen": " ({p0, plural, =1{1 day ago} other{{p0} days ago}})",
   "@daysAgoParen": {
     "placeholders": {
       "p0": {
@@ -926,7 +883,6 @@
   },
   "deadlineToday": "Due today",
   "debtMinusHint": "Debt — with a minus sign",
-  "decreased": "went down",
   "decrypt": "Remove encryption",
   "decryptAndReplace": "Decrypt and replace the data",
   "decryptDbMsg": "The data will again be stored on the device unencrypted. This takes a few seconds.",
@@ -989,26 +945,12 @@
     }
   },
   "dimBody": "Body",
-  "dimEventsLine": "{p0}: {p1} events{p2}",
-  "@dimEventsLine": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      },
-      "p1": {
-        "type": "Object?"
-      },
-      "p2": {
-        "type": "Object?"
-      }
-    }
-  },
   "dimMaterial": "Material",
   "dimMind": "Mind",
   "dimensions": "Dimensions",
   "dimensionsCaps": "DIMENSIONS",
   "dimensionsDefault": "Dimensions (by default — from the process or goal)",
-  "directViaProcesses": "(directly {p0}, via processes {p1})",
+  "directViaProcesses": " (directly {p0}, via processes {p1})",
   "@directViaProcesses": {
     "placeholders": {
       "p0": {
@@ -1095,6 +1037,7 @@
   "emptyNoLimit": "Empty — no limit",
   "emptyNotSet": "Empty — not set",
   "emptyNotSpecified": "Empty — not specified",
+  "emptyNoGoal": "Empty — no goal",
   "emptyToday": "Empty — today",
   "encChangeFailed": "Could not change encryption. The data was not changed.",
   "encChangeFailedShort": "Could not change encryption",
@@ -1131,16 +1074,27 @@
       }
     }
   },
-  "energySuffix": "· energy {p0}",
-  "@energySuffix": {
+  "energyValue": "energy {p0}/5",
+  "@energyValue": {
     "placeholders": {
       "p0": {
         "type": "Object?"
       }
     }
   },
-  "energyValue": "energy {p0}/5",
-  "@energyValue": {
+  "energyCount": "{p0} — {p1} ev.",
+  "@energyCount": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      },
+      "p1": {
+        "type": "Object?"
+      }
+    }
+  },
+  "energyLower": "energy {p0}",
+  "@energyLower": {
     "placeholders": {
       "p0": {
         "type": "Object?"
@@ -1183,13 +1137,30 @@
       }
     }
   },
-  "est1rmLine": "est. 1RM {p0} kg · {p1}",
+  "est1rmLine": "est. 1RM {p0} · {p1}",
   "@est1rmLine": {
     "placeholders": {
       "p0": {
         "type": "Object?"
       },
       "p1": {
+        "type": "Object?"
+      }
+    }
+  },
+  "progressionLine": "{p0} → {p1}: {p2} → {p3}",
+  "@progressionLine": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      },
+      "p1": {
+        "type": "Object?"
+      },
+      "p2": {
+        "type": "Object?"
+      },
+      "p3": {
         "type": "Object?"
       }
     }
@@ -1233,13 +1204,18 @@
       }
     }
   },
-  "eventsNWithTime": "events {p0}{p1}",
-  "@eventsNWithTime": {
+  "processDots": "Days with events: {p0}",
+  "@processDots": {
     "placeholders": {
       "p0": {
         "type": "Object?"
-      },
-      "p1": {
+      }
+    }
+  },
+  "inTotal": "in total: {p0}",
+  "@inTotal": {
+    "placeholders": {
+      "p0": {
         "type": "Object?"
       }
     }
@@ -1262,6 +1238,14 @@
   "expensesFromLogCaps": "EXPENSES FROM THE TRANSACTION LOG",
   "expensesPerMonthCur": "Monthly expenses, {p0}",
   "@expensesPerMonthCur": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
+  "forMonth": "for {p0}",
+  "@forMonth": {
     "placeholders": {
       "p0": {
         "type": "Object?"
@@ -1371,7 +1355,7 @@
   "fileTooBigForBackup": "The file is too large for a backup",
   "financeTitle": "Finances",
   "finishedCaps": "COMPLETED AND STOPPED",
-  "firstNShown": "(first {p0} shown)",
+  "firstNShown": " (first {p0} shown)",
   "@firstNShown": {
     "placeholders": {
       "p0": {
@@ -1499,7 +1483,6 @@
   },
   "graphEmpty": "The graph is empty. It can be built from your processes and goals — the “process → goal” links come from what you have already set.",
   "graphLegend": "Green arrow — helps, red dashes — hinders, grey line — related; thickness — strength. Pinch to zoom.",
-  "healthActivity7": "HEALTH & ACTIVITY (7 DAYS)",
   "healthAndroidOnly": "Available on Android. Manual entry for now.",
   "healthCaps": "HEALTH",
   "healthConnect": "Connect Health Connect",
@@ -1524,7 +1507,7 @@
   "heightCm": "Height, cm",
   "hideContent": "Hide content",
   "hideContentHint": "In the recent apps list; on Android — on screenshots too",
-  "hindersPrefix": "hinders:",
+  "hindersPrefix": "hinders: ",
   "hoursAgo": "{p0} h ago",
   "@hoursAgo": {
     "placeholders": {
@@ -1619,7 +1602,6 @@
   },
   "incomeShort": "income",
   "incoming": "Incoming",
-  "increased": "went up",
   "investedAllTime": "INVESTED OVER ALL TIME: {p0} EVENTS",
   "@investedAllTime": {
     "placeholders": {
@@ -1641,7 +1623,6 @@
   },
   "journalEmpty": "No entries yet.\nTap “+ Set” to start the log.",
   "justNow": "Just now",
-  "kcalUnit": "kcal",
   "kcalValue": "{p0} kcal",
   "@kcalValue": {
     "placeholders": {
@@ -1654,6 +1635,14 @@
   "kg": "kg",
   "kgValue": "{p0} kg",
   "@kgValue": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
+  "oneRmApprox": "≈ {p0} kg",
+  "@oneRmApprox": {
     "placeholders": {
       "p0": {
         "type": "Object?"
@@ -1695,6 +1684,14 @@
       }
     }
   },
+  "summariesNotCounted": "Reviews and the app’s own milestones, not counted: {p0}",
+  "@summariesNotCounted": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
   "last7Sets": "Last 7 days: {p0} sets · {p1} kg",
   "@last7Sets": {
     "placeholders": {
@@ -1706,7 +1703,7 @@
       }
     }
   },
-  "lastAccountNote": "This is the last account: net worth will again be entered manually — {p0}.",
+  "lastAccountNote": " This is the last account: net worth will again be entered manually — {p0}.",
   "@lastAccountNote": {
     "placeholders": {
       "p0": {
@@ -1714,6 +1711,15 @@
       }
     }
   },
+  "lastMonthOngoing": "{p0}: the month is not over yet",
+  "@lastMonthOngoing": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
+  "lastAccountUnknown": " This is the last account: net worth will no longer be specified.",
   "lastBackup": "Last one — {p0}",
   "@lastBackup": {
     "placeholders": {
@@ -1744,7 +1750,7 @@
       }
     }
   },
-  "lastSuffix": "· last {p0}",
+  "lastSuffix": " · last {p0}",
   "@lastSuffix": {
     "placeholders": {
       "p0": {
@@ -2018,11 +2024,39 @@
       }
     }
   },
+  "weightSince": "since {p0}: {p1}{p2}",
+  "@weightSince": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      },
+      "p1": {
+        "type": "Object?"
+      },
+      "p2": {
+        "type": "Object?"
+      }
+    }
+  },
+  "weightRange": "{p0} measurements: {p1}–{p2}",
+  "@weightRange": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      },
+      "p1": {
+        "type": "Object?"
+      },
+      "p2": {
+        "type": "Object?"
+      }
+    }
+  },
   "measurement": "Measurement",
   "measurementDelete": "Delete measurement",
   "measurementDeleted": "Measurement deleted",
   "medianByDay": "median by day",
-  "memOneRm": "1RM, {p0}: {p1} → now {p2} kg",
+  "memOneRm": "1RM record, {p0}: was {p1}, now {p2}",
   "@memOneRm": {
     "placeholders": {
       "p0": {
@@ -2052,7 +2086,7 @@
       }
     }
   },
-  "memWeight": "Weight {p0} → now {p1}",
+  "memWeight": "Weight: {p0} ({p1}) → {p2} ({p3})",
   "@memWeight": {
     "placeholders": {
       "p0": {
@@ -2060,11 +2094,15 @@
       },
       "p1": {
         "type": "Object?"
+      },
+      "p2": {
+        "type": "Object?"
+      },
+      "p3": {
+        "type": "Object?"
       }
     }
   },
-  "metricAWhite": "Metric A (white)",
-  "metricBGrey": "Metric B (grey)",
   "metricDayRating": "Day rating (1–5)",
   "metricEnergy": "Energy in events (1–5)",
   "metricKcal": "Active kcal per day",
@@ -2073,6 +2111,8 @@
   "metricSleep": "Sleep per night",
   "metricSteps": "Steps per day",
   "metricUnavailable": "metric unavailable",
+  "metricNoIncome": "no full month with income in the transactions yet",
+  "metricNoNetWorth": "net worth is not specified",
   "metricWeight": "Weight",
   "milestoneGoalAchieved": "Goal achieved: {p0}",
   "@milestoneGoalAchieved": {
@@ -2089,7 +2129,7 @@
   "milestonesEditHint": "Edit and void them in the milestone log",
   "milestonesEmpty": "No milestones yet. A milestone is a result event: “ran 10 km”, “paid off the loan”. Achieved goals are recorded automatically.",
   "mindSubtitle": "Goals, milestones, links",
-  "minutesSuffix": "{p0} min",
+  "minutesSuffix": " {p0} min",
   "@minutesSuffix": {
     "placeholders": {
       "p0": {
@@ -2125,14 +2165,6 @@
   },
   "moneyOptional": "Money (optional)",
   "moneyOptionalBody": "Starting figures for the “Net worth” tab. You can skip this and fill it in later — the amounts are never sent anywhere.",
-  "moneySuffix": "· money {p0}",
-  "@moneySuffix": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
   "monthAgo": "A month ago",
   "monthIncomeExpense": "{p0} — income {p1}, expenses {p2}",
   "@monthIncomeExpense": {
@@ -2150,6 +2182,7 @@
   },
   "monthly": "monthly",
   "monthlyLimit": "Monthly limit",
+  "monthOngoing": "the month is not over yet",
   "moreN": "{p0} more",
   "@moreN": {
     "placeholders": {
@@ -2158,7 +2191,7 @@
       }
     }
   },
-  "morePlan": "— more than planned",
+  "morePlan": " — more than planned",
   "multiDimNote": "An event in several dimensions counts in each of them, so the totals by dimension exceed the overall total.",
   "muscle": "Muscle",
   "muscleAbs": "Abs & core",
@@ -2191,8 +2224,9 @@
   },
   "netWorthUnknown": "Net worth · not specified",
   "netWorthManual": "Net worth · entered manually",
+  "netWorthManualMoved": "Net worth · entered manually, adjusted by transactions",
   "netWorthManualHelp": "If there are no accounts; with accounts it is the sum of their balances",
-  "newRecord": "New record! Estimated 1RM: {p0} kg",
+  "newRecord": "New record! Estimated 1RM: {p0}",
   "@newRecord": {
     "placeholders": {
       "p0": {
@@ -2236,7 +2270,6 @@
   "noBackupsYet": "No backups yet",
   "noChangeDecisions": "No decisions about changes were recorded.",
   "noCheckpoints": "No checkpoints — add one from the ⋮ menu",
-  "noDataGap": "A break in the line means no data for that day",
   "noData": "no data",
   "noDate": "no date",
   "noDateCap": "No date",
@@ -2343,7 +2376,6 @@
     }
   },
   "nodesStay": "The nodes stay on the graph.",
-  "nodesUnit": "nodes",
   "notCatennaBackup": "This is not a Catenna backup file",
   "notChosen": "Not chosen",
   "notLinked": "Not linked",
@@ -2390,7 +2422,7 @@
   "optional": "Optional",
   "orPasteFromClipboard": "Or paste the text from the clipboard",
   "outOfNetWorth": "outside net worth",
-  "outOfNetWorthSuffix": "• outside net worth",
+  "outOfNetWorthSuffix": " • outside net worth",
   "outgoing": "Outgoing",
   "outsideProcesses": "Outside processes",
   "overdueByDays": "{p0, plural, =1{overdue by 1 day} other{overdue by {p0} days}}",
@@ -2427,7 +2459,6 @@
   "pause": "Pause",
   "pauseLower": "pause",
   "perMonth": "per month",
-  "perMonthByTx": "for the month (from transactions)",
   "perWeek": "per week",
   "period30": "30 days",
   "period7": "7 days",
@@ -2483,19 +2514,13 @@
   "prevMonth": "Previous month",
   "previewCaps": "PREVIEW",
   "previousImportsCaps": "PREVIOUS IMPORTS",
-  "previousPeriod": "Previous {p0}: {p1} events{p2}{p3}",
+  "previousPeriod": "Previous {p0}: {p1}",
   "@previousPeriod": {
     "placeholders": {
       "p0": {
         "type": "Object?"
       },
       "p1": {
-        "type": "Object?"
-      },
-      "p2": {
-        "type": "Object?"
-      },
-      "p3": {
         "type": "Object?"
       }
     }
@@ -2610,13 +2635,21 @@
   "recordAction": "Record",
   "recordBalance": "Record balance",
   "recordEvent": "Record an event",
-  "recordWithNote": "Record: {p0} kg{p1}\nAn estimate from weight and reps; sets of all exercises for this muscle are counted together.",
+  "recordWithNote": "Record: {p0}{p1}\nEstimated by a formula from weight and reps; it is more accurate up to 10 reps. Sets of all exercises for this muscle are counted together.",
   "@recordWithNote": {
     "placeholders": {
       "p0": {
         "type": "Object?"
       },
       "p1": {
+        "type": "Object?"
+      }
+    }
+  },
+  "recordedOn": "recorded {p0}",
+  "@recordedOn": {
+    "placeholders": {
+      "p0": {
         "type": "Object?"
       }
     }
@@ -2633,7 +2666,7 @@
     }
   },
   "recovered": "Recovered",
-  "recoveredGroups": "{p0} of {p1} groups · estimate",
+  "recoveredGroups": "{p0} of {p1} trained groups · estimate",
   "@recoveredGroups": {
     "placeholders": {
       "p0": {
@@ -2645,7 +2678,7 @@
     }
   },
   "recoveredLower": "recovered",
-  "recoveryTooltip": "An estimate based on typical muscle recovery time after the last workout",
+  "recoveryTooltip": "An estimate from the typical recovery time of a muscle group since its last workout. Load is not taken into account: after heavy volume recovery takes longer",
   "recurringCaption": "RECURRING TRANSACTIONS",
   "recurringDelete": "Delete rule (created transactions stay)",
   "recurringEmpty": "No rules. Create one (rent, a subscription, salary) — the transaction will appear by itself every month.",
@@ -2868,6 +2901,7 @@
       }
     }
   },
+  "partialPeriod": "partial period",
   "rhythmOptionalCaps": "RHYTHM (OPTIONAL)",
   "rowReason": "row {p0}: {p1}",
   "@rowReason": {
@@ -3016,7 +3050,7 @@
   "secWeight": "Weight & BMI",
   "secWeightHint": "Body: weight, BMI, weight goal",
   "secWorkouts": "Workouts",
-  "secWorkoutsHint": "Body: muscle map, set log, metric comparison; Today: recovery",
+  "secWorkoutsHint": "Body: muscle map, set log; Today: recovery",
   "secondsShort": "{p0} s",
   "@secondsShort": {
     "placeholders": {
@@ -3052,7 +3086,7 @@
       }
     }
   },
-  "setLogged": "Set logged • 1RM ≈ {p0} kg",
+  "setLogged": "Set logged • 1RM {p0}",
   "@setLogged": {
     "placeholders": {
       "p0": {
@@ -3112,17 +3146,6 @@
       }
     }
   },
-  "signedKg": "{p0}{p1} kg",
-  "@signedKg": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      },
-      "p1": {
-        "type": "Object?"
-      }
-    }
-  },
   "sinceDate": "since {p0}",
   "@sinceDate": {
     "placeholders": {
@@ -3173,7 +3196,8 @@
       }
     }
   },
-  "specifiedIn": "(specified in {p0})",
+  "sourceAuto": "the app, from your records",
+  "specifiedIn": " (specified in {p0})",
   "@specifiedIn": {
     "placeholders": {
       "p0": {
@@ -3251,6 +3275,8 @@
   "stepsPerDay": "Steps per day",
   "stepsUnit": "steps",
   "stepsWeekCaps": "STEPS THIS WEEK",
+  "todayOngoing": "today is not over yet",
+  "weekOngoing": "the last week is not over yet",
   "stepsWeekChart": "Steps this week: {p0}",
   "@stepsWeekChart": {
     "placeholders": {
@@ -3290,14 +3316,6 @@
   },
   "tapAgainToClear": "tap again to clear the goal",
   "tapToRecord": "Tap to record",
-  "targetGrams": "Target: {p0} g",
-  "@targetGrams": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
   "targetValue": "Target value",
   "targetValueHelp": "Kg for 1RM, {p0} for money",
   "@targetValueHelp": {
@@ -3357,14 +3375,6 @@
     }
   },
   "timeMin": "Time, min",
-  "timeSuffix": "· time {p0}",
-  "@timeSuffix": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
   "timeWithSpec": "time {p0}{p1}",
   "@timeWithSpec": {
     "placeholders": {
@@ -3461,7 +3471,6 @@
   "type": "Type",
   "typeResetToConfirm": "Type RESET to confirm",
   "unarchive": "Restore from archive",
-  "unchanged": "unchanged",
   "undo": "Undo",
   "undoImport": "Undo import",
   "undoImportMsg": "The transactions of the import “{p0}” ({p1}) will be removed from the log. The record of the import itself stays.",
@@ -3488,20 +3497,6 @@
   "update": "Update",
   "usualMinutes": "Usually lasts, min",
   "usualMinutesHelp": "Optional. It is filled into the event entry — the time can be changed. Only what is recorded counts.",
-  "valueSpecifiedIn": "{p0} · specified in {p1} of {p2}",
-  "@valueSpecifiedIn": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      },
-      "p1": {
-        "type": "Object?"
-      },
-      "p2": {
-        "type": "Object?"
-      }
-    }
-  },
   "valuesByDay": "Values by day. {p0}",
   "@valuesByDay": {
     "placeholders": {
@@ -3522,7 +3517,6 @@
       }
     }
   },
-  "versionHistory": "Version history",
   "versionLine": "event: {p0} · recorded: {p1}{p2}",
   "@versionLine": {
     "placeholders": {
@@ -3537,9 +3531,10 @@
       }
     }
   },
+  "aboutRecord": "About this record",
   "versionNotSaved": "Could not save the new version",
   "versionSaved": "New version saved",
-  "versionsSuffix": "· versions: {p0}",
+  "versionsSuffix": " · versions: {p0}",
   "@versionsSuffix": {
     "placeholders": {
       "p0": {
@@ -3549,7 +3544,7 @@
   },
   "voidAction": "Void",
   "voidedShort": "voided",
-  "voidedSuffix": "· voided {p0}",
+  "voidedSuffix": " · voided {p0}",
   "@voidedSuffix": {
     "placeholders": {
       "p0": {
@@ -3618,13 +3613,10 @@
     }
   },
   "wednesday": "Wednesday",
-  "weekBefore": "The week before: {p0} events{p1}",
+  "weekBefore": "The week before: {p0}",
   "@weekBefore": {
     "placeholders": {
       "p0": {
-        "type": "Object?"
-      },
-      "p1": {
         "type": "Object?"
       }
     }
@@ -3632,14 +3624,6 @@
   "weekReview": "Weekly review",
   "weekly": "weekly",
   "weeks8Short": "8 wk",
-  "weight30Days": "Over 30 days, weight {p0}",
-  "@weight30Days": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
   "weightChart": "Weight, recent measurements, kg: {p0}",
   "@weightChart": {
     "placeholders": {

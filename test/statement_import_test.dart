@@ -198,6 +198,7 @@ void main() {
     test('импорт, повторный импорт без повторов, капитал, отмена', () {
       final c = make();
       final m = detectMapping(parseCsvTable(tinkoffLike).header);
+      c.updateWealth(netWorth: 100000);
       final before = c.netWorth;
       final id = c.importStatement(tinkoffLike, m, name: 'Банк, ноябрь')!;
       expect(c.transactions.length, 3);
@@ -217,7 +218,7 @@ void main() {
 
       final withNw = c.importStatement('Дата;Сумма;Описание\n16.11.2026;-1000;Ужин', const ColumnMapping(date: 0, amount: 1, note: 2),
           name: 'Ужин', affectsNetWorth: true)!;
-      expect(c.netWorth, before - 1000);
+      expect(c.netWorth, before! - 1000);
       expect(c.undoImport(withNw), 1);
       expect(c.netWorth, before);
       expect(c.undoImport(withNw), isNull);

@@ -23,14 +23,14 @@ void main() {
 
   test('пустой объект → чистый старт, а не примеры', () {
     final d = AppData.fromJson({}, now: DateTime(2026, 10, 24));
-    expect(d.netWorth, 0);
+    expect(d.netWorth, isNull);
     expect(d.goals, isEmpty);
     expect(d.muscles, hasLength(12));
   });
 
   test('повреждённое поле отмечается; список — пустой, а не примеры; остальные поля читаются', () {
     final d = AppData.fromJson({'netWorth': 'не число', 'monthlyIncome': 123, 'goals': 42, 'events': [{'id': 'битое'}]});
-    expect(d.netWorth, 0);
+    expect(d.netWorth, isNull);
     expect(d.monthlyIncome, 123);
     expect(d.goals, isEmpty); // не демо-цели вместо своих
     expect(d.damaged, unorderedEquals(['netWorth', 'goals', 'events #0']));

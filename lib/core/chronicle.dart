@@ -45,7 +45,8 @@ class ChronicleDay {
   final List<ChronicleEntry> entries; // по убыванию времени
   final DaySnapshot? snapshot;
   final DayCheckIn? checkIn; // вечерняя отметка дня
-  const ChronicleDay(this.day, this.entries, this.snapshot, [this.checkIn]);
+  final bool netWorthChanged; // капитал стал другим или исправлен: иначе одно и то же число стояло бы в каждом дне
+  const ChronicleDay(this.day, this.entries, this.snapshot, {this.checkIn, this.netWorthChanged = false});
 }
 
 /// Все записи хроники.
@@ -95,8 +96,8 @@ String _statusPhrase(String s) => switch (s) {
       _ => tr.phraseStopped,
     };
 
-/// Группировка по месяцам (новые сверху). [snapshots] — по ключу дня; день без записей
-/// попадает в ленту, только если [includeQuietDays] и за него есть снимок. День с отметкой ([checkIns])
+/// Группировка по месяцам (новые сверху). [snapshots] — по ключу дня, по возрастанию; день без записей
+/// попадает в ленту, только если [includeQuietDays] и о нём есть что показать. День с отметкой ([checkIns])
 /// и день с исправленным капиталом попадают всегда: это записи человека о дне.
 List<ChronicleMonth> groupChronicle(
   List<ChronicleEntry> entries, {
@@ -113,15 +114,20 @@ List<ChronicleMonth> groupChronicle(
   for (final key in checkIns.keys) {
     bucket(dayFromKey(key)).putIfAbsent(key, () => []);
   }
+  final changed = <String>{};
+  int? worth;
   for (final x in snapshots.values) {
-    if (includeQuietDays || x.netWorthFixes.isNotEmpty) bucket(dayFromKey(x.day)).putIfAbsent(x.day, () => []);
+    if (x.netWorthFixes.isNotEmpty || (x.netWorth != null && x.netWorth != worth)) changed.add(x.day);
+    worth = x.netWorth ?? worth;
+    final quiet = changed.contains(x.day) || x.steps != null || x.activeCalories != null || x.protein != null || x.sleepMinutes != null;
+    if (x.netWorthFixes.isNotEmpty || (includeQuietDays && quiet)) bucket(dayFromKey(x.day)).putIfAbsent(x.day, () => []);
   }
   final months = byMonth.keys.toList()..sort((a, b) => b.compareTo(a));
   return [
     for (final m in months)
       ChronicleMonth(m, [
         for (final key in (byMonth[m]!.keys.toList()..sort((a, b) => b.compareTo(a))))
-          ChronicleDay(key, byMonth[m]![key]!..sort((a, b) => b.at.compareTo(a.at)), snapshots[key], checkIns[key]),
+          ChronicleDay(key, byMonth[m]![key]!..sort((a, b) => b.at.compareTo(a.at)), snapshots[key], checkIn: checkIns[key], netWorthChanged: changed.contains(key)),
       ]),
   ];
 }

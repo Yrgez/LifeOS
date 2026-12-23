@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../core/palette.dart';
 import '../core/currency.dart';
+import '../core/finance_categories.dart' show kTransferIn, kTransferOut;
 import '../core/utils.dart';
 import '../l10n/l10n.dart';
 import 'day_snapshot.dart' show dayFromKey, isValidDayKey;
@@ -146,10 +147,11 @@ class MuscleGroup {
   String lastTrainedOn(DateTime now) {
     final t = lastTrainedAt;
     if (t == null) return tr.notTrainedYet;
+    // дни — по календарю: от вечера среды до утра пятницы — два дня, хотя прошло полтора
+    final days = DateTime.utc(now.year, now.month, now.day).difference(DateTime.utc(t.year, t.month, t.day)).inDays;
+    if (days > 0) return tr.daysAgo(days);
     final h = now.difference(t).inHours;
-    if (h < 1) return tr.justNow;
-    if (h < 24) return tr.hoursAgo(h);
-    return tr.daysAgo(h ~/ 24);
+    return h < 1 ? tr.justNow : tr.hoursAgo(h);
   }
 
   Map<String, dynamic> toJson() => {
@@ -279,7 +281,7 @@ class MetricLink {
 class GoalCheckpoint {
   String title;
   bool isCompleted; // для чекпоинтов с [link] — по лучшему значению метрики в журналах (см. AppController._syncGoals)
-  DateTime? at; // когда отмечен выполненным; null — не выполнен
+  DateTime? at; // когда выполнен: у привязанного к метрике — день самого факта, у ручного — отметка человека; null — не выполнен
   final MetricLink? link;
   GoalCheckpoint({required this.title, this.isCompleted = false, this.at, this.link});
 
@@ -624,6 +626,11 @@ class MoneyTx {
   });
 
   int get signed => isIncome ? amount : -amount;
+
+  /// Перевод между своими счетами: ни доход, ни трата. [isIncome] у него — только направление (пришло или ушло).
+  bool get isTransfer => categoryId == kTransferOut || categoryId == kTransferIn;
+  bool get isEarning => isIncome && !isTransfer;
+  bool get isExpense => !isIncome && !isTransfer;
 
   Map<String, dynamic> toJson() => {
         'id': id,

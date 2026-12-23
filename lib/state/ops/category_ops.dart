@@ -92,16 +92,20 @@ extension CategoryOps on AppController {
     final changes = rulesWouldRecategorize();
     if (changes.isEmpty) return 0;
     final categoryOf = {for (final (t, cat) in changes) t.id: finCategory(cat)!};
+    final edits = <String, (MoneyTx?, MoneyTx?)>{};
     _commit(() {
       for (var i = 0; i < _d.transactions.length; i++) {
         final t = _d.transactions[i];
         final cat = categoryOf[t.id];
         if (cat == null) continue;
         final updated = _editedTx(t, cat, amount: t.amount, at: t.at, note: t.note, affectsNetWorth: t.affectsNetWorth)!;
+        _moveNetWorth(t, updated); // стала переводом — капитал не меняет
         _d.transactions[i] = updated;
         _pending.upsertTx(updated);
+        edits[t.id] = (t, updated);
       }
     });
+    _syncEventsOfTxs(edits); // у события, записанного из операции, ставшей переводом, трат нет
     return changes.length;
   }
 }

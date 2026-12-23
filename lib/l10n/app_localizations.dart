@@ -281,7 +281,7 @@ abstract class AppLocalizations {
   /// No description provided for @andAllVersions.
   ///
   /// In en, this message translates to:
-  /// **'and all its versions ({p0})'**
+  /// **' and all its versions ({p0})'**
   String andAllVersions(Object? p0);
 
   /// No description provided for @andMore.
@@ -359,7 +359,7 @@ abstract class AppLocalizations {
   /// No description provided for @archivedSuffix.
   ///
   /// In en, this message translates to:
-  /// **'· archived'**
+  /// **' · archived'**
   String get archivedSuffix;
 
   /// No description provided for @arrangeInCircle.
@@ -395,7 +395,7 @@ abstract class AppLocalizations {
   /// No description provided for @attentionMarked.
   ///
   /// In en, this message translates to:
-  /// **'(marked in {p0} of {p1} with time)'**
+  /// **' (marked in {p0} of {p1} with time)'**
   String attentionMarked(Object? p0, Object? p1);
 
   /// No description provided for @authFailedShort.
@@ -695,7 +695,7 @@ abstract class AppLocalizations {
   /// No description provided for @bestVolumeDay.
   ///
   /// In en, this message translates to:
-  /// **'•  best day by volume: {p0} kg ({p1})'**
+  /// **' •  best day by volume: {p0} kg ({p1})'**
   String bestVolumeDay(Object? p0, Object? p1);
 
   /// No description provided for @bill.
@@ -767,7 +767,7 @@ abstract class AppLocalizations {
   /// No description provided for @billPaidTxSuffix.
   ///
   /// In en, this message translates to:
-  /// **'· transaction {p0}'**
+  /// **' · transaction {p0}'**
   String billPaidTxSuffix(Object? p0);
 
   /// No description provided for @billPayAmountHelp.
@@ -854,6 +854,12 @@ abstract class AppLocalizations {
   /// **'{p0} · height {p1} cm'**
   String bmiLine(Object? p0, Object? p1);
 
+  /// No description provided for @bmiMeasuredOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight measured {p0}'**
+  String bmiMeasuredOn(Object? p0);
+
   /// No description provided for @bmiNormal.
   ///
   /// In en, this message translates to:
@@ -935,7 +941,7 @@ abstract class AppLocalizations {
   /// No description provided for @byPlan.
   ///
   /// In en, this message translates to:
-  /// **'(by plan)'**
+  /// **'by plan'**
   String get byPlan;
 
   /// No description provided for @byProcessCaps.
@@ -1003,6 +1009,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other'**
   String get catOther;
+
+  /// No description provided for @catTransferIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Own transfer: in'**
+  String get catTransferIn;
+
+  /// No description provided for @catTransferOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Own transfer: out'**
+  String get catTransferOut;
 
   /// No description provided for @catSalary.
   ///
@@ -1106,12 +1124,6 @@ abstract class AppLocalizations {
   /// **'Usually off: past spending is already reflected in the net worth you entered'**
   String get changeNetWorthHint;
 
-  /// No description provided for @changedBy.
-  ///
-  /// In en, this message translates to:
-  /// **'{p0} by {p1}'**
-  String changedBy(Object? p0, Object? p1);
-
   /// No description provided for @chartSummary.
   ///
   /// In en, this message translates to:
@@ -1128,7 +1140,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkinEditsSuffix.
   ///
   /// In en, this message translates to:
-  /// **'· edits: {p0}, last {p1}'**
+  /// **' · edits: {p0}, last {p1}'**
   String checkinEditsSuffix(Object? p0, Object? p1);
 
   /// No description provided for @checkinNotSaved.
@@ -1299,48 +1311,6 @@ abstract class AppLocalizations {
   /// **'closed {p0}'**
   String closedOn(Object? p0);
 
-  /// No description provided for @cmpCalories.
-  ///
-  /// In en, this message translates to:
-  /// **'Calories (7 d)'**
-  String get cmpCalories;
-
-  /// No description provided for @cmpChest.
-  ///
-  /// In en, this message translates to:
-  /// **'Chest · est. 1RM'**
-  String get cmpChest;
-
-  /// No description provided for @cmpGraph.
-  ///
-  /// In en, this message translates to:
-  /// **'Graph nodes'**
-  String get cmpGraph;
-
-  /// No description provided for @cmpNormalized.
-  ///
-  /// In en, this message translates to:
-  /// **'Each curve is scaled to its own range (from minimum to maximum) to compare the shape.'**
-  String get cmpNormalized;
-
-  /// No description provided for @cmpQuads.
-  ///
-  /// In en, this message translates to:
-  /// **'Quadriceps · est. 1RM'**
-  String get cmpQuads;
-
-  /// No description provided for @cmpSteps.
-  ///
-  /// In en, this message translates to:
-  /// **'Steps (7 d)'**
-  String get cmpSteps;
-
-  /// No description provided for @cmpTooFewPoints.
-  ///
-  /// In en, this message translates to:
-  /// **'Days with both values: {p0}. That is too few to conclude anything — compare the shapes yourself; the line breaks on days without data.'**
-  String cmpTooFewPoints(Object? p0);
-
   /// No description provided for @columnAmountSigned.
   ///
   /// In en, this message translates to:
@@ -1388,18 +1358,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recognized by their names — correct them if needed.'**
   String get columnsRecognized;
-
-  /// No description provided for @compareMetrics.
-  ///
-  /// In en, this message translates to:
-  /// **'Compare metrics'**
-  String get compareMetrics;
-
-  /// No description provided for @comparisonChart.
-  ///
-  /// In en, this message translates to:
-  /// **'Comparison. {p0}: {p1}. {p2}: {p3}'**
-  String comparisonChart(Object? p0, Object? p1, Object? p2, Object? p3);
 
   /// No description provided for @complete.
   ///
@@ -1713,6 +1671,12 @@ abstract class AppLocalizations {
   /// **'supersedes'**
   String get csvSupersedes;
 
+  /// No description provided for @csvTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'transfer'**
+  String get csvTransfer;
+
   /// No description provided for @csvTags.
   ///
   /// In en, this message translates to:
@@ -2025,12 +1989,6 @@ abstract class AppLocalizations {
   /// **'2 days ago'**
   String get days2Ago;
 
-  /// No description provided for @days30Change.
-  ///
-  /// In en, this message translates to:
-  /// **'30 days: {p0}{p1}'**
-  String days30Change(Object? p0, Object? p1);
-
   /// No description provided for @days3Ago.
   ///
   /// In en, this message translates to:
@@ -2070,7 +2028,7 @@ abstract class AppLocalizations {
   /// No description provided for @daysAgoParen.
   ///
   /// In en, this message translates to:
-  /// **'({p0, plural, =1{1 day ago} other{{p0} days ago}})'**
+  /// **' ({p0, plural, =1{1 day ago} other{{p0} days ago}})'**
   String daysAgoParen(int p0);
 
   /// No description provided for @daysLeftDate.
@@ -2132,12 +2090,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Debt — with a minus sign'**
   String get debtMinusHint;
-
-  /// No description provided for @decreased.
-  ///
-  /// In en, this message translates to:
-  /// **'went down'**
-  String get decreased;
 
   /// No description provided for @decrypt.
   ///
@@ -2433,12 +2385,6 @@ abstract class AppLocalizations {
   /// **'Body'**
   String get dimBody;
 
-  /// No description provided for @dimEventsLine.
-  ///
-  /// In en, this message translates to:
-  /// **'{p0}: {p1} events{p2}'**
-  String dimEventsLine(Object? p0, Object? p1, Object? p2);
-
   /// No description provided for @dimMaterial.
   ///
   /// In en, this message translates to:
@@ -2472,7 +2418,7 @@ abstract class AppLocalizations {
   /// No description provided for @directViaProcesses.
   ///
   /// In en, this message translates to:
-  /// **'(directly {p0}, via processes {p1})'**
+  /// **' (directly {p0}, via processes {p1})'**
   String directViaProcesses(Object? p0, Object? p1);
 
   /// No description provided for @disableAutoBackup.
@@ -2637,6 +2583,12 @@ abstract class AppLocalizations {
   /// **'Empty — not specified'**
   String get emptyNotSpecified;
 
+  /// No description provided for @emptyNoGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty — no goal'**
+  String get emptyNoGoal;
+
   /// No description provided for @emptyToday.
   ///
   /// In en, this message translates to:
@@ -2769,17 +2721,23 @@ abstract class AppLocalizations {
   /// **'Energy: {p0}'**
   String energyLine(Object? p0);
 
-  /// No description provided for @energySuffix.
-  ///
-  /// In en, this message translates to:
-  /// **'· energy {p0}'**
-  String energySuffix(Object? p0);
-
   /// No description provided for @energyValue.
   ///
   /// In en, this message translates to:
   /// **'energy {p0}/5'**
   String energyValue(Object? p0);
+
+  /// No description provided for @energyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{p0} — {p1} ev.'**
+  String energyCount(Object? p0, Object? p1);
+
+  /// No description provided for @energyLower.
+  ///
+  /// In en, this message translates to:
+  /// **'energy {p0}'**
+  String energyLower(Object? p0);
 
   /// No description provided for @enterHeight.
   ///
@@ -2832,8 +2790,14 @@ abstract class AppLocalizations {
   /// No description provided for @est1rmLine.
   ///
   /// In en, this message translates to:
-  /// **'est. 1RM {p0} kg · {p1}'**
+  /// **'est. 1RM {p0} · {p1}'**
   String est1rmLine(Object? p0, Object? p1);
+
+  /// No description provided for @progressionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{p0} → {p1}: {p2} → {p3}'**
+  String progressionLine(Object? p0, Object? p1, Object? p2, Object? p3);
 
   /// No description provided for @event.
   ///
@@ -2925,11 +2889,17 @@ abstract class AppLocalizations {
   /// **'events {p0}'**
   String eventsN(Object? p0);
 
-  /// No description provided for @eventsNWithTime.
+  /// No description provided for @processDots.
   ///
   /// In en, this message translates to:
-  /// **'events {p0}{p1}'**
-  String eventsNWithTime(Object? p0, Object? p1);
+  /// **'Days with events: {p0}'**
+  String processDots(Object? p0);
+
+  /// No description provided for @inTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'in total: {p0}'**
+  String inTotal(Object? p0);
 
   /// No description provided for @everything.
   ///
@@ -2990,6 +2960,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Monthly expenses, {p0}'**
   String expensesPerMonthCur(Object? p0);
+
+  /// No description provided for @forMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'for {p0}'**
+  String forMonth(Object? p0);
 
   /// No description provided for @expensesWithCount.
   ///
@@ -3222,7 +3198,7 @@ abstract class AppLocalizations {
   /// No description provided for @firstNShown.
   ///
   /// In en, this message translates to:
-  /// **'(first {p0} shown)'**
+  /// **' (first {p0} shown)'**
   String firstNShown(Object? p0);
 
   /// No description provided for @folderChoiceFailed.
@@ -3471,12 +3447,6 @@ abstract class AppLocalizations {
   /// **'Green arrow — helps, red dashes — hinders, grey line — related; thickness — strength. Pinch to zoom.'**
   String get graphLegend;
 
-  /// No description provided for @healthActivity7.
-  ///
-  /// In en, this message translates to:
-  /// **'HEALTH & ACTIVITY (7 DAYS)'**
-  String get healthActivity7;
-
   /// No description provided for @healthAndroidOnly.
   ///
   /// In en, this message translates to:
@@ -3582,7 +3552,7 @@ abstract class AppLocalizations {
   /// No description provided for @hindersPrefix.
   ///
   /// In en, this message translates to:
-  /// **'hinders:'**
+  /// **'hinders: '**
   String get hindersPrefix;
 
   /// No description provided for @hoursAgo.
@@ -3801,12 +3771,6 @@ abstract class AppLocalizations {
   /// **'Incoming'**
   String get incoming;
 
-  /// No description provided for @increased.
-  ///
-  /// In en, this message translates to:
-  /// **'went up'**
-  String get increased;
-
   /// No description provided for @investedAllTime.
   ///
   /// In en, this message translates to:
@@ -3831,12 +3795,6 @@ abstract class AppLocalizations {
   /// **'Just now'**
   String get justNow;
 
-  /// No description provided for @kcalUnit.
-  ///
-  /// In en, this message translates to:
-  /// **'kcal'**
-  String get kcalUnit;
-
   /// No description provided for @kcalValue.
   ///
   /// In en, this message translates to:
@@ -3860,6 +3818,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{p0} kg'**
   String kgValue(Object? p0);
+
+  /// No description provided for @oneRmApprox.
+  ///
+  /// In en, this message translates to:
+  /// **'≈ {p0} kg'**
+  String oneRmApprox(Object? p0);
 
   /// No description provided for @kindAction.
   ///
@@ -3945,6 +3909,12 @@ abstract class AppLocalizations {
   /// **'LAST 7 DAYS: {p0, plural, =1{1 EVENT} other{{p0} EVENTS}}'**
   String last7DaysEvents(int p0);
 
+  /// No description provided for @summariesNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews and the app’s own milestones, not counted: {p0}'**
+  String summariesNotCounted(Object? p0);
+
   /// No description provided for @last7Sets.
   ///
   /// In en, this message translates to:
@@ -3954,8 +3924,20 @@ abstract class AppLocalizations {
   /// No description provided for @lastAccountNote.
   ///
   /// In en, this message translates to:
-  /// **'This is the last account: net worth will again be entered manually — {p0}.'**
+  /// **' This is the last account: net worth will again be entered manually — {p0}.'**
   String lastAccountNote(Object? p0);
+
+  /// No description provided for @lastMonthOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'{p0}: the month is not over yet'**
+  String lastMonthOngoing(Object? p0);
+
+  /// No description provided for @lastAccountUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **' This is the last account: net worth will no longer be specified.'**
+  String get lastAccountUnknown;
 
   /// No description provided for @lastBackup.
   ///
@@ -3978,7 +3960,7 @@ abstract class AppLocalizations {
   /// No description provided for @lastSuffix.
   ///
   /// In en, this message translates to:
-  /// **'· last {p0}'**
+  /// **' · last {p0}'**
   String lastSuffix(Object? p0);
 
   /// No description provided for @lastTime.
@@ -4497,6 +4479,18 @@ abstract class AppLocalizations {
   /// **'Measured {p0}'**
   String measuredOn(Object? p0);
 
+  /// No description provided for @weightSince.
+  ///
+  /// In en, this message translates to:
+  /// **'since {p0}: {p1}{p2}'**
+  String weightSince(Object? p0, Object? p1, Object? p2);
+
+  /// No description provided for @weightRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{p0} measurements: {p1}–{p2}'**
+  String weightRange(Object? p0, Object? p1, Object? p2);
+
   /// No description provided for @measurement.
   ///
   /// In en, this message translates to:
@@ -4524,7 +4518,7 @@ abstract class AppLocalizations {
   /// No description provided for @memOneRm.
   ///
   /// In en, this message translates to:
-  /// **'1RM, {p0}: {p1} → now {p2} kg'**
+  /// **'1RM record, {p0}: was {p1}, now {p2}'**
   String memOneRm(Object? p0, Object? p1, Object? p2);
 
   /// No description provided for @memProcessStarted.
@@ -4542,20 +4536,8 @@ abstract class AppLocalizations {
   /// No description provided for @memWeight.
   ///
   /// In en, this message translates to:
-  /// **'Weight {p0} → now {p1}'**
-  String memWeight(Object? p0, Object? p1);
-
-  /// No description provided for @metricAWhite.
-  ///
-  /// In en, this message translates to:
-  /// **'Metric A (white)'**
-  String get metricAWhite;
-
-  /// No description provided for @metricBGrey.
-  ///
-  /// In en, this message translates to:
-  /// **'Metric B (grey)'**
-  String get metricBGrey;
+  /// **'Weight: {p0} ({p1}) → {p2} ({p3})'**
+  String memWeight(Object? p0, Object? p1, Object? p2, Object? p3);
 
   /// No description provided for @metricDayRating.
   ///
@@ -4604,6 +4586,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'metric unavailable'**
   String get metricUnavailable;
+
+  /// No description provided for @metricNoIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'no full month with income in the transactions yet'**
+  String get metricNoIncome;
+
+  /// No description provided for @metricNoNetWorth.
+  ///
+  /// In en, this message translates to:
+  /// **'net worth is not specified'**
+  String get metricNoNetWorth;
 
   /// No description provided for @metricWeight.
   ///
@@ -4662,7 +4656,7 @@ abstract class AppLocalizations {
   /// No description provided for @minutesSuffix.
   ///
   /// In en, this message translates to:
-  /// **'{p0} min'**
+  /// **' {p0} min'**
   String minutesSuffix(Object? p0);
 
   /// No description provided for @minutesValue.
@@ -4707,12 +4701,6 @@ abstract class AppLocalizations {
   /// **'Starting figures for the “Net worth” tab. You can skip this and fill it in later — the amounts are never sent anywhere.'**
   String get moneyOptionalBody;
 
-  /// No description provided for @moneySuffix.
-  ///
-  /// In en, this message translates to:
-  /// **'· money {p0}'**
-  String moneySuffix(Object? p0);
-
   /// No description provided for @monthAgo.
   ///
   /// In en, this message translates to:
@@ -4737,6 +4725,12 @@ abstract class AppLocalizations {
   /// **'Monthly limit'**
   String get monthlyLimit;
 
+  /// No description provided for @monthOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'the month is not over yet'**
+  String get monthOngoing;
+
   /// No description provided for @moreN.
   ///
   /// In en, this message translates to:
@@ -4746,7 +4740,7 @@ abstract class AppLocalizations {
   /// No description provided for @morePlan.
   ///
   /// In en, this message translates to:
-  /// **'— more than planned'**
+  /// **' — more than planned'**
   String get morePlan;
 
   /// No description provided for @multiDimNote.
@@ -4899,6 +4893,12 @@ abstract class AppLocalizations {
   /// **'Net worth · entered manually'**
   String get netWorthManual;
 
+  /// No description provided for @netWorthManualMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Net worth · entered manually, adjusted by transactions'**
+  String get netWorthManualMoved;
+
   /// No description provided for @netWorthManualHelp.
   ///
   /// In en, this message translates to:
@@ -4908,7 +4908,7 @@ abstract class AppLocalizations {
   /// No description provided for @newRecord.
   ///
   /// In en, this message translates to:
-  /// **'New record! Estimated 1RM: {p0} kg'**
+  /// **'New record! Estimated 1RM: {p0}'**
   String newRecord(Object? p0);
 
   /// No description provided for @newTxN.
@@ -4964,12 +4964,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No checkpoints — add one from the ⋮ menu'**
   String get noCheckpoints;
-
-  /// No description provided for @noDataGap.
-  ///
-  /// In en, this message translates to:
-  /// **'A break in the line means no data for that day'**
-  String get noDataGap;
 
   /// No description provided for @noData.
   ///
@@ -5265,12 +5259,6 @@ abstract class AppLocalizations {
   /// **'The nodes stay on the graph.'**
   String get nodesStay;
 
-  /// No description provided for @nodesUnit.
-  ///
-  /// In en, this message translates to:
-  /// **'nodes'**
-  String get nodesUnit;
-
   /// No description provided for @notCatennaBackup.
   ///
   /// In en, this message translates to:
@@ -5406,7 +5394,7 @@ abstract class AppLocalizations {
   /// No description provided for @outOfNetWorthSuffix.
   ///
   /// In en, this message translates to:
-  /// **'• outside net worth'**
+  /// **' • outside net worth'**
   String get outOfNetWorthSuffix;
 
   /// No description provided for @outgoing.
@@ -5522,12 +5510,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'per month'**
   String get perMonth;
-
-  /// No description provided for @perMonthByTx.
-  ///
-  /// In en, this message translates to:
-  /// **'for the month (from transactions)'**
-  String get perMonthByTx;
 
   /// No description provided for @perWeek.
   ///
@@ -5682,8 +5664,8 @@ abstract class AppLocalizations {
   /// No description provided for @previousPeriod.
   ///
   /// In en, this message translates to:
-  /// **'Previous {p0}: {p1} events{p2}{p3}'**
-  String previousPeriod(Object? p0, Object? p1, Object? p2, Object? p3);
+  /// **'Previous {p0}: {p1}'**
+  String previousPeriod(Object? p0, Object? p1);
 
   /// No description provided for @previousVersionStays.
   ///
@@ -5880,8 +5862,14 @@ abstract class AppLocalizations {
   /// No description provided for @recordWithNote.
   ///
   /// In en, this message translates to:
-  /// **'Record: {p0} kg{p1}\nAn estimate from weight and reps; sets of all exercises for this muscle are counted together.'**
+  /// **'Record: {p0}{p1}\nEstimated by a formula from weight and reps; it is more accurate up to 10 reps. Sets of all exercises for this muscle are counted together.'**
   String recordWithNote(Object? p0, Object? p1);
+
+  /// No description provided for @recordedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'recorded {p0}'**
+  String recordedOn(Object? p0);
 
   /// No description provided for @recordedHoursOf.
   ///
@@ -5898,7 +5886,7 @@ abstract class AppLocalizations {
   /// No description provided for @recoveredGroups.
   ///
   /// In en, this message translates to:
-  /// **'{p0} of {p1} groups · estimate'**
+  /// **'{p0} of {p1} trained groups · estimate'**
   String recoveredGroups(Object? p0, Object? p1);
 
   /// No description provided for @recoveredLower.
@@ -5910,7 +5898,7 @@ abstract class AppLocalizations {
   /// No description provided for @recoveryTooltip.
   ///
   /// In en, this message translates to:
-  /// **'An estimate based on typical muscle recovery time after the last workout'**
+  /// **'An estimate from the typical recovery time of a muscle group since its last workout. Load is not taken into account: after heavy volume recovery takes longer'**
   String get recoveryTooltip;
 
   /// No description provided for @recurringCaption.
@@ -6351,6 +6339,12 @@ abstract class AppLocalizations {
   /// **'{p0} {p1} of {p2}'**
   String rhythmNow(Object? p0, Object? p1, Object? p2);
 
+  /// No description provided for @partialPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'partial period'**
+  String get partialPeriod;
+
   /// No description provided for @rhythmOptionalCaps.
   ///
   /// In en, this message translates to:
@@ -6684,7 +6678,7 @@ abstract class AppLocalizations {
   /// No description provided for @secWorkoutsHint.
   ///
   /// In en, this message translates to:
-  /// **'Body: muscle map, set log, metric comparison; Today: recovery'**
+  /// **'Body: muscle map, set log; Today: recovery'**
   String get secWorkoutsHint;
 
   /// No description provided for @secondsShort.
@@ -6756,7 +6750,7 @@ abstract class AppLocalizations {
   /// No description provided for @setLogged.
   ///
   /// In en, this message translates to:
-  /// **'Set logged • 1RM ≈ {p0} kg'**
+  /// **'Set logged • 1RM {p0}'**
   String setLogged(Object? p0);
 
   /// No description provided for @setRow.
@@ -6813,12 +6807,6 @@ abstract class AppLocalizations {
   /// **'Show more ({p0})'**
   String showMore(Object? p0);
 
-  /// No description provided for @signedKg.
-  ///
-  /// In en, this message translates to:
-  /// **'{p0}{p1} kg'**
-  String signedKg(Object? p0, Object? p1);
-
   /// No description provided for @sinceDate.
   ///
   /// In en, this message translates to:
@@ -6867,10 +6855,16 @@ abstract class AppLocalizations {
   /// **'Source: {p0}'**
   String sourceLine(Object? p0);
 
+  /// No description provided for @sourceAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'the app, from your records'**
+  String get sourceAuto;
+
   /// No description provided for @specifiedIn.
   ///
   /// In en, this message translates to:
-  /// **'(specified in {p0})'**
+  /// **' (specified in {p0})'**
   String specifiedIn(Object? p0);
 
   /// No description provided for @specifiedInParen.
@@ -7047,6 +7041,18 @@ abstract class AppLocalizations {
   /// **'STEPS THIS WEEK'**
   String get stepsWeekCaps;
 
+  /// No description provided for @todayOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'today is not over yet'**
+  String get todayOngoing;
+
+  /// No description provided for @weekOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'the last week is not over yet'**
+  String get weekOngoing;
+
   /// No description provided for @stepsWeekChart.
   ///
   /// In en, this message translates to:
@@ -7197,12 +7203,6 @@ abstract class AppLocalizations {
   /// **'Tap to record'**
   String get tapToRecord;
 
-  /// No description provided for @targetGrams.
-  ///
-  /// In en, this message translates to:
-  /// **'Target: {p0} g'**
-  String targetGrams(Object? p0);
-
   /// No description provided for @targetValue.
   ///
   /// In en, this message translates to:
@@ -7346,12 +7346,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Time, min'**
   String get timeMin;
-
-  /// No description provided for @timeSuffix.
-  ///
-  /// In en, this message translates to:
-  /// **'· time {p0}'**
-  String timeSuffix(Object? p0);
 
   /// No description provided for @timeWithSpec.
   ///
@@ -7533,12 +7527,6 @@ abstract class AppLocalizations {
   /// **'Restore from archive'**
   String get unarchive;
 
-  /// No description provided for @unchanged.
-  ///
-  /// In en, this message translates to:
-  /// **'unchanged'**
-  String get unchanged;
-
   /// No description provided for @undo.
   ///
   /// In en, this message translates to:
@@ -7593,12 +7581,6 @@ abstract class AppLocalizations {
   /// **'Optional. It is filled into the event entry — the time can be changed. Only what is recorded counts.'**
   String get usualMinutesHelp;
 
-  /// No description provided for @valueSpecifiedIn.
-  ///
-  /// In en, this message translates to:
-  /// **'{p0} · specified in {p1} of {p2}'**
-  String valueSpecifiedIn(Object? p0, Object? p1, Object? p2);
-
   /// No description provided for @valuesByDay.
   ///
   /// In en, this message translates to:
@@ -7617,17 +7599,17 @@ abstract class AppLocalizations {
   /// **'{p0} (build {p1})'**
   String versionBuild(Object? p0, Object? p1);
 
-  /// No description provided for @versionHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'Version history'**
-  String get versionHistory;
-
   /// No description provided for @versionLine.
   ///
   /// In en, this message translates to:
   /// **'event: {p0} · recorded: {p1}{p2}'**
   String versionLine(Object? p0, Object? p1, Object? p2);
+
+  /// No description provided for @aboutRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'About this record'**
+  String get aboutRecord;
 
   /// No description provided for @versionNotSaved.
   ///
@@ -7644,7 +7626,7 @@ abstract class AppLocalizations {
   /// No description provided for @versionsSuffix.
   ///
   /// In en, this message translates to:
-  /// **'· versions: {p0}'**
+  /// **' · versions: {p0}'**
   String versionsSuffix(Object? p0);
 
   /// No description provided for @voidAction.
@@ -7662,7 +7644,7 @@ abstract class AppLocalizations {
   /// No description provided for @voidedSuffix.
   ///
   /// In en, this message translates to:
-  /// **'· voided {p0}'**
+  /// **' · voided {p0}'**
   String voidedSuffix(Object? p0);
 
   /// No description provided for @volume7.
@@ -7746,8 +7728,8 @@ abstract class AppLocalizations {
   /// No description provided for @weekBefore.
   ///
   /// In en, this message translates to:
-  /// **'The week before: {p0} events{p1}'**
-  String weekBefore(Object? p0, Object? p1);
+  /// **'The week before: {p0}'**
+  String weekBefore(Object? p0);
 
   /// No description provided for @weekReview.
   ///
@@ -7766,12 +7748,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'8 wk'**
   String get weeks8Short;
-
-  /// No description provided for @weight30Days.
-  ///
-  /// In en, this message translates to:
-  /// **'Over 30 days, weight {p0}'**
-  String weight30Days(Object? p0);
 
   /// No description provided for @weightChart.
   ///

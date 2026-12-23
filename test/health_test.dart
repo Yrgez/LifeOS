@@ -4,6 +4,9 @@ import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/data/health_source.dart';
 import 'package:catenna/state/app_controller.dart';
 
+/// Калории за 7 дней из снимков.
+List<int?> kcal(AppController c) => [for (final x in c.lastDaysSnapshots(7)) x?.activeCalories];
+
 void main() {
   test('итог шагов запрашивается за полные сутки, даже сегодня (иначе HC делит дневную запись пропорционально)', () {
     final i = stepsDayInterval(DateTime(2026, 11, 16, 12, 39));
@@ -56,7 +59,7 @@ void main() {
       expect(src.requestCalls, 1);
       expect(c.healthEnabled, isTrue);
       expect(c.stepsWeekHistory, [1000, 2000, 3000, 4000, 5000, 6000, 7000]);
-      expect(c.caloriesWeekHistory, [100, 200, 300, 400, 500, 600, 700]);
+      expect(kcal(c), [100, 200, 300, 400, 500, 600, 700]);
       expect(c.dailySteps, 7000);
       expect(c.activeCalories, 700);
       expect(c.lastHealthSync, now);
@@ -122,12 +125,12 @@ void main() {
       };
       final c = make();
       await c.load();
-      final calsBefore = c.caloriesWeekHistory.toList();
+      final calsBefore = kcal(c);
       c.updateHealth(steps: 8420);
       await c.connectHealth();
       expect(c.snapshotsByDay['2026-10-24']!.activitySource, 'manual'); // источник ничего не дал — число осталось ручным
       expect(c.stepsWeekHistory[5], 4000);
-      expect(c.caloriesWeekHistory[5], calsBefore[5]); // калории за вчера остались
+      expect(kcal(c)[5], calsBefore[5]); // калории за вчера остались
       expect(c.dailySteps, 8420); // шаги сегодня остались ручными
       expect(c.activeCalories, 540);
     });

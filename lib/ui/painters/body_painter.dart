@@ -45,7 +45,7 @@ class AnatomicalSilhouettePainter extends CustomPainter {
       final path = entry.value;
       final isSelected = key == selectedMuscleId;
       final m = muscles[key];
-      final color = m == null ? AppColors.muted : AppColors.recovery(m.recoveryAt(now));
+      final color = m?.lastTrainedAt == null ? AppColors.muted : AppColors.recovery(m!.recoveryAt(now));
 
       canvas.drawPath(
         path,

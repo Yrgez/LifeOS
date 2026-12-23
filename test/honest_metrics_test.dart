@@ -38,8 +38,7 @@ void main() {
         'calves': m('calves', 36, null),
       };
       final o = recoveryOverview(muscles, now);
-      expect(o.total, 4);
-      expect(o.recovered, 2);
+      expect((o.recovered, o.total), (1, 3)); // икры не тренировались: «восстановлены» — не про них
       expect(o.recovering.map((x) => x.id), ['chest', 'abs']);
       expect(o.recovering.first.hoursLeft, 50);
       expect(o.recovering.last.hoursLeft, 1); // полчаса — округление вверх

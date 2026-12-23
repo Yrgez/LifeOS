@@ -27,7 +27,9 @@ void main() {
       final c = await make(blank: true);
       expect(c.onboardingDone, isFalse);
       expect(c.isBlank, isTrue);
-      expect(c.netWorth, 0);
+      expect(c.netWorth, isNull); // не указан — не ноль
+      expect((c.stepsGoal, c.proteinGoal), (null, null)); // заводских норм нет
+      expect((c.dailySteps, c.activeCalories, c.proteinGrams), (null, null, null));
       expect(c.goals, isEmpty);
       expect(c.milestones, isEmpty);
       expect(c.salaryHistory, isEmpty);
@@ -35,8 +37,6 @@ void main() {
       expect(c.sets, isEmpty);
       expect(c.muscles.length, 12);
       expect(c.userName, '');
-      expect(c.stepsGoal, 10000);
-      expect(c.proteinGoal, 140);
     });
 
     test('любая запись человека — уже не «пусто»: примеры её не затирают', () async {
@@ -72,14 +72,18 @@ void main() {
       }
     });
 
-    test('мышцы без истории: все восстановлены, нулевой рекорд, прогрессия начинается с журнала', () async {
+    test('мышцы без истории: о восстановлении сказать нечего, рекорда нет, прогрессия начинается с журнала', () async {
       final c = await make(blank: true);
-      expect(c.recovery.recovered, c.recovery.total); // ни одной тренировки — всё восстановлено
+      expect((c.recovery.recovered, c.recovery.total), (0, 0)); // ни одной тренировки — ни одной «восстановленной» группы
       expect(c.muscles['chest']!.maxWeight, 0);
       expect(c.progression('chest'), isEmpty); // нет данных
       c.logWorkout('chest', 100, 5);
       expect(c.progression('chest'), [112.5]); // без «нулевой» базовой точки
-      expect(c.logWorkout('abs', 20, 10).isRecord, isTrue); // первый результат — всегда рекорд
+      expect((c.recovery.recovered, c.recovery.total), (0, 1)); // остальные группы не считаются
+      // в первый день сравнивать не с чем: и второй подход, и более тяжёлый — не «новый рекорд»
+      expect([c.logWorkout('abs', 20, 10).isRecord, c.logWorkout('abs', 30, 10).isRecord], [false, false]);
+      now = now.add(const Duration(days: 1));
+      expect([c.logWorkout('abs', 30, 10).isRecord, c.logWorkout('abs', 31, 10).isRecord], [false, true]);
     });
 
     test('стартовый граф пуст — без демонстрационных узлов; списки изменяемы', () async {
@@ -116,8 +120,7 @@ void main() {
       final d = AppData.fromJson({'netWorth': 5});
       expect(d.onboardingDone, isFalse);
       expect(d.userName, '');
-      expect(d.stepsGoal, 10000);
-      expect(d.proteinGoal, 140);
+      expect((d.stepsGoal, d.proteinGoal), (null, null));
     });
 
     test('демо-данные по умолчанию — «как у существующего пользователя»', () async {
@@ -131,32 +134,35 @@ void main() {
   group('настройки', () {
     test('имя очищается: пробелы, переносы, длина', () async {
       final c = await make();
-      expect(c.updateSettings(userName: '   Мария   Иванова \n'), isTrue);
+      c.setUserName('   Мария   Иванова \n');
       expect(c.userName, 'Мария Иванова');
-      c.updateSettings(userName: 'А' * 80);
+      c.setUserName('А' * 80);
       expect(c.userName.length, 40);
-      c.updateSettings(userName: '   ');
+      c.setUserName('   ');
       expect(c.userName, '');
     });
 
-    test('цели дня: допустимые значения применяются, недопустимые отклоняются целиком', () async {
+    test('цели дня: допустимые значения применяются, недопустимые отклоняются, null снимает', () async {
       final c = await make();
-      expect(c.updateSettings(stepsGoal: 12000, proteinGoal: 150), isTrue);
-      expect(c.stepsGoal, 12000);
-      expect(c.proteinGoal, 150);
+      expect((c.setStepsGoal(12000), c.setProteinGoal(150)), (true, true));
+      expect((c.stepsGoal, c.proteinGoal), (12000, 150));
 
-      expect(c.updateSettings(stepsGoal: 0), isFalse);
-      expect(c.updateSettings(stepsGoal: 100001), isFalse);
-      expect(c.updateSettings(proteinGoal: 0), isFalse);
-      expect(c.updateSettings(proteinGoal: 1001), isFalse);
-      expect(c.updateSettings(userName: 'Не должно примениться', stepsGoal: -5), isFalse);
-      expect(c.stepsGoal, 12000);
-      expect(c.userName, isNot('Не должно примениться'));
+      expect([c.setStepsGoal(0), c.setStepsGoal(100001), c.setProteinGoal(0), c.setProteinGoal(1001)], everyElement(isFalse));
+      expect((c.stepsGoal, c.proteinGoal), (12000, 150));
+
+      expect((c.setStepsGoal(null), c.setProteinGoal(null)), (true, true));
+      await c.flush();
+      final c2 = AppController(repo, clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
+      await c2.load();
+      expect((c2.stepsGoal, c2.proteinGoal), (null, null)); // снятая цель не возвращается после перезапуска
     });
 
     test('настройки переживают сохранение', () async {
       final c = await make();
-      c.updateSettings(userName: 'Мария', stepsGoal: 8000, proteinGoal: 120);
+      c
+        ..setUserName('Мария')
+        ..setStepsGoal(8000)
+        ..setProteinGoal(120);
       await c.flush();
       final c2 = AppController(repo, clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c2.load();
@@ -180,12 +186,11 @@ void main() {
       expect(c.isBlank, isFalse); // капитал указан
     });
 
-    test('пустые и недопустимые значения не затирают умолчания', () async {
+    test('пустые и недопустимые значения ничего не выдумывают', () async {
       final c = await make(blank: true);
       c.completeOnboarding(userName: '', stepsGoal: 0, proteinGoal: 5000, income: -1, expense: -1);
       expect(c.onboardingDone, isTrue);
-      expect(c.stepsGoal, 10000);
-      expect(c.proteinGoal, 140);
+      expect((c.stepsGoal, c.proteinGoal, c.netWorth), (null, null, null));
       expect(c.monthlyIncome, 0);
       expect(c.monthlyExpense, 0);
     });
@@ -236,7 +241,10 @@ void main() {
   group('сброс данных', () {
     test('чистый сброс: данные очищены, имя/цели/Health Connect сохранены', () async {
       final c = await make();
-      c.updateSettings(userName: 'Мария', stepsGoal: 8000, proteinGoal: 120);
+      c
+        ..setUserName('Мария')
+        ..setStepsGoal(8000)
+        ..setProteinGoal(120);
       c.logWorkout('chest', 100, 5);
       c.addTransaction(categoryId: 'food', amount: 700);
       c.addRecurring(categoryId: 'subs', amount: 500, dayOfMonth: 24);

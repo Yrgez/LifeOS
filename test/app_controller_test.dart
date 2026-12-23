@@ -26,8 +26,7 @@ void main() {
       expect(c.stepsWeekHistory.length, 7);
       expect(c.stepsWeekHistory.last, isNull); // нет данных ≠ 0
       expect(c.stepsWeekHistory[5], isNull);
-      expect(c.dailySteps, 0);
-      expect(c.proteinGrams, 0);
+      expect((c.dailySteps, c.proteinGrams), (null, null)); // за сегодня не введено — не «0»
     });
 
     test('тот же день: ничего не меняется', () async {
@@ -287,7 +286,7 @@ void main() {
       expect(c.addNode('   ', 'mind'), isFalse);
       final n = c.graphNodes.length;
       expect(c.addNode('Новый', 'gym'), isTrue);
-      expect(c.graphEvolutionHistory.last, (n + 1).toDouble());
+      expect(c.snapshotFor(c.now)!.graphNodes, n + 1);
     });
   });
 
@@ -459,9 +458,9 @@ void main() {
       expect(c.importBackup(jsonEncode(backup)), isFalse);
       expect(c.netWorth, 765432);
 
-      backup['netWorth'] = null;
-      expect(c.importBackup(jsonEncode(backup)), isFalse);
-      expect(c.netWorth, 765432);
+      backup['netWorth'] = null; // «не указан» — законное значение, а не повреждение
+      expect(c.importBackup(jsonEncode(backup)), isTrue);
+      expect(c.netWorth, isNull);
     });
   });
 

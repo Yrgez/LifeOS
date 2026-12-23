@@ -10,7 +10,7 @@ import 'form_dialog.dart';
 import 'health_actions.dart';
 import '../../l10n/l10n.dart';
 
-/// Карточка «Здоровье и активность»: шаги, калории, белок, 7-дневная динамика, Health Connect.
+/// Карточка здоровья: шаги, калории и белок за сегодня, шаги за неделю, Health Connect.
 class HealthCard extends StatefulWidget {
   final AppController controller;
   const HealthCard({super.key, required this.controller});
@@ -30,9 +30,9 @@ class _HealthCardState extends State<HealthCard> {
       title: auto ? tr.proteinToday : tr.activitySummary,
       actionLabel: tr.update,
       fields: [
-        if (!auto) FieldSpec('s', tr.steps, initial: '${c.dailySteps}', numeric: true),
-        if (!auto) FieldSpec('c', tr.activeCaloriesKcal, initial: '${c.activeCalories}', numeric: true),
-        FieldSpec('p', tr.proteinGParen, initial: '${c.proteinGrams}', numeric: true),
+        if (!auto) FieldSpec('s', tr.steps, initial: '${c.dailySteps ?? ''}', numeric: true),
+        if (!auto) FieldSpec('c', tr.activeCaloriesKcal, initial: '${c.activeCalories ?? ''}', numeric: true),
+        FieldSpec('p', tr.proteinGParen, initial: '${c.proteinGrams ?? ''}', numeric: true),
       ],
     );
     if (r == null || !mounted) return;
@@ -54,7 +54,7 @@ class _HealthCardState extends State<HealthCard> {
         children: [
           Row(
             children: [
-              Expanded(child: Text(tr.healthActivity7, style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold))),
+              Expanded(child: Text(tr.tabToday.toUpperCase(), style: AppText.caption)),
               if (c.healthSyncing)
                 const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent))
               else if (c.healthSupported)
@@ -95,9 +95,9 @@ class _HealthCardState extends State<HealthCard> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // равные доли ширины: на узком экране колонки переносят текст, а не вылезают за край
-              Expanded(child: _MetricCol(tr.steps, fmtMoney(c.dailySteps), tr.goalValue(fmtMoney(c.stepsGoal)))),
-              Expanded(child: _MetricCol(tr.activity, tr.kcalValue(c.activeCalories), tr.calories)),
-              Expanded(child: _MetricCol(tr.protein, tr.gramsCompact(c.proteinGrams), tr.targetGrams(c.proteinGoal))),
+              Expanded(child: _MetricCol(tr.steps, c.dailySteps == null ? '—' : fmtMoney(c.dailySteps!), c.stepsGoal == null ? null : tr.goalValue(fmtMoney(c.stepsGoal!)))),
+              Expanded(child: _MetricCol(tr.activity, c.activeCalories == null ? '—' : tr.kcalValue(c.activeCalories), tr.calories)),
+              Expanded(child: _MetricCol(tr.protein, c.proteinGrams == null ? '—' : tr.gramsCompact(c.proteinGrams), c.proteinGoal == null ? null : tr.goalValue(tr.gramsCompact(c.proteinGoal)))),
             ],
           ),
           const SizedBox(height: 14),
@@ -117,12 +117,12 @@ class _HealthCardState extends State<HealthCard> {
             ChartSemantics(
               label: tr.stepsWeekChart(describeSeries(steps, labels: c.weekLabels)),
               child: SizedBox(
-                height: 48,
+                height: 90,
                 width: double.infinity,
-                child: CustomPaint(painter: MiniSparklinePainter(data: steps, color: AppColors.bodyChart)),
+                child: CustomPaint(painter: ValueBarsPainter(values: steps, labels: c.weekLabels, color: AppColors.bodyChart, fmt: fmtCompact)),
               ),
             ),
-          if (steps.contains(null) && steps.any((x) => x != null)) Text(tr.noDataGap, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+          if (steps.last != null) Text(tr.todayOngoing, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
         ],
       ),
     );
@@ -132,7 +132,7 @@ class _HealthCardState extends State<HealthCard> {
 class _MetricCol extends StatelessWidget {
   final String title;
   final String val;
-  final String sub;
+  final String? sub; // null — человек цель не ставил
   const _MetricCol(this.title, this.val, this.sub);
 
   @override
@@ -143,8 +143,10 @@ class _MetricCol extends StatelessWidget {
         Text(title, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
         const SizedBox(height: 4),
         Text(val, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.body)),
-        const SizedBox(height: 2),
-        Text(sub, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+        if (sub != null) ...[
+          const SizedBox(height: 2),
+          Text(sub!, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+        ],
       ],
     );
   }

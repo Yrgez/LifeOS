@@ -72,7 +72,7 @@ String transactionsCsv(List<MoneyTx> txs) => _csv(
       ['id', tr.csvWhen, tr.csvType, tr.csvCategory, tr.csvAmount, tr.csvInNetWorth, tr.csvNote, tr.csvRecurring, tr.csvImport],
       [
         for (final t in txs)
-          [t.id, _dt(t.at), t.isIncome ? tr.csvIncome : tr.csvExpense, finCategory(t.categoryId)?.name ?? t.categoryId, t.amount, t.affectsNetWorth ? tr.csvYes : tr.csvNo, t.note, t.recurringId == null ? '' : tr.csvYes, t.importId],
+          [t.id, _dt(t.at), t.isTransfer ? tr.csvTransfer : (t.isIncome ? tr.csvIncome : tr.csvExpense), finCategory(t.categoryId)?.name ?? t.categoryId, t.amount, t.affectsNetWorth ? tr.csvYes : tr.csvNo, t.note, t.recurringId == null ? '' : tr.csvYes, t.importId],
       ],
     );
 

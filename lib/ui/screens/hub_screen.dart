@@ -18,6 +18,7 @@ import '../../state/app_controller.dart';
 import '../widgets/adaptive_pair.dart';
 import '../widgets/event_dialog.dart';
 import '../widgets/health_card.dart';
+import '../widgets/process_ui.dart';
 import '../widgets/task_ui.dart';
 import '../widgets/toast.dart';
 import 'bills_screen.dart';
@@ -340,8 +341,12 @@ class _StepsTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = controller;
-    final goal = c.stepsGoal;
-    final src = c.snapshotFor(c.now)?.activitySource;
+    final steps = c.dailySteps, goal = c.stepsGoal;
+    final src = steps == null
+        ? tr.noData
+        : c.snapshotFor(c.now)?.activitySource == 'health'
+            ? 'Health Connect'
+            : tr.manualShort;
     return _Tile(
       key: const ValueKey('steps_tile'),
       onTap: onTap,
@@ -355,23 +360,22 @@ class _StepsTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Text(fmtMoney(c.dailySteps), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -1)),
+                Text(steps == null ? '—' : fmtMoney(steps), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -1)),
                 const SizedBox(width: 6),
                 Text(tr.stepsUnit, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
               ],
             ),
           ),
           const SizedBox(height: 28),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.bar),
-            child: LinearProgressIndicator(value: goal <= 0 ? 0 : (c.dailySteps / goal).clamp(0.0, 1.0), minHeight: 4),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            tr.goalSource(fmtMoney(goal), src == 'health' ? 'Health Connect' : src == 'manual' ? tr.manualShort : tr.noData),
-            style: _sub,
-            maxLines: 2,
-          ),
+          // цель не поставлена — и полосы нет: мерить не от чего
+          if (goal != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadii.bar),
+              child: LinearProgressIndicator(value: ((steps ?? 0) / goal).clamp(0.0, 1.0), minHeight: 4),
+            ),
+            const SizedBox(height: 8),
+          ],
+          Text(goal == null ? src : tr.goalSource(fmtMoney(goal), src), style: _sub, maxLines: 2),
         ],
       ),
     );
@@ -419,7 +423,7 @@ class _ProcessesTile extends StatelessWidget {
         return lb.compareTo(la);
       });
     final top = sorted.first;
-    final days = {for (final e in c.eventsForProcess(top.id)) dayKey(e.at)};
+    final days = {for (final e in c.eventsForProcess(top.id)) if (!e.isSummary) dayKey(e.at)};
     final now = c.now;
     return _Tile(
       key: const ValueKey('processes_tile'),
@@ -427,6 +431,8 @@ class _ProcessesTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(tr.processDots(top.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: _sub),
+          const SizedBox(height: 10),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start, // подписи месяцев на одной линии при разном числе рядов точек
             children: [
@@ -472,8 +478,7 @@ class _ProcessesTile extends StatelessWidget {
 
   static String _processLine(LifeProcess p, ProcessActivity a, AppController c) => [
         if (p.rhythm != null) rhythmNowLabel(p.rhythm!, c.rhythmOf(p.id, count: 1).first) else tr.statusActive,
-        tr.eventsN(a.resources.events),
-        if (a.resources.minutesKnown > 0) fmtMinutes(a.resources.minutes),
+        tr.inTotal(resourceLine(a.resources, money: false)), // рядом с числами недели — за всё время
       ].join(' · ');
 }
 
@@ -574,7 +579,7 @@ class _ResourcesTile extends StatelessWidget {
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            '${LifeDimension.labels[d]} ${b.byDimension[d]!.minutesKnown > 0 ? fmtMinutes(b.byDimension[d]!.minutes) : '· ${b.byDimension[d]!.events}'}',
+                            '${LifeDimension.labels[d]} · ${resourceLine(b.byDimension[d]!, money: false)}',
                             style: const TextStyle(color: Color(0xFFC8C8CC), fontSize: 13),
                           ),
                         ),

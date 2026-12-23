@@ -32,7 +32,7 @@ class CategoriesScreen extends StatelessWidget {
 
   AppController get c => controller;
 
-  static Map<String, String> _categoryOptions() => {for (final x in pickableFinCategories()) x.id: '${x.isIncome ? tr.income : tr.expense} • ${x.name}'};
+  static Map<String, String> _categoryOptions() => {for (final x in pickableFinCategories()) x.id: finCategoryLabel(x)};
 
   Future<void> _editCategory(BuildContext context, [CustomCategory? cat]) async {
     final r = await showFormDialog(

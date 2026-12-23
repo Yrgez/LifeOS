@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/chart_text.dart';
 import '../../core/recovery_stats.dart';
+import '../../core/utils.dart';
 import '../theme.dart';
 import '../../state/app_controller.dart';
 import '../painters/anatomy_geometry.dart';
@@ -138,22 +139,22 @@ class BodyMapCard extends StatelessWidget {
                   else
                     Row(children: [Expanded(child: info), const SizedBox(width: 8), addSet]),
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(child: Text(tr.est1rm, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
-                      // настоящий максимум, а не последний подход
-                      Text(activeMuscle.maxWeight <= 0 ? '—' : tr.kgValue(activeMuscle.maxWeight.toInt()), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                    ],
+                  LeadTrailing(
+                    lead: Text(tr.est1rm, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                    // настоящий максимум, а не последний подход
+                    trailing: Text(fmtOneRm(activeMuscle.maxWeight), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   ),
                   const SizedBox(height: 8),
                   ChartSemantics(
-                    label: tr.est1rmChart(describeSeries(c.progression(activeMuscle.id))),
+                    label: tr.est1rmChart(describeSeries(c.progression(activeMuscle.id), fmt: (v) => '${v.round()}')),
                     child: SizedBox(
                       height: 42,
                       width: double.infinity,
                       child: CustomPaint(painter: MiniSparklinePainter(data: c.progression(activeMuscle.id), color: AppColors.text)),
                     ),
                   ),
+                  if (c.progressionChange(activeMuscle.id) case final x?)
+                    Text(progressionLine(x), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
                 ],
               ),
             ),
@@ -176,6 +177,10 @@ class BodyMapCard extends StatelessWidget {
     }
   }
 }
+
+/// «17.10.2026 → 19.11.2026: ≈ 82 кг → ≈ 83 кг» — что и когда на графике 1RM. Без знака и цвета: оценка не вывод.
+String progressionLine(({DateTime from, double was, DateTime to, double now}) x) =>
+    tr.progressionLine(fmtDate(x.from), fmtDate(x.to), fmtOneRm(x.was), fmtOneRm(x.now));
 
 /// «Тренировка 2 дн. назад · ещё ≈ 20 ч (оценка)» — без процента «готовности».
 String _recoveryText(MuscleRecovery r, String lastTrained) {

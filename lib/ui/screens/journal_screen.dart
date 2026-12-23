@@ -7,6 +7,7 @@ import '../../core/workout_stats.dart';
 import '../../models/models.dart';
 import '../../state/app_controller.dart';
 import '../painters/chart_painters.dart';
+import '../widgets/body_map_card.dart' show progressionLine;
 import '../widgets/chart_semantics.dart';
 import '../widgets/log_set_dialog.dart';
 import '../widgets/segment_pill.dart';
@@ -181,9 +182,10 @@ class _JournalScreenState extends State<JournalScreen> {
             child: SizedBox(
               height: 130,
               width: double.infinity,
-              child: CustomPaint(painter: VolumeBarsPainter(values: values, labels: labels, color: AppColors.bodyChart)),
+              child: CustomPaint(painter: ValueBarsPainter(values: values, labels: labels, color: AppColors.bodyChart, fmt: fmtVolume)),
             ),
           ),
+          Text(_weekly ? tr.weekOngoing : tr.todayOngoing, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
         ],
       ),
     );
@@ -222,28 +224,23 @@ class _JournalScreenState extends State<JournalScreen> {
     final series = c.progression(muscleId);
     final days = dailyStats(sets);
     final bestDay = days.isEmpty ? null : days.reduce((a, b) => a.volume >= b.volume ? a : b);
-    final delta = series.length > 1 ? series.last - series.first : 0.0;
+    final change = c.progressionChange(muscleId);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: tileDecoration(radius: AppRadii.card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(child: Text(tr.est1rmCaps((m?.name ?? '').toUpperCase()), style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold))),
-              Text(tr.signedKg(delta >= 0 ? '+' : '−', fmtDec(round1(delta.abs()))), style: TextStyle(color: delta >= 0 ? AppColors.green : AppColors.red, fontSize: 11, fontWeight: FontWeight.bold)),
-            ],
-          ),
+          Text(tr.est1rmCaps((m?.name ?? '').toUpperCase()), style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           ChartSemantics(
-            label: tr.est1rmChart(describeSeries(series)),
+            label: tr.est1rmChart(describeSeries(series, fmt: (v) => '${v.round()}')),
             child: SizedBox(height: 70, width: double.infinity, child: CustomPaint(painter: MiniSparklinePainter(data: series, color: AppColors.bodyChart))),
           ),
+          if (change != null) Text(progressionLine(change), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
           const SizedBox(height: 8),
           Text(
-            tr.recordWithNote(fmtDec(m?.maxWeight ?? 0), bestDay == null ? '' : tr.bestVolumeDay(fmtVolume(bestDay.volume), shortDate(bestDay.day))),
+            tr.recordWithNote(fmtOneRm(m?.maxWeight ?? 0), bestDay == null ? '' : tr.bestVolumeDay(fmtVolume(bestDay.volume), shortDate(bestDay.day))),
             style: const TextStyle(color: AppColors.muted, fontSize: 11),
           ),
         ],
@@ -297,15 +294,13 @@ class _JournalScreenState extends State<JournalScreen> {
       decoration: tileDecoration(radius: AppRadii.card),
       child: Row(
         children: [
-          CircleAvatar(radius: 4, backgroundColor: m == null ? Colors.white24 : AppColors.recovery(m.recoveryAt(c.now))),
-          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(m?.name ?? s.muscleId, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                 Text(
-                  tr.setRow(fmtDec(s.weight), s.reps, fmtVolume(s.volume), fmtDec(s.estimated1RM)),
+                  tr.setRow(fmtDec(s.weight), s.reps, fmtVolume(s.volume), fmtOneRm(s.estimated1RM)),
                   style: const TextStyle(color: AppColors.muted, fontSize: 11),
                 ),
               ],

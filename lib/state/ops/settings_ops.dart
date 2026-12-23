@@ -29,15 +29,19 @@ extension SettingsOps on AppController {
     return true;
   }
 
-  /// Меняет настройки. false — значение недопустимо (ничего не изменено).
-  bool updateSettings({String? userName, int? stepsGoal, int? proteinGoal}) {
-    if (stepsGoal != null && (stepsGoal < 1 || stepsGoal > 100000)) return _reject('updateSettings', 'stepsGoal != null && (stepsGoal < 1 || stepsGoal > 100000)');
-    if (proteinGoal != null && (proteinGoal < 1 || proteinGoal > 1000)) return _reject('updateSettings', 'proteinGoal != null && (proteinGoal < 1 || proteinGoal > 1000)');
-    _commit(() {
-      if (userName != null) _d.userName = _cleanName(userName);
-      if (stepsGoal != null) _d.stepsGoal = stepsGoal;
-      if (proteinGoal != null) _d.proteinGoal = proteinGoal;
-    });
+  void setUserName(String name) => _commit(() => _d.userName = _cleanName(name));
+
+  /// Цель по шагам на день; null снимает: заводской цели нет, её ставит человек.
+  bool setStepsGoal(int? v) {
+    if (v != null && (v < 1 || v > 100000)) return _reject('setStepsGoal', 'v < 1 || v > 100000');
+    _commit(() => _d.stepsGoal = v);
+    return true;
+  }
+
+  /// Цель по белку на день, г; null снимает.
+  bool setProteinGoal(int? v) {
+    if (v != null && (v < 1 || v > 1000)) return _reject('setProteinGoal', 'v < 1 || v > 1000');
+    _commit(() => _d.proteinGoal = v);
     return true;
   }
 
@@ -66,7 +70,7 @@ extension SettingsOps on AppController {
       _d.userName = _cleanName(userName);
       if (stepsGoal != null && stepsGoal >= 1 && stepsGoal <= 100000) _d.stepsGoal = stepsGoal;
       if (proteinGoal != null && proteinGoal >= 1 && proteinGoal <= 1000) _d.proteinGoal = proteinGoal;
-      if (netWorth != null) _d.netWorth = netWorth;
+      if (netWorth != null && _d.accounts.isEmpty) _d.netWorth = netWorth; // при счетах капитал — их остатки
       if (income != null && income >= 0) _d.monthlyIncome = income;
       if (expense != null && expense >= 0) _d.monthlyExpense = expense;
       _d.onboardingDone = true;

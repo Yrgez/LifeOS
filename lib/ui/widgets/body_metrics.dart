@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/body_stats.dart';
@@ -13,7 +15,7 @@ import 'form_dialog.dart';
 import 'toast.dart';
 import '../../l10n/l10n.dart';
 
-/// Вес, ИМТ и цель по весу. Только факты: последний замер, изменение за 30 дней в килограммах,
+/// Вес, ИМТ и цель по весу. Только факты: последний замер с датой, изменение с датой, от которой оно считается,
 /// ИМТ с категорией ВОЗ и оговоркой. Без оценок «хорошо/плохо» — цель задаёт человек.
 class BodyMetrics extends StatelessWidget {
   final AppController controller;
@@ -92,24 +94,30 @@ class BodyMetrics extends StatelessWidget {
                   if (c.weights.length >= 2)
                     Builder(builder: (context) {
                       final recent = [for (final w in c.weights.skip(c.weights.length > 30 ? c.weights.length - 30 : 0)) w.kg];
-                      return ChartSemantics(
-                        label: tr.weightChart(describeSeries(recent)),
-                        child: SizedBox(
-                          height: 28,
-                          width: double.infinity,
-                          child: CustomPaint(painter: MiniSparklinePainter(data: recent, color: AppColors.text)),
-                        ),
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ChartSemantics(
+                            label: tr.weightChart(describeSeries(recent)),
+                            child: SizedBox(
+                              height: 28,
+                              width: double.infinity,
+                              child: CustomPaint(painter: MiniSparklinePainter(data: recent, color: AppColors.text)),
+                            ),
+                          ),
+                          Text(tr.weightRange(recent.length, fmtDec(recent.reduce(min)), fmtKg(recent.reduce(max))), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                          const SizedBox(height: 10),
+                        ],
                       );
                     }),
                   const Spacer(),
-                  Text(
-                    last == null
-                        ? tr.tapToRecord
-                        : change == null
-                            ? tr.measuredOn(fmtDate(last.at))
-                            : tr.days30Change(change.delta > 0 ? '+' : change.delta < 0 ? '−' : '±', fmtKg(change.delta.abs())),
-                    style: _sub,
-                  ),
+                  Text(last == null ? tr.tapToRecord : tr.measuredOn(fmtDate(last.at)), style: _sub),
+                  if (change != null)
+                    Text(
+                      tr.weightSince(fmtDate(change.from.at), change.delta > 0 ? '+' : change.delta < 0 ? '−' : '±', fmtKg(change.delta.abs())),
+                      key: const ValueKey('weight_change'),
+                      style: _sub,
+                    ),
                 ],
               ),
             ),
@@ -130,6 +138,7 @@ class BodyMetrics extends StatelessWidget {
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                   ),
                   const Spacer(),
+                  if (index != null) Text(tr.bmiMeasuredOn(fmtDate(last!.at)), style: _sub),
                   Text(tr.bmiCaveat, style: _sub),
                 ],
               ),
@@ -197,14 +206,6 @@ class BodyMetrics extends StatelessWidget {
                   ],
                 ),
               ),
-              if (c.bodyGoal != null && change != null) ...[
-                const SizedBox(height: 10),
-                // факт рядом с целью — без оценки
-                Text(
-                  tr.weight30Days(change.delta == 0 ? tr.unchanged : tr.changedBy(change.delta > 0 ? tr.increased : tr.decreased, fmtKg(change.delta.abs()))),
-                  style: _sub,
-                ),
-              ],
             ],
           ),
         ),

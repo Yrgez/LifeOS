@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:catenna/core/utils.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/models/life_event.dart';
@@ -48,20 +49,37 @@ void main() {
       final cps = c.goals.last.checkpoints;
       expect(cps.map((e) => e.isCompleted), [false, false]);
       c.updateWealth(netWorth: 5000000, income: 520000);
+      expect(cps.map((e) => e.isCompleted), [true, false]); // план дохода — намерение, а не доход
+      c.addTransaction(categoryId: 'salary', amount: 520000, at: DateTime(2026, 9, 10));
       expect(cps.map((e) => e.isCompleted), [true, true]);
     });
 
-    test('доход: первая операция не снимает достигнутое по плану, исправленный план — снимает', () async {
+    test('дата выполнения — день факта, а не день, когда добавлен чекпоинт', () async {
       final c = await make();
       final id = newGoal(c);
-      c.updateWealth(income: 150000);
-      c.addCheckpoint(id, '', link: const MetricLink(kind: MetricLink.income, target: 120000));
-      final cp = c.goals.last.checkpoints.single;
-      expect(cp.isCompleted, isTrue);
-      c.addTransaction(categoryId: 'salary', amount: 5000);
-      expect(cp.isCompleted, isTrue);
-      c.updateWealth(income: 100000);
-      expect(cp.isCompleted, isFalse);
+      c.logWorkout('chest', 160, 1, daysAgo: 3);
+      c.logWorkout('chest', 170, 1, daysAgo: 1);
+      c.addTransaction(categoryId: 'salary', amount: 90000, at: DateTime(2026, 8, 5));
+      c.addTransaction(categoryId: 'side', amount: 60000, at: DateTime(2026, 8, 25));
+      c.addTransaction(categoryId: 'salary', amount: 300000, at: DateTime(2026, 9, 5));
+      c.updateWealth(netWorth: 7000000);
+      now = DateTime(2026, 10, 30, 12);
+      c.refresh();
+      c.addCheckpoint(id, '', link: bench150);
+      c.addCheckpoint(id, '', link: const MetricLink(kind: MetricLink.income, target: 150000));
+      c.addCheckpoint(id, '', link: const MetricLink(kind: MetricLink.netWorth, target: 7000000));
+      expect([for (final cp in c.goals.last.checkpoints) dayKey(cp.at!)], ['2026-10-21', '2026-08-25', '2026-10-24']);
+    });
+
+    test('без данных сравнивать не с чем: капитал не указан, подходов и доходов нет', () {
+      final c = AppController(MemoryAppRepository(), clock: () => now, initialData: (n) => AppData.blank(now: n))..updateWealth(income: 900000);
+      for (final link in const [
+        MetricLink(kind: MetricLink.oneRM, muscleId: 'chest', target: 10),
+        MetricLink(kind: MetricLink.netWorth, target: 1),
+        MetricLink(kind: MetricLink.income, target: 1),
+      ]) {
+        expect(c.metricValue(link), isNull, reason: link.kind);
+      }
     });
 
     test('две цели, созданные в одно мгновение, — две цели', () async {

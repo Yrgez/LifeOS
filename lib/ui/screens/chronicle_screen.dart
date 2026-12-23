@@ -153,7 +153,7 @@ class _DayTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = day;
-    final snapshot = d.snapshot == null ? '' : _snapshotLine(d.snapshot!);
+    final snapshot = d.snapshot == null ? '' : _snapshotLine(d.snapshot!, netWorth: d.netWorthChanged);
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
@@ -192,13 +192,14 @@ class _DayTile extends StatelessWidget {
     return '${dayMonth(d)}, ${dayNames[d.weekday - 1]}';
   }
 
-  /// Состояние дня: только известные значения.
-  static String _snapshotLine(DaySnapshot s) => [
+  /// Состояние дня: только известные значения; у шагов и калорий — откуда они.
+  static String _snapshotLine(DaySnapshot s, {required bool netWorth}) => [
         if (s.steps != null) tr.mdSteps(fmtMoney(s.steps!)),
         if (s.activeCalories != null) tr.kcalValue(s.activeCalories),
+        if (EventSource.labels[s.activitySource] case final src? when s.steps != null || s.activeCalories != null) src,
         if (s.protein != null) tr.proteinGrams(s.protein),
         if (s.sleepMinutes != null) tr.sleepValue(fmtMinutes(s.sleepMinutes!)),
-        if (s.netWorth != null) '${tr.mdNetWorth(fmtCur(s.netWorth!))}${s.netWorthFixes.isEmpty ? '' : tr.netWorthFixed(s.netWorthFixes.map((f) => fmtCur(f.was)).join(' → '))}',
+        if (netWorth && s.netWorth != null) '${tr.mdNetWorth(fmtCur(s.netWorth!))}${s.netWorthFixes.isEmpty ? '' : tr.netWorthFixed(s.netWorthFixes.map((f) => fmtCur(f.was)).join(' → '))}',
       ].join(' · ');
 }
 

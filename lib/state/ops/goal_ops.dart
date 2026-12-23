@@ -7,39 +7,58 @@ extension GoalOps on AppController {
 
   /// Лучшее значение метрики в журналах — по нему выполняется привязанный чекпоинт. Цель, однажды достигнутая,
   /// не «отменяется» от того, что капитал потом снизился: достижение — факт прошлого. Откатывается чекпоинт,
-  /// только если исправлены сами данные (удалён ошибочный подход). null — метрика недоступна (мышцы нет).
+  /// только если исправлены сами данные (удалён ошибочный подход). null — данных для метрики нет.
   double? metricValue(MetricLink link) {
     switch (link.kind) {
       case MetricLink.oneRM:
-        return _d.muscles[link.muscleId]?.maxWeight; // рекорд — уже лучшее значение из журнала подходов
+        final best = _d.muscles[link.muscleId]?.maxWeight ?? 0; // рекорд — уже лучшее значение из журнала подходов
+        return best > 0 ? best : null;
       case MetricLink.netWorth:
-        return _memo('peakNetWorth', () {
-          var best = netWorth;
-          for (final x in _d.snapshots.values) {
-            if (x.netWorth != null && x.netWorth! > best) best = x.netWorth!;
-          }
-          return best;
-        }).toDouble();
+        return _memo('peakNetWorth', () => [netWorth, for (final x in _d.snapshots.values) x.netWorth].nonNulls.fold<int?>(null, (a, v) => a == null || v > a ? v : a))?.toDouble();
       case MetricLink.income:
-        return incomeEvidence.toDouble();
+        return incomeEvidence?.toDouble();
       default:
         return null;
     }
   }
 
-  /// Доход для автоматических чекпоинтов: лучший полный месяц по журналу операций, если доходы там есть;
-  /// иначе — плановый (указанный вручную и так подписанный).
-  int get incomeEvidence => _memo('incomeEvidence', () {
-        if (!_d.transactions.any((t) => t.isIncome)) return _d.monthlyIncome;
+  /// Доход для автоматических чекпоинтов: лучший полный месяц по журналу операций. План — намерение, а не доход:
+  /// он ничего не доказывает. null — полного месяца с доходом в журнале нет.
+  int? get incomeEvidence => _memo('incomeEvidence', () {
         final now = _clock();
         final current = now.year * 12 + now.month;
         final byMonth = <int, int>{};
         for (final t in _d.transactions) {
           final m = t.at.year * 12 + t.at.month;
-          if (t.isIncome && m < current) byMonth[m] = (byMonth[m] ?? 0) + t.amount; // текущий месяц ещё не полный
+          if (t.isEarning && m < current) byMonth[m] = (byMonth[m] ?? 0) + t.amount; // текущий месяц ещё не полный
         }
-        return byMonth.values.fold(0, (a, b) => a > b ? a : b);
+        return byMonth.isEmpty ? null : byMonth.values.reduce(max);
       });
+
+  /// Когда метрика впервые дошла до цели — по самим журналам, а не по тому, когда это заметило приложение: подход,
+  /// дневной снимок, поступление, с которым месяц набрал сумму. Факта с датой нет (рекорд до журнала) — сейчас.
+  DateTime _factDate(MetricLink link) {
+    final now = _clock();
+    DateTime? at;
+    switch (link.kind) {
+      case MetricLink.oneRM:
+        at = _d.workoutSets.where((s) => s.muscleId == link.muscleId && s.estimated1RM >= link.target).firstOrNull?.at;
+      case MetricLink.netWorth:
+        final day = _d.snapshots.values.where((x) => x.day.compareTo(_d.lastDay) < 0 && x.netWorth != null && x.netWorth! >= link.target).firstOrNull;
+        if (day != null) at = dayFromKey(day.day);
+      case MetricLink.income:
+        final byMonth = <int, int>{};
+        for (final t in _d.transactions.where((t) => t.isEarning)) {
+          final m = t.at.year * 12 + t.at.month;
+          byMonth[m] = (byMonth[m] ?? 0) + t.amount;
+          if (byMonth[m]! >= link.target) {
+            at = t.at;
+            break;
+          }
+        }
+    }
+    return at == null || at.isAfter(now) ? now : at;
+  }
 
   String _linkTitle(MetricLink l) {
     switch (l.kind) {
@@ -217,10 +236,8 @@ extension GoalOps on AppController {
         final v = metricValue(link);
         final done = v != null && v >= link.target;
         if (done == cp.isCompleted) continue;
-        // отмечен по плановому доходу: первые операции меняют источник, а не исправляют данные. Снимается, если изменён сам план
-        if (!done && link.kind == MetricLink.income && _d.monthlyIncome >= link.target) continue;
         cp.isCompleted = done;
-        cp.at = done ? _clock() : null;
+        cp.at = done ? _factDate(link) : null;
         AppLog.i('data', done ? 'checkpoint reached by data' : 'checkpoint no longer reached', {'goal': g.id, 'checkpoint': g.checkpoints.indexOf(cp), 'metric': link.kind});
       }
       if (g.isComplete && !g.celebrated) {
@@ -239,14 +256,17 @@ extension GoalOps on AppController {
 
   /// Веха «Достигнута цель» — событие журнала (источник — приложение), связанное с целью. Без _commit:
   /// вызывается из [_syncDerived], которое уже внутри изменения.
+  /// Время вехи — когда выполнен последний чекпоинт, но не раньше постановки цели; время записи — сейчас.
   void _addAutoMilestone(GlobalGoal g) {
     if (_d.events.length >= _maxEvents) return AppLog.w('data', 'event log is full — goal milestone not recorded', {'goal': g.id});
     final now = _clock();
+    final dates = [g.createdAt, for (final cp in g.checkpoints) cp.at].nonNulls;
+    final reached = dates.isEmpty ? now : dates.reduce((a, b) => b.isAfter(a) ? b : a);
     final dims = goalFact(g.id, currentEvents(_d.events), _d.processes).dimensions;
     final title = tr.milestoneGoalAchieved(g.title);
     final e = LifeEvent(
       id: _newId('ev_'),
-      at: now,
+      at: reached.isAfter(now) ? now : reached,
       recordedAt: now,
       dimensions: dims.isNotEmpty ? dims : [LifeDimension.fromCategory(g.category)],
       kind: LifeEventKind.milestone,

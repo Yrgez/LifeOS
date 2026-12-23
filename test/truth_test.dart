@@ -62,13 +62,14 @@ void main() {
     });
   });
 
-  test('доход для чекпоинтов: лучший полный месяц по журналу, иначе план', () async {
+  test('доход для чекпоинтов: лучший полный месяц по журналу; план и перевод себе — не доход', () async {
     final c = make();
     await c.load();
     c.updateWealth(income: 300000);
-    expect(c.incomeEvidence, 300000);
-    c.addTransaction(categoryId: 'salary', amount: 250000, at: DateTime(2026, 10, 5));
     c.addTransaction(categoryId: 'salary', amount: 999999, at: DateTime(2026, 11, 5)); // текущий месяц не полный
+    c.addTransaction(categoryId: 'transfer_in', amount: 500000, at: DateTime(2026, 9, 5));
+    expect(c.incomeEvidence, isNull);
+    c.addTransaction(categoryId: 'salary', amount: 250000, at: DateTime(2026, 10, 5));
     expect(c.incomeEvidence, 250000);
     c.addTransaction(categoryId: 'salary', amount: 400000, at: DateTime(2026, 8, 5)); // достигнутое не забывается
     expect(c.incomeEvidence, 400000);

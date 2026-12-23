@@ -1,6 +1,9 @@
 import '../l10n/l10n.dart';
 
-/// Категория операции. Набор фиксированный: тип операции (доход/расход) определяется категорией.
+/// Перевод между своими счетами: ушло и пришло. Не доход и не расход — в итоги и в капитал не входит.
+const kTransferOut = 'transfer_out', kTransferIn = 'transfer_in';
+
+/// Категория операции: ею определяется тип операции (доход, расход, перевод).
 class FinCategory {
   final String id;
   final String name;
@@ -9,6 +12,8 @@ class FinCategory {
   /// Ключ значка; сам значок и цвет — в интерфейсе (`lib/ui/category_style.dart`).
   final String iconKey;
   const FinCategory(this.id, this.name, this.isIncome, this.iconKey);
+
+  bool get isTransfer => id == kTransferOut || id == kTransferIn;
 }
 
 /// Встроенные категории на текущем языке (список строится один раз на язык: finCategory зовут на каждой строке операции).
@@ -30,6 +35,9 @@ List<FinCategory> _buildBuiltin() => List.unmodifiable(<FinCategory>[
   FinCategory('side', tr.catSideIncome, true, 'side'),
   FinCategory('invest', tr.catInvest, true, 'invest'),
   FinCategory('other_inc', tr.catOther, true, 'other'),
+  // между своими счетами
+  FinCategory(kTransferOut, tr.catTransferOut, false, 'transfer'),
+  FinCategory(kTransferIn, tr.catTransferIn, true, 'transfer'),
 ]);
 
 /// Значки, доступные своим категориям: ключ хранится в данных, сам значок — в интерфейсе (`category_style.dart`).
@@ -51,10 +59,14 @@ FinCategory customFinCategory(String id, String name, bool isIncome, String icon
 List<FinCategory> get allFinCategories => [...kFinCategories, ..._custom];
 
 /// Категории для выбора: встроенные и свои без архивных. [keep] — оставить архивную, если её выбрала уже существующая запись.
+/// С [income] — только доходы или только расходы, без переводов.
 List<FinCategory> pickableFinCategories({bool? income, String? keep}) => [
       for (final c in allFinCategories)
-        if ((income == null || c.isIncome == income) && (!_archived.contains(c.id) || c.id == keep)) c,
+        if ((income == null || (c.isIncome == income && !c.isTransfer)) && (!_archived.contains(c.id) || c.id == keep)) c,
     ];
+
+/// Подпись категории в общем списке: «Расход • Еда»; у перевода направление уже в названии.
+String finCategoryLabel(FinCategory c) => c.isTransfer ? c.name : '${c.isIncome ? tr.income : tr.expense} • ${c.name}';
 
 FinCategory? finCategory(String id) {
   for (final c in kFinCategories) {

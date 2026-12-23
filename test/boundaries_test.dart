@@ -26,8 +26,9 @@ const _allowed = <String, Set<String>>{
   'body_ops.dart': {
     'activeCalories', 'bodyGoal', 'dailySteps', 'heightCm', 'muscles', 'proteinGrams', 'removedHealthWeights', 'snapshots', 'weights', 'workoutSets', //
   },
-  // применение правил разбора меняет категорию уже загруженных операций
-  'category_ops.dart': {'categories', 'importRules', 'transactions'},
+  // применение правил разбора меняет категорию уже загруженных операций, а с ней — события этих операций и капитал,
+  // если расход оказался переводом себе или наоборот
+  'category_ops.dart': {'categories', 'events', 'importRules', 'netWorth', 'transactions'},
   'checkin_ops.dart': {'checkIns'},
   // обзор недели может сменить статусы процессов
   'event_ops.dart': {'events', 'processes'},

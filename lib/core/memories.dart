@@ -50,9 +50,9 @@ Memory? memoryFor({
     final lines = <MemoryLine>[];
 
     final wThen = _weightNear(weights, day, 7);
-    final wNow = weights.isEmpty ? null : weights.last;
+    final wNow = _weightNear(weights, DateTime(now.year, now.month, now.day), 7); // старый замер — не «сейчас»
     if (wThen != null && wNow != null && !identical(wThen, wNow)) {
-      lines.add(MemoryLine(tr.memWeight(fmtKg(wThen.kg), fmtKg(wNow.kg))));
+      lines.add(MemoryLine(tr.memWeight(fmtKg(wThen.kg), fmtDate(wThen.at), fmtKg(wNow.kg), fmtDate(wNow.at))));
     }
 
     // рекорды 1RM: лучший до того дня и лучший сейчас — по группам, где они выросли (до двух строк)
@@ -68,7 +68,7 @@ Memory? memoryFor({
         if ((nowBest[e.key] ?? 0) > e.value + 0.5) (id: e.key, then: e.value, now: nowBest[e.key]!),
     ]..sort((a, b) => (b.now - b.then).compareTo(a.now - a.then));
     for (final g in grown.take(2)) {
-      lines.add(MemoryLine(tr.memOneRm(muscles[g.id]?.name ?? g.id, g.then.round(), g.now.round())));
+      lines.add(MemoryLine(tr.memOneRm(muscles[g.id]?.name ?? g.id, fmtOneRm(g.then), fmtOneRm(g.now))));
     }
 
     final snap = snapshots[dayKey(day)];

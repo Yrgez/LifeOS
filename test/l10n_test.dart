@@ -52,6 +52,13 @@ void main() {
         expect(cyrillic.hasMatch(e), isFalse, reason: '$k: $e');
       }
     });
+
+    test('пробелы по краям одинаковы: такие тексты приклеиваются к соседним («1 h» + « 40 min»)', () {
+      String edges(String s) => '${s.startsWith(' ')}/${s.endsWith(' ')}';
+      for (final k in keys(en)) {
+        expect(edges(en[k] as String), edges(ru[k] as String), reason: k);
+      }
+    });
   });
 
   group('форматы по языку', () {

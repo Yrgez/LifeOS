@@ -24,7 +24,7 @@ void main() {
     c.updateHealth(steps: 8000, calories: 400, protein: 90);
     now = DateTime(2026, 12, 11, 0, 30);
     c.refresh();
-    expect(c.dailySteps, 0);
+    expect(c.dailySteps, isNull);
     c.updateHealth(steps: 100);
 
     now = DateTime(2026, 12, 10, 19); // телефон перешёл на местное время
@@ -50,7 +50,7 @@ void main() {
     for (var d = 11; d <= 13; d++) {
       now = DateTime(2026, 12, d, 12);
       c.refresh();
-      expect((c.dailySteps, steps(c, now)), (0, null));
+      expect((c.dailySteps, steps(c, now)), (null, null));
     }
     expect(steps(c, DateTime(2026, 12, 10)), 5000);
   });
@@ -61,7 +61,7 @@ void main() {
     c.updateHealth(steps: 7000);
     now = DateTime(2026, 12, 11, 0, 0, 20); // refresh ещё не сработал
     c.updateHealth(protein: 30);
-    expect((c.dailySteps, c.proteinGrams), (0, 30));
+    expect((c.dailySteps, c.proteinGrams), (null, 30));
     expect((steps(c, DateTime(2026, 12, 10)), steps(c, now)), (7000, null));
     expect(c.snapshotFor(DateTime(2026, 12, 10))!.protein, isNull);
   });

@@ -129,16 +129,16 @@ extension FinanceOps on AppController {
 
   // ---------------- финансы: операции ----------------
 
-  /// Капитал указан вручную (счетов нет): только тогда операции его меняют. При счетах капитал — сумма их
-  /// остатков, а ручное число скрыто: новая операция его не трогает и так и помечается (`affectsNetWorth` = false),
-  /// иначе после удаления счетов оно оказалось бы сдвинуто на все траты «счётного» времени.
-  bool get _manualNetWorth => _d.accounts.isEmpty;
+  /// Сдвигает названный капитал на [by]; неназванный остаётся неназванным.
+  void _shiftNetWorth(int by) {
+    if (_d.netWorth case final was?) _d.netWorth = was + by;
+  }
 
   /// Операция — факт: дата позже сегодняшней — опечатка (будущие платежи — счета и повторяющиеся операции).
   bool _isFutureDay(DateTime at) => dateOnly(at).isAfter(dateOnly(_clock()));
 
-  /// Добавляет операцию. Тип (доход/расход) определяет категория. При [affectsNetWorth] ручной капитал
-  /// меняется на сумму операции (только пока счетов нет); удаление операции откатит ровно это изменение.
+  /// Добавляет операцию. Тип (доход, расход, перевод) определяет категория. При [affectsNetWorth] названный капитал
+  /// меняется на сумму операции (см. [netWorthManual]); удаление операции откатит ровно это изменение.
   bool addTransaction({
     required String categoryId,
     required int amount,
@@ -159,7 +159,7 @@ extension FinanceOps on AppController {
       amount: amount,
       categoryId: categoryId,
       note: note.trim(),
-      affectsNetWorth: affectsNetWorth && _manualNetWorth,
+      affectsNetWorth: affectsNetWorth && netWorthManual && !cat.isTransfer,
     );
     _commit(() => _insertTx(tx, applyNetWorth: true));
     return true;
@@ -173,7 +173,7 @@ extension FinanceOps on AppController {
     _commit(() {
       removed = _d.transactions.removeAt(i);
       _pending.deleteTx(removed.id);
-      if (removed.affectsNetWorth) _d.netWorth -= removed.signed;
+      if (removed.affectsNetWorth) _shiftNetWorth(-removed.signed);
       _importOf(removed)?.removedRows.add(_importKeyOf(removed));
     });
     _syncEventsOfTxs({id: (removed, null)});
@@ -215,12 +215,11 @@ extension FinanceOps on AppController {
     if (amount > kMaxAmount) return _reject('updateTransaction', 'amount > kMaxAmount');
     final old = _d.transactions[i];
     if (at != old.at && _isFutureDay(at)) return _reject('updateTransaction', 'at is in the future');
-    // при счетах ручной капитал скрыт: отметка «учитывать в капитале» у операции не меняется
-    final updated = _editedTx(old, cat, amount: amount, at: at, note: note.trim(), affectsNetWorth: _manualNetWorth ? affectsNetWorth : old.affectsNetWorth);
+    // капитал по счетам или не назван: отметка «учитывать в капитале» у операции не меняется
+    final updated = _editedTx(old, cat, amount: amount, at: at, note: note.trim(), affectsNetWorth: netWorthManual ? affectsNetWorth : old.affectsNetWorth);
     if (updated == null) return true;
     _commit(() {
-      if (old.affectsNetWorth) _d.netWorth -= old.signed;
-      if (updated.affectsNetWorth) _d.netWorth += updated.signed;
+      _moveNetWorth(old, updated);
       _d.transactions.removeAt(i);
       insertSorted(_d.transactions, updated, compareTxs); // дата могла измениться
       _pending.upsertTx(updated);
@@ -229,8 +228,14 @@ extension FinanceOps on AppController {
     return true;
   }
 
+  /// Влияние правки операции на названный капитал: прежнее откатывается, новое применяется.
+  void _moveNetWorth(MoneyTx old, MoneyTx updated) =>
+      _shiftNetWorth((updated.affectsNetWorth ? updated.signed : 0) - (old.affectsNetWorth ? old.signed : 0));
+
   /// Новая редакция операции: прежние значения дописаны в её журнал правок. null — ничего не изменилось.
+  /// Перевод между своими счетами капитал не меняет, что бы ни было отмечено.
   MoneyTx? _editedTx(MoneyTx old, FinCategory cat, {required int amount, required DateTime at, required String note, required bool affectsNetWorth}) {
+    if (cat.isTransfer) affectsNetWorth = false;
     final was = [
       if (old.amount != amount || old.isIncome != cat.isIncome) tr.wasAmount(old.isIncome ? '+' : '−', fmtCur(old.amount)),
       if (old.at != at) tr.wasDate(fmtDate(old.at)),
@@ -260,7 +265,7 @@ extension FinanceOps on AppController {
   /// по её id: «после» нет — удалена (сумма из события уходит, само событие остаётся), «до» нет — удаление отменено.
   /// Сумму и дату, поправленные в событии вручную, не трогаем.
   void _syncEventsOfTxs(Map<String, (MoneyTx?, MoneyTx?)> edits) {
-    int? money(MoneyTx? t) => t == null || t.isIncome ? null : t.amount;
+    int? money(MoneyTx? t) => t == null || !t.isExpense ? null : t.amount;
     for (final e in events.where((e) => e.source == EventSource.auto && e.refs.any((r) => r.type == EventRef.transaction && edits.containsKey(r.id))).toList()) {
       final (old, now) = edits[e.refs.firstWhere((r) => r.type == EventRef.transaction && edits.containsKey(r.id)).id]!;
       final c = e.cost;
@@ -343,16 +348,17 @@ extension FinanceOps on AppController {
     _commit(() {
       for (var k = 0; k < p.fresh.length; k++) {
         final r = p.fresh[k];
+        // правила человека — первыми; не подошло ни одно — категория по умолчанию
+        final cat = finCategory(categoryByRules(r.note, r.signed > 0, _d.importRules) ?? '') ?? (r.signed > 0 ? inc : exp);
         _insertTx(
           MoneyTx(
             id: _newId('tx_'),
             at: r.at,
             isIncome: r.signed > 0,
             amount: r.signed.abs(),
-            // правила человека — первыми; не подошло ни одно — категория по умолчанию
-            categoryId: categoryByRules(r.note, r.signed > 0, _d.importRules) ?? (r.signed > 0 ? incomeCategory : expenseCategory),
+            categoryId: cat.id,
             note: r.note,
-            affectsNetWorth: affectsNetWorth && _manualNetWorth,
+            affectsNetWorth: affectsNetWorth && netWorthManual && !cat.isTransfer,
             importId: id,
             importKey: r.fingerprint, // день — как в выписке: после смены пояса он читался бы из операции другим
           ),
@@ -385,7 +391,7 @@ extension FinanceOps on AppController {
       _d.transactions.removeWhere((t) {
         if (t.importId != importId) return false;
         _pending.deleteTx(t.id);
-        if (t.affectsNetWorth) _d.netWorth -= t.signed;
+        if (t.affectsNetWorth) _shiftNetWorth(-t.signed);
         removed[t.id] = (t, null);
         return true;
       });
@@ -403,11 +409,12 @@ extension FinanceOps on AppController {
   /// Итоги шести месяцев по [month] включительно: проход по всему журналу — в кэше, а не при каждой перерисовке.
   List<MonthTotals> monthsTrend(DateTime month) => _memo(('monthsTrend', ymKey(month)), () => lastMonthsTotals(_d.transactions, month, 6));
 
-  /// Лимит расходов на месяц по категории; [limit] ≤ 0 снимает лимит. Только для категорий расходов.
+  /// Лимит расходов на месяц по категории; [limit] ≤ 0 снимает лимит. Только для категорий расходов (перевод — не расход).
   bool setBudget(String categoryId, int limit) {
     final cat = finCategory(categoryId);
     if (cat == null) return _reject('setBudget', 'cat == null');
     if (cat.isIncome) return _reject('setBudget', 'cat.isIncome');
+    if (cat.isTransfer) return _reject('setBudget', 'cat.isTransfer');
     if (limit > kMaxAmount) return _reject('setBudget', 'limit > kMaxAmount');
     _commit(() {
       if (limit > 0) {
@@ -530,7 +537,7 @@ extension FinanceOps on AppController {
               amount: r.amount,
               categoryId: r.categoryId,
               note: r.note,
-              affectsNetWorth: r.affectsNetWorth && _manualNetWorth,
+              affectsNetWorth: r.affectsNetWorth && netWorthManual && !cat.isTransfer,
               recurringId: r.id,
             ),
             applyNetWorth: true,
@@ -576,7 +583,7 @@ extension FinanceOps on AppController {
     _d.transactions.removeWhere((t) => ids.contains(t.id));
     for (final t in removed) {
       _pending.deleteTx(t.id);
-      if (t.affectsNetWorth) _d.netWorth -= t.signed;
+      if (t.affectsNetWorth) _shiftNetWorth(-t.signed);
     }
     // капитал «дней» с того прогона посчитан с этими операциями: он не был лучшим значением — «нет данных»
     if (firstRun != null) {
@@ -598,7 +605,7 @@ extension FinanceOps on AppController {
       _d.transactions.add(tx); // пакет (импорт выписки): сортировка один раз в конце
     }
     _pending.upsertTx(tx);
-    if (applyNetWorth && tx.affectsNetWorth) _d.netWorth += tx.signed;
+    if (applyNetWorth && tx.affectsNetWorth) _shiftNetWorth(tx.signed);
   }
 
   void _sortTransactions() => _d.transactions.sort(compareTxs);

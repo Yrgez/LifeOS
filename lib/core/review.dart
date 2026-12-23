@@ -56,7 +56,7 @@ LifeEvent? lastReview(List<LifeEvent> current) {
 /// Пора ли предложить обзор: прошлого нет (и есть что обозревать) или он был [reviewEveryDays]+ дней назад.
 bool reviewDue(List<LifeEvent> current, DateTime now) {
   final last = lastReview(current);
-  if (last == null) return current.any((e) => e.kind != LifeEventKind.review);
+  if (last == null) return current.any((e) => !e.isSummary);
   return dayIndex(now) - dayIndex(last.at) >= reviewEveryDays; // по дням: напоминание и предложение — в один и тот же день
 }
 

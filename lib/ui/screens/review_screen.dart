@@ -59,7 +59,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          Text('${fmtDate(b.from)} — ${fmtDate(last)}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+          Text('${fmtDate(b.from)} — ${fmtDate(last)} · ${tr.todayOngoing}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 16),
           if (prev != null) ...[
             _Tile(
@@ -87,14 +87,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
                     for (final d in LifeDimension.all)
                       _Chip(
                         color: dimensionChartColor(d),
-                        text: '${LifeDimension.labels[d]} · ${b.byDimension[d]!.minutesKnown > 0 ? fmtMinutes(b.byDimension[d]!.minutes) : tr.eventsN(b.byDimension[d]!.events)}',
+                        text: '${LifeDimension.labels[d]} · ${resourceLine(b.byDimension[d]!, money: false)}',
                       ),
                   ],
                 ),
               ],
               const SizedBox(height: 8),
               Text(
-                tr.weekBefore(b.previous.events, b.previous.minutesKnown > 0 ? ' · ${fmtMinutes(b.previous.minutes)}' : ''),
+                tr.weekBefore(resourceLine(b.previous, money: false)),
                 style: _sub,
               ),
             ],
@@ -122,7 +122,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   Text(
                     '${ProcessStatus.labels[line.process.status]}'
                     '${line.process.rhythm == null ? '' : ' · ${rhythmNowLabel(line.process.rhythm!, c.rhythmOf(line.process.id, count: 1).first)}'}'
-                    ' · ${line.week.events == 0 ? tr.noEventsWeek : tr.eventsNWithTime(line.week.events, line.week.minutesKnown > 0 ? ' · ${fmtMinutes(line.week.minutes)}' : '')}',
+                    ' · ${line.week.events == 0 ? tr.noEventsWeek : resourceLine(line.week, money: false)}',
                     style: _sub,
                   ),
                   const SizedBox(height: 6),

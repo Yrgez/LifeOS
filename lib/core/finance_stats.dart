@@ -2,6 +2,7 @@ import '../models/models.dart';
 
 /// Чистая статистика по операциям: без Flutter и состояния.
 
+/// Переводы между своими счетами в доход и расход не входят.
 class MonthTotals {
   final int income;
   final int expense;
@@ -18,7 +19,7 @@ class MonthTotals {
 MonthTotals monthTotals(Iterable<MoneyTx> txs, int year, int month) {
   int inc = 0, exp = 0;
   for (final t in txs) {
-    if (t.at.year != year || t.at.month != month) continue;
+    if (t.isTransfer || t.at.year != year || t.at.month != month) continue;
     if (t.isIncome) {
       inc += t.amount;
     } else {
@@ -32,7 +33,7 @@ MonthTotals monthTotals(Iterable<MoneyTx> txs, int year, int month) {
 List<MapEntry<String, int>> expenseByCategory(Iterable<MoneyTx> txs, int year, int month) {
   final m = <String, int>{};
   for (final t in txs) {
-    if (t.isIncome || t.at.year != year || t.at.month != month) continue;
+    if (!t.isExpense || t.at.year != year || t.at.month != month) continue;
     m[t.categoryId] = (m[t.categoryId] ?? 0) + t.amount;
   }
   return m.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
@@ -49,6 +50,13 @@ List<MonthTotals> lastMonthsTotals(Iterable<MoneyTx> txs, DateTime now, int n) {
 
 /// Первое число месяца, сдвинутого на [delta] (корректно переходит через год).
 DateTime addMonths(DateTime d, int delta) => DateTime(d.year, d.month + delta, 1);
+
+/// Порядок точек зарплаты по году («2023», «2021–2023» — по первому); без года — в конце, равные — в порядке ввода.
+List<int> salaryOrder(List<SalaryStep> steps) {
+  int year(int i) => int.parse(RegExp(r'\d{4}').firstMatch(steps[i].year)?[0] ?? '9999');
+  return [for (var i = 0; i < steps.length; i++) i]
+    ..sort((a, b) => year(a) != year(b) ? year(a).compareTo(year(b)) : a.compareTo(b));
+}
 
 /// Операции месяца по убыванию времени.
 List<MoneyTx> txsOfMonth(Iterable<MoneyTx> txs, int year, int month) =>

@@ -107,7 +107,7 @@ void main() {
 
     test('расход уменьшает капитал, доход увеличивает; тип берётся из категории', () async {
       final c = await make();
-      final w0 = c.netWorth;
+      final w0 = c.netWorth!;
       expect(c.addTransaction(categoryId: 'food', amount: 1500), isTrue);
       expect(c.netWorth, w0 - 1500);
       expect(c.transactions.single.isIncome, isFalse);
@@ -118,7 +118,7 @@ void main() {
 
     test('«вне капитала» не меняет капитал ни при добавлении, ни при удалении', () async {
       final c = await make();
-      final w0 = c.netWorth;
+      final w0 = c.netWorth!;
       c.addTransaction(categoryId: 'food', amount: 700, affectsNetWorth: false);
       expect(c.netWorth, w0);
       c.deleteTransaction(c.transactions.single.id);
@@ -127,7 +127,7 @@ void main() {
 
     test('удаление откатывает капитал, «Отменить» применяет снова (без дублей)', () async {
       final c = await make();
-      final w0 = c.netWorth;
+      final w0 = c.netWorth!;
       c.addTransaction(categoryId: 'food', amount: 2000);
       final removed = c.deleteTransaction(c.transactions.single.id)!;
       expect(c.netWorth, w0);
@@ -161,7 +161,7 @@ void main() {
       repo = MemoryAppRepository(data: data);
       final c = AppController(repo, clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.defaults(now: n));
       await c.load();
-      final w0 = c.netWorth;
+      final w0 = c.netWorth!;
       expect(c.addTransaction(categoryId: 'food', amount: 10), isFalse);
       expect(c.transactions.length, kMaxTransactions);
       expect(c.transactions.any((t) => t.id == 'old0'), isTrue);
@@ -182,7 +182,7 @@ void main() {
       final c = await make();
       c.addGoal('Накопить', '', []);
       final id = c.goals.last.id;
-      c.addCheckpoint(id, '', link: MetricLink(kind: MetricLink.netWorth, target: (c.netWorth + 1000).toDouble()));
+      c.addCheckpoint(id, '', link: MetricLink(kind: MetricLink.netWorth, target: (c.netWorth! + 1000).toDouble()));
       final cp = c.goals.last.checkpoints.single;
       expect(cp.isCompleted, isFalse);
       c.addTransaction(categoryId: 'side', amount: 1000);

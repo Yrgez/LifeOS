@@ -205,14 +205,20 @@ class AppController extends ChangeNotifier {
   }
 
   /// Капитал: сумма последних остатков счетов; пока счетов нет — значение, указанное вручную.
-  int get netWorth => _d.accounts.isEmpty ? _d.netWorth : _d.accounts.fold(0, (a, x) => a + x.latest.amount);
-
-  /// Известен ли капитал: есть счета, указано число или операция его изменила. Иначе 0 — не «ноль», а «не указан».
-  bool get netWorthKnown => _d.accounts.isNotEmpty || _d.netWorth != 0 || _d.transactions.any((t) => t.affectsNetWorth);
+  /// null — человек его не называл и счетов не завёл: это «не указан», а не ноль, и операции его не создают.
+  int? get netWorth => _d.accounts.isEmpty ? _d.netWorth : _d.accounts.fold<int>(0, (a, x) => a + x.latest.amount);
 
   /// Капитал, указанный вручную. При счетах он скрыт и не меняется операциями — после удаления последнего счёта
-  /// капитал снова равен ему (интерфейс предупреждает об этом заранее).
-  int get manualNetWorth => _d.netWorth;
+  /// капитал снова равен ему (интерфейс предупреждает об этом заранее). null — не указан.
+  int? get manualNetWorth => _d.netWorth;
+
+  /// Капитал — число, названное человеком (счетов нет): только его меняют операции. При счетах капитал — сумма их
+  /// остатков, а ручное число скрыто; неназванный капитал операции не создают. В обоих случаях новая операция так и
+  /// помечается (`affectsNetWorth` = false) — иначе названное позже число оказалось бы сдвинуто на прежние траты.
+  bool get netWorthManual => _d.accounts.isEmpty && _d.netWorth != null;
+
+  /// Менялся ли названный капитал операциями — подпись «с учётом операций».
+  bool get netWorthMovedByTransactions => netWorthManual && _d.transactions.any((t) => t.affectsNetWorth);
 
   /// true — капитал считается по счетам (у каждой цифры есть дата снимка).
   bool get netWorthFromAccounts => _d.accounts.isNotEmpty;
@@ -221,9 +227,10 @@ class AppController extends ChangeNotifier {
   int get monthlyIncome => _d.monthlyIncome;
   int get monthlyExpense => _d.monthlyExpense;
 
-  int get dailySteps => _d.dailySteps;
-  int get activeCalories => _d.activeCalories;
-  int get proteinGrams => _d.proteinGrams;
+  // Сегодня; null — не введено и не получено: «0 шагов» был бы выдумкой.
+  int? get dailySteps => _d.dailySteps > 0 ? _d.dailySteps : _d.snapshots[_d.lastDay]?.steps;
+  int? get activeCalories => _d.activeCalories > 0 ? _d.activeCalories : _d.snapshots[_d.lastDay]?.activeCalories;
+  int? get proteinGrams => _d.proteinGrams > 0 ? _d.proteinGrams : _d.snapshots[_d.lastDay]?.protein;
   Map<String, MuscleGroup> get muscles => UnmodifiableMapView(_d.muscles);
   List<GlobalGoal> get goals => UnmodifiableListView(_d.goals);
   List<SalaryStep> get salaryHistory => UnmodifiableListView(_d.salaryHistory);
@@ -252,19 +259,8 @@ class AppController extends ChangeNotifier {
     return [for (var i = n - 1; i >= 0; i--) _d.snapshots[dayKey(DateTime(t.year, t.month, t.day - i))]];
   }
 
-  // Ряды за 7 дней для мини-графиков; null — нет данных за день: линия прерывается, а не падает в ноль.
+  /// Шаги за 7 дней; null — нет данных за день.
   List<double?> get stepsWeekHistory => [for (final x in lastDaysSnapshots(7)) x?.steps?.toDouble()];
-  List<double?> get caloriesWeekHistory => [for (final x in lastDaysSnapshots(7)) x?.activeCalories?.toDouble()];
-
-  /// Число узлов графа по дням: пропущенный день повторяет последнее известное значение
-  /// (узлы между днями не исчезают), до первого известного — текущее число.
-  List<double> get graphEvolutionHistory {
-    final days = lastDaysSnapshots(7);
-    var last = days.firstWhere((x) => x?.graphNodes != null, orElse: () => null)?.graphNodes ?? _d.graphNodes.length;
-    return [
-      for (final x in days) (last = x?.graphNodes ?? last).toDouble(),
-    ];
-  }
 
   /// Журнал подходов (по возрастанию времени). Не изменять напрямую — только через методы контроллера.
   List<WorkoutSet> get sets => List.unmodifiable(_d.workoutSets);
@@ -273,8 +269,8 @@ class AppController extends ChangeNotifier {
 
   // --- настройки и знакомство ---
   String get userName => _d.userName;
-  int get stepsGoal => _d.stepsGoal;
-  int get proteinGoal => _d.proteinGoal;
+  int? get stepsGoal => _d.stepsGoal; // null — человек цель не ставил
+  int? get proteinGoal => _d.proteinGoal;
   bool get onboardingDone => _d.onboardingDone;
 
   /// Человек ещё ничего не записал — только тогда можно предложить примеры: они заменяют все записи.
@@ -285,7 +281,7 @@ class AppController extends ChangeNotifier {
         _d.transactions, _d.recurring, _d.budgets.keys, _d.accounts, _d.bills, _d.categories, _d.importRules, _d.imports,
         _d.salaryHistory, _d.graphNodes, _d.graphEdges,
       ].every((x) => x.isEmpty) &&
-      _d.netWorth == 0 &&
+      _d.netWorth == null &&
       _d.monthlyIncome == 0 &&
       _d.monthlyExpense == 0 &&
       _d.snapshots.values.every((s) => s.steps == null && s.activeCalories == null && s.protein == null && s.sleepMinutes == null);
@@ -316,21 +312,6 @@ class AppController extends ChangeNotifier {
       if (n.id == id) return n;
     }
     return null;
-  }
-
-  List<double?> metricSeries(String key) {
-    switch (key) {
-      case 'calories':
-        return caloriesWeekHistory;
-      case 'chest':
-        return progression('chest');
-      case 'quads':
-        return progression('quads');
-      case 'graph':
-        return graphEvolutionHistory;
-      default:
-        return stepsWeekHistory;
-    }
   }
 
   // ---------------- жизненный цикл ----------------
@@ -535,19 +516,19 @@ class AppController extends ChangeNotifier {
     _pending.upsertSnapshot(x);
   }
 
-  /// Снимок текущего дня = текущие значения. Нулевые шаги, калории и белок считаются «не введено»,
-  /// пока за день не было ненулевого значения (после него ноль — это исправление пользователя).
-  void _touchToday({String? activitySource}) {
+  /// Снимок текущего дня = текущие значения. Нулевые шаги, калории и белок считаются «не введено», пока за день не было
+  /// значения (после него ноль — исправление) и человек не ввёл ноль сам ([typed] — поля, которые он сейчас заполнил).
+  void _touchToday({String? activitySource, Set<String> typed = const {}}) {
     final key = _d.lastDay; // день, которому принадлежат счётчики, а не показания часов
     final existing = _d.snapshots[key];
     final x = existing ?? DaySnapshot(day: key);
     final before = existing?.signature;
-    int? keep(int v, int? old) => v > 0 || old != null ? v : null;
+    int? keep(int v, int? old, String field) => v > 0 || old != null || typed.contains(field) ? v : null;
     x
-      ..steps = keep(_d.dailySteps, x.steps)
-      ..activeCalories = keep(_d.activeCalories, x.activeCalories)
-      ..protein = keep(_d.proteinGrams, x.protein)
-      ..netWorth = netWorthKnown ? netWorth : null
+      ..steps = keep(_d.dailySteps, x.steps, 'steps')
+      ..activeCalories = keep(_d.activeCalories, x.activeCalories, 'calories')
+      ..protein = keep(_d.proteinGrams, x.protein, 'protein')
+      ..netWorth = netWorth
       ..graphNodes = _d.graphNodes.length;
     if (activitySource != null && (x.steps != null || x.activeCalories != null)) x.activitySource = activitySource;
     _putSnapshot(x, before);

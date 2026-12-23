@@ -10,7 +10,6 @@ import '../painters/anatomy_geometry.dart';
 import '../widgets/body_map_card.dart';
 import '../widgets/body_metrics.dart';
 import '../widgets/toast.dart';
-import '../widgets/comparison_card.dart';
 import '../widgets/log_set_dialog.dart';
 import 'journal_screen.dart';
 import '../widgets/adaptive_pair.dart';
@@ -144,8 +143,6 @@ class _GymScreenState extends State<GymScreen> {
             _journalEntryCard(),
             if (c.unrecordedSets(c.now).isNotEmpty) ...[const SizedBox(height: 12), _workoutEventTile()],
             const SizedBox(height: 16),
-            ComparisonCard(controller: c),
-            const SizedBox(height: 16),
             Text(tr.muscleGroups, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
             const SizedBox(height: 10),
           ],
@@ -165,7 +162,7 @@ class _GymScreenState extends State<GymScreen> {
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(tr.est1rmLine(muscle.maxWeight.toInt(), muscle.lastTrainedOn(c.now)), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                      Text(tr.est1rmLine(fmtOneRm(muscle.maxWeight), muscle.lastTrainedOn(c.now)), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                       // при крупном шрифте кнопка — под текстом: иначе название мышцы рвётся посередине
                       if (largeText(context))
                         OutlinedButton(onPressed: () => _logWorkoutForMuscle(muscle), child: Text(tr.addSet, style: const TextStyle(fontSize: 13))),

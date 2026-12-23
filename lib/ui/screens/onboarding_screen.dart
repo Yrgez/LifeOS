@@ -27,9 +27,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _demo = false;
 
   late final TextEditingController _name = TextEditingController(text: c.userName);
-  late final TextEditingController _steps = TextEditingController(text: '${c.stepsGoal}');
-  late final TextEditingController _protein = TextEditingController(text: '${c.proteinGoal}');
-  late final TextEditingController _worth = TextEditingController(text: c.netWorth == 0 ? '' : '${c.netWorth}');
+  late final TextEditingController _steps = TextEditingController(text: c.stepsGoal == null ? '' : '${c.stepsGoal}');
+  late final TextEditingController _protein = TextEditingController(text: c.proteinGoal == null ? '' : '${c.proteinGoal}');
+  late final TextEditingController _worth = TextEditingController(text: c.netWorthManual ? '${c.netWorth}' : '');
   late final TextEditingController _income = TextEditingController(text: c.monthlyIncome == 0 ? '' : '${c.monthlyIncome}');
   late final TextEditingController _expense = TextEditingController(text: c.monthlyExpense == 0 ? '' : '${c.monthlyExpense}');
 
