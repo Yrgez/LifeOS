@@ -34,7 +34,7 @@ void main() {
     expect(await storage.hasAccess(folder), isFalse);
   }, timeout: limit);
 
-  testWidgets('«Сохранить как» и открытие: замена длинного файла коротким — без хвоста; второе окно не появляется', (tester) async {
+  testWidgets('«Сохранить как» и открытие: замена длинного файла коротким — без хвоста; второй экран приложения закрывается', (tester) async {
     Future<bool> save(String name, Uint8List bytes, List<String> commands) {
       final saved = storage.saveAs(name, bytes, 'application/octet-stream');
       commands.forEach(device);
@@ -54,8 +54,7 @@ void main() {
     final short = Uint8List.fromList([1, 2, 3]);
     expect(await save(name, long, ['tap Save']), isTrue);
     expect(await open(name), long);
-    // приложение открывают уведомлением поверх окна сохранения: окно остаётся, второго приложения над той же базой нет
-    // (Android 12; на Android 14 второй экран не создаёт сама система)
+    // поверх окна сохранения запускается второй экран приложения: он закрывается сам, окно остаётся и сохраняет
     expect(await save('other.catenna', short, ['relaunch', 'tap $name', 'tap Save', 'tap OK']), isTrue);
     expect(await open(name), short);
     await expectLater(open(name, maxBytes: 2), throwsA(isA<FileTooLargeException>()));

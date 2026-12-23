@@ -16,7 +16,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Поверх открытого системного окна (выбор файла, разрешения) уведомление, а иногда и значок создаёт второй экран
+        // Поверх открытого системного окна (выбор файла, разрешения) уведомление на Android 8–10 создаёт второй экран
         // приложения: два движка над одной базой затирали бы правки друг друга. Второй закрывается раньше, чем в нём
         // запустится Dart (это происходит в onStart), и человек остаётся там, где был.
         if (!isTaskRoot) finish()

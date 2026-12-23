@@ -60,7 +60,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api-level: [31, 34] # Android 12 — Galaxy S10; второй экран поверх системного окна создаёт только он
+        api-level: [31, 34] # Android 12 — Galaxy S10; Android 14 — уведомления и недавние по правилам Android 13+
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 

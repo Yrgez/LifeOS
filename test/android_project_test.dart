@@ -109,7 +109,7 @@ void main() {
       expect(Directory('${d.path}/android/src/test').existsSync(), isTrue);
     }
     expect(w, contains('.github/scripts/device_tests.sh'));
-    expect(w, contains('api-level: [31, 34]')); // второй экран поверх системного окна создаёт только Android 12 (Galaxy S10)
+    expect(w, contains('api-level: [31, 34]')); // Android 12 — Galaxy S10
     expect(read('.github/scripts/device_tests.sh'), allOf(contains('device_hands.py'), contains('flutter test integration_test')));
     expect(read('.github/scripts/device_hands.py'), contains('PKG = "io.github.yrgez.catenna"'));
   });
