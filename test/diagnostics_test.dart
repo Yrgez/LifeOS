@@ -7,6 +7,8 @@ import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/models/life_event.dart';
 import 'package:catenna/state/app_controller.dart';
+import 'package:sqflite_common/src/exception.dart'; // ignore: implementation_imports — вид ошибки, как её собирает плагин
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Журнал диагностики: по-английски, без личных данных, каждое отклонение — с причиной; переживает перезапуск.
 void main() {
@@ -74,6 +76,26 @@ void main() {
       const e = FormatException('Unexpected character', '{"note": "Zebulonqx diary"}', 3);
       expect(AppLog.describeError(e), 'FormatException: Unexpected character');
       expect(AppLog.describeError(StateError('x' * 400)).length, lessThanOrEqualTo(301));
+    });
+
+    test('ошибка базы: причина и запрос остаются, значения записи — нет', () async {
+      // так плагин передаёт ошибку на Android: значения — рядом с запросом
+      final android = SqfliteDatabaseException('database or disk is full (code 13)', {
+        'sql': 'INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)',
+        'arguments': ['userName', '"Zebulonqx"'],
+      });
+      expect(AppLog.describeError(android),
+          "DatabaseException(database or disk is full (code 13)) sql 'INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)' <values>");
+
+      // и настоящая ошибка записи: её текст собирает сама библиотека
+      sqfliteFfiInit();
+      final db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+      await db.execute('CREATE TABLE t (a TEXT PRIMARY KEY)');
+      await db.insert('t', {'a': 'Zebulonqx'});
+      final e = await db.insert('t', {'a': 'Zebulonqx'}).then<Object?>((_) => null, onError: (Object e) => e);
+      expect('$e', contains('Zebulonqx'));
+      expect(AppLog.describeError(e!), allOf(contains('UNIQUE'), contains('<values>'), isNot(contains('Zebulonqx'))));
+      await db.close();
     });
 
     test('пути к файлам человека скрыты, причина ошибки остаётся', () {

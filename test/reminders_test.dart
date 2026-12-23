@@ -200,6 +200,25 @@ void main() {
       expect(r2.privateBills, isTrue);
     });
 
+    test('блокировку включили без шифрования — счета тоже без подробностей; выключили — с ними', () async {
+      final r = await make();
+      await r.update(const ReminderPrefs(bills: true));
+      c.addBill(title: 'Интернет', amount: 650, firstDue: DateTime(2026, 11, 20));
+      final lock = AppLock(authenticator: FakeAuthenticator(), settings: SecuritySettings())..start();
+      final security = SecurityService(lock: lock, reminders: r);
+      await security.init();
+      await r.resync();
+      expect(scheduler.scheduled.first.title, 'Интернет');
+
+      await lock.setEnabled(true);
+      await pumpEventQueue();
+      expect(scheduler.scheduled.map((x) => '${x.title} ${x.body}').join(' '), allOf(isNot(contains('Интернет')), isNot(contains('650'))));
+      await lock.setEnabled(false);
+      await pumpEventQueue();
+      expect(scheduler.scheduled.first.title, 'Интернет');
+      security.dispose();
+    });
+
     test('без плагина (не Android) — молча ничего', () async {
       final r = Reminders.disabled(c);
       await r.init();

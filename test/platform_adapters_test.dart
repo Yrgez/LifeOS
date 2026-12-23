@@ -8,9 +8,11 @@ import 'package:local_auth/error_codes.dart' as auth_error;
 import 'package:local_auth/local_auth.dart';
 import 'package:catenna/core/app_log.dart';
 import 'package:catenna/core/reminders.dart';
+import 'package:catenna/data/file_source.dart';
 import 'package:catenna/data/folder_backup_storage.dart';
 import 'package:catenna/data/health_connect_source.dart';
 import 'package:catenna/data/local_reminder_scheduler.dart';
+import 'package:catenna/data/system_file_source.dart';
 import 'package:catenna/security/biometric_authenticator.dart';
 import 'package:catenna/security/local_auth_authenticator.dart';
 import 'package:catenna/security/secure_key_store.dart';
@@ -85,6 +87,34 @@ void main() {
     });
   });
 
+  group('выбор файла (канал catenna/backup_folder)', () {
+    const files = SystemFileSource(maxBytes: 100);
+
+    test('имя и содержимое приходят из канала, предел уходит в Java; отмена — null', () async {
+      Object? reply = {'name': 'Выписка.csv', 'bytes': Uint8List.fromList([1, 2, 3])};
+      final calls = mockChannel('catenna/backup_folder', (_) => reply);
+      final f = (await files.pickFile())!;
+      expect(f.name, 'Выписка.csv');
+      expect(f.bytes, [1, 2, 3]);
+      expect(calls.single.method, 'openFile');
+      expect(calls.single.arguments, {'maxBytes': 100});
+      final src = java('packages/backup_folder/android/src/main/java/dev/catenna/backup_folder/BackupFolderPlugin.java');
+      expect(src, allOf(contains('case "openFile"'), contains('argument("maxBytes")'), contains('put("name"'), contains('put("bytes"'), contains('"too_large"')));
+      // файл не попадает на диск телефона: там он остался бы открытым и при зашифрованной базе
+      expect(src, isNot(contains('FileOutputStream')));
+      reply = null;
+      expect(await files.pickFile(), isNull);
+    });
+
+    test('слишком большой файл — свой отказ, прочие ошибки доходят как есть', () async {
+      var code = 'too_large';
+      mockChannel('catenna/backup_folder', (_) => throw PlatformException(code: code));
+      await expectLater(files.pickFile(), throwsA(isA<FileTooLargeException>()));
+      code = 'io';
+      await expectLater(files.pickFile(), throwsA(isA<PlatformException>()));
+    });
+  });
+
   group('напоминания (канал catenna/local_reminders)', () {
     test('расписание уходит целиком, с id и временем; методы и поля — те, что читает Java', () async {
       final calls = mockChannel('catenna/local_reminders', (call) => call.method == 'replaceAll' ? null : true);
@@ -129,15 +159,21 @@ void main() {
       expect(await a.isAvailable(), isTrue);
       auth.supported = StateError('no activity');
       expect(await a.isAvailable(), isFalse);
+      auth.result = PlatformException(code: auth_error.notAvailable);
+      expect(await a.authenticate('r'), AuthOutcome.failed); // не узнали, есть ли защита, — не открываем
+      auth.supported = false;
+      expect(await a.authenticate('r'), AuthOutcome.notAvailable);
+      auth.supported = true;
 
       auth.result = true;
       expect(await a.authenticate('r'), AuthOutcome.success);
       auth.result = false;
       expect(await a.authenticate('r'), AuthOutcome.cancelled);
       for (final (code, outcome) in [
-        (auth_error.notAvailable, AuthOutcome.notAvailable),
-        (auth_error.notEnrolled, AuthOutcome.notAvailable),
-        (auth_error.passcodeNotSet, AuthOutcome.notAvailable),
+        // защита экрана на месте: это сбой датчика, а не её отсутствие — приложение должно остаться закрытым
+        (auth_error.notAvailable, AuthOutcome.failed),
+        (auth_error.notEnrolled, AuthOutcome.failed),
+        (auth_error.passcodeNotSet, AuthOutcome.failed),
         (auth_error.lockedOut, AuthOutcome.lockedOut),
         (auth_error.permanentlyLockedOut, AuthOutcome.lockedOut),
         ('Something', AuthOutcome.failed),

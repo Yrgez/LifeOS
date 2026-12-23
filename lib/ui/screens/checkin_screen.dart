@@ -141,6 +141,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
             ],
           ),
           TextField(
+            enableIMEPersonalizedLearning: false,
             key: const ValueKey('checkin_new_tag'),
             controller: _newTag,
             maxLength: DayCheckIn.maxTagLength,
@@ -155,6 +156,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
           const SizedBox(height: 12),
           Text(tr.noteCaption, style: AppText.caption),
           TextField(
+            enableIMEPersonalizedLearning: false,
             key: const ValueKey('checkin_note'),
             controller: _note,
             maxLines: 3,

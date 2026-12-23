@@ -22,6 +22,18 @@ void main() {
     expect(offenders(RegExp(r'fontSize: (\d+(?:\.\d+)?)'), bad: (m) => !AppText.scale.contains(double.parse(m.group(1)!))), isEmpty);
   });
 
+  test('клавиатура не запоминает введённое: у каждого поля enableIMEPersonalizedLearning: false', () {
+    var fields = 0;
+    for (final f in files) {
+      final text = f.readAsStringSync();
+      for (final m in RegExp(r'\b(?:TextField|TextFormField|CupertinoTextField)\(\s*(\S+ \S+)').allMatches(text)) {
+        fields++;
+        expect(m[1], 'enableIMEPersonalizedLearning: false,', reason: f.path);
+      }
+    }
+    expect(fields, greaterThan(15));
+  });
+
   test('радиусы — токены AppRadii, а не числа', () {
     expect(offenders(RegExp(r'(?:BorderRadius\.circular|tileDecoration\(radius:) ?\(?\d')), isEmpty);
   });

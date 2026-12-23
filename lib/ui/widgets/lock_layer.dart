@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
@@ -8,13 +9,43 @@ import '../../l10n/l10n.dart';
 
 /// Слой защиты поверх всего приложения (включая открытые экраны и диалоги):
 /// экран блокировки, когда приложение заблокировано, и «шторка» вместо содержимого в списке приложений.
-class LockLayer extends StatelessWidget {
+class LockLayer extends StatefulWidget {
   final AppLock lock;
   final Widget child;
   const LockLayer({super.key, required this.lock, required this.child});
 
   @override
+  State<LockLayer> createState() => _LockLayerState();
+}
+
+class _LockLayerState extends State<LockLayer> {
+  bool _canPop = false; // есть ли что закрыть «Назад» у навигатора под слоем
+  bool _locked = false; // последнее состояние, о котором знает система
+
+  @override
+  void initState() {
+    super.initState();
+    _locked = widget.lock.locked;
+    widget.lock.addListener(_onLock);
+  }
+
+  @override
+  void dispose() {
+    widget.lock.removeListener(_onLock);
+    super.dispose();
+  }
+
+  /// Жест «Назад» (Android 13+) система отдаёт приложению, только если оно просит. Под блокировкой — не просит:
+  /// жест уводит из приложения, а не закрывает экраны под слоем. Кнопку на прежних версиях ловит [AppLock.didPopRoute].
+  void _onLock() {
+    if (_locked == widget.lock.locked) return;
+    _locked = widget.lock.locked;
+    unawaited(SystemNavigator.setFrameworkHandlesBack(!_locked && _canPop));
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final lock = widget.lock;
     return ListenableBuilder(
       listenable: lock,
       builder: (context, _) => Stack(
@@ -22,10 +53,22 @@ class LockLayer extends StatelessWidget {
         children: [
           // под блокировкой содержимое остаётся в дереве (состояние экранов сохраняется), но недоступно ничем:
           // ни специальным возможностям (TalkBack читал бы и нажимал элементы под экраном блокировки),
-          // ни касаниям, ни фокусу клавиатуры
+          // ни касаниям, ни фокусу клавиатуры, ни «Назад»
           ExcludeFocus(
             excluding: lock.locked,
-            child: ExcludeSemantics(excluding: lock.locked, child: IgnorePointer(ignoring: lock.locked, child: child)),
+            child: ExcludeSemantics(
+              excluding: lock.locked,
+              child: IgnorePointer(
+                ignoring: lock.locked,
+                child: NotificationListener<NavigationNotification>(
+                  onNotification: (n) {
+                    _canPop = n.canHandlePop;
+                    return lock.locked; // под блокировкой дальше не идёт: иначе приложение снова попросило бы жест
+                  },
+                  child: widget.child,
+                ),
+              ),
+            ),
           ),
           if (lock.locked) LockScreen(lock: lock) else if (lock.shielded) const ShieldCover(),
         ],

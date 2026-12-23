@@ -119,6 +119,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (message != null && mounted) showToast(context, message);
   }
 
+  Future<void> _exportData(String what, String Function() text, String fileName) async {
+    if (await _confirmed(tr.lockConfirmExport)) await _export(what, text(), fileName);
+  }
+
   Future<void> _editStepsGoal() async {
     final r = await showFormDialog(
       context,
@@ -239,10 +243,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       actionLabel: tr.save,
       accent: AppColors.accent,
       fields: [
-        FieldSpec('p', tr.password, help: tr.atLeastChars(BackupCipher.minPassphraseLength), obscure: true),
+        FieldSpec('p', tr.password, help: tr.passwordRule, obscure: true),
         FieldSpec('p2', tr.repeatPassword, obscure: true),
       ],
-      validate: (v) => v['p']!.length >= BackupCipher.minPassphraseLength && v['p'] == v['p2'],
+      validate: (v) => BackupCipher.isStrongPassphrase(v['p']!) && v['p'] == v['p2'],
+      invalidHint: tr.passwordRejected,
     );
     if (r == null || !mounted) return;
     await b.setPassword(r['p']!);
@@ -297,6 +302,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       _tile(Icons.folder_outlined, tr.backupFolder, b.folder == null ? tr.notChosen : (b.folderName ?? tr.chosen),
           onTap: () async {
+        if (!await _confirmed(tr.lockConfirmProtection)) return;
         final ok = await b.chooseFolder();
         if (!mounted) return;
         if (ok == null) showToast(context, tr.folderChoiceFailed);
@@ -304,6 +310,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }),
       _tile(Icons.password, tr.backupPasswordShort, b.hasPassword ? tr.passwordSet : tr.passwordNotSet,
           onTap: () async {
+        if (!await _confirmed(tr.lockConfirmProtection)) return;
         await _backupPassword(b);
         if (mounted && b.configured && b.lastAt == null) await _backupNow(b);
       }),
@@ -403,13 +410,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
       case AuthOutcome.notAvailable:
         showToast(context, lock.message ?? tr.setupBiometricsFirst);
-      case AuthOutcome.lockedOut:
-        showToast(context, tr.tooManyAttemptsShort);
-      case AuthOutcome.failed:
-        showToast(context, tr.authFailedShort);
-      case AuthOutcome.cancelled:
-        break;
+      case AuthOutcome.lockedOut || AuthOutcome.failed || AuthOutcome.cancelled:
+        _authRefused(out);
     }
+  }
+
+  void _authRefused(AuthOutcome out) {
+    if (out == AuthOutcome.lockedOut) showToast(context, tr.tooManyAttemptsShort);
+    if (out == AuthOutcome.failed) showToast(context, tr.authFailedShort);
+  }
+
+  /// Личность подтверждена (или блокировка выключена): можно выносить данные или ослаблять защиту.
+  Future<bool> _confirmed(String reason) async {
+    final out = await lock.confirm(reason);
+    if (!mounted) return false;
+    _authRefused(out);
+    return out == AuthOutcome.success;
   }
 
   static String _timeoutLabel(int sec) {
@@ -439,7 +455,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ],
     );
     if (r == null || !mounted) return;
-    await lock.setTimeout(int.parse(r['t']!));
+    final sec = int.parse(r['t']!);
+    if (sec > lock.timeoutSec && !await _confirmed(tr.lockConfirmProtection)) return; // позже — значит слабее
+    await lock.setTimeout(sec);
   }
 
   Future<void> _toggleEncryption(bool value) async {
@@ -453,6 +471,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       danger: !value,
     );
     if (!ok || !mounted) return;
+    if (!value && !await _confirmed(tr.lockConfirmProtection)) return;
     await _runEncryption(value);
   }
 
@@ -569,7 +588,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ]),
         _section(tr.openExportCaps, [
           // читается без Catenna: Excel, LibreOffice, любой текстовый редактор; это не резервная копия
-          _tile(Icons.article_outlined, tr.chronicleMarkdown, tr.chronicleMarkdownHint, onTap: () => _export(tr.chronicle, c.exportChronicleMarkdown(), 'chronicle.md')),
+          _tile(Icons.article_outlined, tr.chronicleMarkdown, tr.chronicleMarkdownHint, onTap: () => _exportData(tr.chronicle, c.exportChronicleMarkdown, 'chronicle.md')),
           for (final e in {
             'events': (tr.exportEvents, tr.exportEventsHint),
             'checkins': (tr.exportCheckins, tr.exportCheckinsHint),
@@ -578,7 +597,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'weights': (tr.exportWeight, tr.exportWeightHint),
             'sets': (tr.exportSets, tr.exportSetsHint),
           }.entries)
-            _tile(Icons.table_chart_outlined, e.value.$1, e.value.$2, onTap: () => _export(e.value.$1, c.exportCsv(e.key)!, '${e.key}.csv')),
+            _tile(Icons.table_chart_outlined, e.value.$1, e.value.$2, onTap: () => _exportData(e.value.$1, () => c.exportCsv(e.key)!, '${e.key}.csv')),
         ]),
         if (security.reminders != null && security.reminders!.supported) _section(tr.remindersCaps, _reminderTiles(security.reminders!)),
         _section(tr.backupCaps, _backupTiles(security.backup)),
@@ -586,7 +605,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _tile(Icons.file_download_outlined, tr.importBankStatement, tr.importBankStatementHint,
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StatementImportScreen(controller: c)))),
           _tile(Icons.upload_file, tr.backupExport, tr.backupExportHint,
-              onTap: () => exportBackup(context, c, cipher: security.backupCipher, storage: security.backup?.storage)),
+              onTap: () async {
+            if (!await _confirmed(tr.lockConfirmExport) || !mounted) return;
+            await exportBackup(context, c, cipher: security.backupCipher, storage: security.backup?.storage);
+          }),
           _tile(Icons.download, tr.copyFromClipboard, tr.copyFromClipboardHint, onTap: () => importBackupDialog(context, c, cipher: security.backupCipher)),
           _tile(Icons.auto_awesome, tr.loadSampleData, tr.loadSampleDataHint, onTap: _loadDemo),
           _tile(Icons.delete_forever, tr.resetAllData, tr.startFromScratch, danger: true, onTap: _reset),

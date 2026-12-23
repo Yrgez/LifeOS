@@ -57,6 +57,11 @@ void main() {
     expect(read('android/app/src/main/res/values/styles.xml'), contains('Theme.AppCompat'));
   });
 
+  test('Gradle скачивается только с опубликованной контрольной суммой: подменённый архив не попадёт в сборку с ключом подписи', () {
+    final w = read('android/gradle/wrapper/gradle-wrapper.properties');
+    expect(w, contains(RegExp(r'^distributionSha256Sum=[0-9a-f]{64}$', multiLine: true)));
+  });
+
   test('свой адаптивный значок: три измерения, тематический слой, без PNG Flutter', () {
     expect(read('android/app/src/main/AndroidManifest.xml'), contains('android:icon="@mipmap/ic_launcher"'));
     final icon = read('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml');

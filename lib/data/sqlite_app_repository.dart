@@ -61,12 +61,17 @@ class SqliteAppRepository implements AppRepository {
       path,
       options: OpenDatabaseOptions(
         version: kDbVersion,
+        onConfigure: onConfigureDb,
         onCreate: onCreateSchema,
         onUpgrade: onUpgradeSchema,
         onDowngrade: onDowngradeSchema,
       ),
     );
   }
+
+  /// Стёртое человеком стирается и в файле: без этого удалённые строки остаются в нём, пока место не займут другие.
+  /// `rawQuery`: команда возвращает строку, а Android не выполняет такое через `execute`.
+  static Future<void> onConfigureDb(Database db) => db.rawQuery('PRAGMA secure_delete = ON');
 
   /// Таблицы схемы. Миграция шифрования копирует именно их: новая таблица обязана попасть сюда.
   static const tables = ['kv', 'docs', 'workout_sets', 'money_tx', 'life_events', 'day_snapshots'];
@@ -367,6 +372,15 @@ class SqliteAppRepository implements AppRepository {
     // Отпечатки обновляются только после успешной фиксации транзакции: при ошибке следующая запись повторит изменения.
     _kvSnap = kv;
     _docSnap = {for (final e in docs.entries) e.key: e.value.fp};
+
+    if (full) {
+      // сброс и импорт копии: прежние данные могли остаться в свободных страницах файла (их освободили до secure_delete)
+      try {
+        await db.execute('VACUUM');
+      } catch (e, st) {
+        AppLog.e('storage', 'compacting the database failed — the data is saved', e, st);
+      }
+    }
 
     if (full || sw.elapsedMilliseconds >= 50) {
       AppLog.i('storage', full ? 'saved (full rewrite)' : 'saved (slow incremental)', {'logRows': logOps, 'ms': sw.elapsedMilliseconds});

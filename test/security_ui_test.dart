@@ -63,9 +63,10 @@ void main() {
     bool encryptionSupported = false,
     AuthOutcome firstAuth = AuthOutcome.success,
     MemoryAppRepository? repo,
+    bool attach = false, // получать события системы, как в main()
   }) async {
     SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(800, 2600);
+    tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
@@ -76,6 +77,10 @@ void main() {
     final screen = FakeScreenSecurity();
     final settings = SecuritySettings(lockEnabled: lockEnabled, lockTimeoutSec: timeout, screenProtection: protect);
     final lock = AppLock(authenticator: auth, settings: settings, screen: screen)..start();
+    if (attach) {
+      lock.attach();
+      addTearDown(() => WidgetsBinding.instance.removeObserver(lock));
+    }
     final manager = encryptionSupported ? _FakeManager() : null;
     late _Env env;
     final security = SecurityService(
@@ -170,6 +175,40 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Catenna заблокирован'), findsOneWidget);
       expect(find.text('Настройки').hitTestable(), findsNothing);
+      await shutdown(tester, e);
+    });
+  });
+
+  group('«Назад» под блокировкой', () {
+    testWidgets('экраны под слоем не закрываются: кнопка и жест уводят из приложения', (tester) async {
+      final platform = <(String, Object?)>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method.startsWith('SystemNavigator.')) platform.add((call.method, call.arguments));
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+
+      final e = await boot(tester, lockEnabled: true, timeout: 0, attach: true);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await openSettings(tester);
+      expect(platform.last, ('SystemNavigator.setFrameworkHandlesBack', true)); // есть что закрыть
+
+      e.auth.nextOutcome = AuthOutcome.cancelled;
+      e.lock.lockNow();
+      await tester.pumpAndSettle();
+      expect(platform.last, ('SystemNavigator.setFrameworkHandlesBack', false)); // жест — системе
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(platform.last.$1, 'SystemNavigator.pop');
+      expect(find.text('Настройки', skipOffstage: false), findsOneWidget); // экран на месте
+
+      e.auth.nextOutcome = AuthOutcome.success;
+      await tester.tap(find.text('Разблокировать'));
+      await tester.pumpAndSettle();
+      expect(platform.last, ('SystemNavigator.setFrameworkHandlesBack', true));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Настройки'), findsNothing); // без блокировки «Назад» работает как обычно
       await shutdown(tester, e);
     });
   });
@@ -284,6 +323,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(e.lock.timeoutSec, 300);
+      expect(e.auth.reasons.last, tr.lockConfirmProtection); // дольше — слабее: личность подтверждается
       await shutdown(tester, e);
     });
 
@@ -329,6 +369,29 @@ void main() {
       expect(e.manager!.encrypted, isTrue);
       expect(e.security.encrypted, isTrue);
       expect(find.textContaining('Включено'), findsOneWidget);
+      await shutdown(tester, e);
+    });
+
+    testWidgets('при включённой блокировке снять шифрование можно, только подтвердив личность', (tester) async {
+      final e = await boot(tester, lockEnabled: true, encryptionSupported: true);
+      e.manager!.encrypted = true;
+      await e.security.init();
+      await openSettings(tester);
+      Future<void> decrypt() async {
+        await tester.tap(find.text('Шифровать базу данных'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Снять шифрование'));
+        await tester.pumpAndSettle();
+      }
+
+      e.auth.nextOutcome = AuthOutcome.failed;
+      await decrypt();
+      expect(e.auth.reasons.last, tr.lockConfirmProtection);
+      expect(e.manager!.encrypted, isTrue);
+      expect(find.text(tr.authFailedShort), findsOneWidget);
+      e.auth.nextOutcome = AuthOutcome.success;
+      await decrypt();
+      expect(e.manager!.encrypted, isFalse);
       await shutdown(tester, e);
     });
 
@@ -428,6 +491,40 @@ void main() {
       await tester.tap(find.text('Экспортировать'));
       await tester.pumpAndSettle();
       expect(clipboard, isNull);
+      await shutdown(tester, e);
+    });
+
+    testWidgets('слабый пароль не принимается, причина названа', (tester) async {
+      final e = await boot(tester);
+      await openSettings(tester);
+      for (final weak in ['12345678', 'password1234']) {
+        await exportEncrypted(tester, weak);
+        expect(clipboard, isNull);
+        expect(find.text(tr.passwordRejected), findsOneWidget);
+        await tester.tap(find.text('Отмена'));
+        await tester.pumpAndSettle();
+      }
+      await shutdown(tester, e);
+    });
+
+    testWidgets('при включённой блокировке копия и открытый экспорт выходят только после подтверждения личности', (tester) async {
+      final e = await boot(tester, lockEnabled: true);
+      await openSettings(tester);
+      e.auth.nextOutcome = AuthOutcome.cancelled;
+      await tester.tap(find.text('Экспорт резервной копии'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.tap(find.text(tr.exportEvents));
+      await tester.pumpAndSettle();
+      expect(clipboard, isNull);
+      expect(e.auth.reasons.where((r) => r == tr.lockConfirmExport).length, 2);
+
+      e.auth.nextOutcome = AuthOutcome.success;
+      await tester.tap(find.text(tr.exportEvents));
+      await tester.pumpAndSettle();
+      expect(clipboard, isNotNull);
+      await exportEncrypted(tester, 'надёжный пароль 1');
+      expect(BackupCipher.looksEncrypted(clipboard!), isTrue);
       await shutdown(tester, e);
     });
 

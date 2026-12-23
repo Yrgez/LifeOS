@@ -37,13 +37,26 @@ class BackupCipher {
   /// несколько секунд в отдельном изоляте (время пишется в журнал диагностики). Значение хранится в самой копии:
   /// копии с прежними 150 000 итерациями читаются, менять можно без потери совместимости.
   static const defaultIterations = 600000;
+
+  /// Меньше шифрование не принимает. Для нового пароля требования выше — [isStrongPassphrase]; здесь предел прежний,
+  /// чтобы автокопия с заданным раньше паролем не остановилась.
   static const minPassphraseLength = 8;
+  static const minNewPassphraseLength = 12;
   static const _maxAcceptedIterations = 2000000; // защита от «копий-ловушек» с огромной стоимостью разбора
 
   final int iterations;
 
   /// Выполнять тяжёлое вычисление ключа в отдельном изоляте (в приложении — да, чтобы не замирал интерфейс).
   final bool useIsolate;
+
+  // То, что перебирают первым: частые слова, ряды клавиш, даты и другие числа подряд.
+  static final _guessable = RegExp(r'\s|\d{4,}|passw[o0]rd|qwertyuiop|qwerty|asdfgh|zxcvbn|abcdef|letmein|iloveyou|welcome|admin|catenna|пароль|йцукен|фывапр|ячсмит');
+
+  /// Годится ли пароль для новой копии. Файл копии можно унести и подбирать пароль без ограничения попыток: 8 цифр одна
+  /// видеокарта перебирает часа за два даже при 600 000 итераций. Проверка отсекает заведомо слабое, но стойкости
+  /// не обещает — надёжнее всего 4 случайных слова (совет стоит рядом с полем).
+  static bool isStrongPassphrase(String p) =>
+      p.length >= minNewPassphraseLength && p.toLowerCase().replaceAll(_guessable, '').split('').toSet().length >= 5;
 
   /// Это зашифрованная копия (а не обычный JSON)?
   static bool looksEncrypted(String text) {

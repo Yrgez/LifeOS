@@ -47,5 +47,12 @@ class BackupFolder {
   static Future<bool> saveAs(String name, Uint8List bytes, {String mime = 'application/octet-stream'}) async =>
       await _ch.invokeMethod<bool>('saveAs', {'name': name, 'bytes': bytes, 'mime': mime}) ?? false;
 
+  /// Выбор файла системным диалогом: имя и содержимое; null — отменено. Читается прямо из источника, копия на диске не
+  /// создаётся. Файл больше [maxBytes] не читается: PlatformException с кодом `too_large`.
+  static Future<(String, Uint8List)?> openFile(int maxBytes) async {
+    final r = await _ch.invokeMapMethod<String, Object?>('openFile', {'maxBytes': maxBytes});
+    return r == null ? null : (r['name']! as String, r['bytes']! as Uint8List);
+  }
+
   static Future<void> deleteFile(String folder, String id) => _ch.invokeMethod<void>('deleteFile', {'folder': folder, 'id': id});
 }

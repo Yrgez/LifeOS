@@ -69,6 +69,7 @@ class _SearchScreenState extends State<SearchScreen> {
         elevation: 0,
         titleSpacing: 0,
         title: TextField(
+          enableIMEPersonalizedLearning: false,
           key: const ValueKey('search_field'),
           controller: _query,
           autofocus: true,

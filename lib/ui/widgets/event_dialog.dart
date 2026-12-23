@@ -229,6 +229,7 @@ class _EventDialogState extends State<_EventDialog> {
                 child: Text(tr.previousVersionStays, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
               ),
             TextField(
+              enableIMEPersonalizedLearning: false,
               key: const ValueKey('event_title'),
               controller: _title,
               maxLength: LifeEvent.maxTitle,
@@ -272,6 +273,7 @@ class _EventDialogState extends State<_EventDialog> {
               children: [
                 Expanded(
                   child: TextField(
+                    enableIMEPersonalizedLearning: false,
                     controller: _minutes,
                     keyboardType: TextInputType.number,
                     decoration: _dec(tr.timeMin),
@@ -281,6 +283,7 @@ class _EventDialogState extends State<_EventDialog> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
+                    enableIMEPersonalizedLearning: false,
                     controller: _money,
                     keyboardType: TextInputType.number,
                     decoration: _dec(tr.moneyCur(cur)),
@@ -350,7 +353,7 @@ class _EventDialogState extends State<_EventDialog> {
               ),
             ],
             fieldLabel(tr.noteCaption),
-            TextField(controller: _note, maxLines: 3, maxLength: LifeEvent.maxNote, decoration: _dec(tr.detailsContext)),
+            TextField(enableIMEPersonalizedLearning: false, controller: _note, maxLines: 3, maxLength: LifeEvent.maxNote, decoration: _dec(tr.detailsContext)),
             const SizedBox(height: 20),
             ElevatedButton(
               key: const ValueKey('event_save'),

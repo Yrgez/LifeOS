@@ -132,7 +132,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appLockOffHint => 'Ask for biometrics or PIN on opening';
 
   @override
-  String get appLockOnHint => 'Device biometrics or PIN on launch and return';
+  String get appLockOnHint =>
+      'Biometrics or PIN on launch, on return and before exporting data';
 
   @override
   String get appTitle => 'Catenna';
@@ -169,11 +170,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get arrangeInCircle => 'Arrange in a circle';
-
-  @override
-  String atLeastChars(Object? p0) {
-    return 'At least $p0 characters';
-  }
 
   @override
   String atTime(Object? p0) {
@@ -2441,6 +2437,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockConfirmEnable => 'Confirm to turn on the lock';
 
   @override
+  String get lockConfirmExport => 'Confirm to export your data';
+
+  @override
+  String get lockConfirmProtection => 'Confirm to change data protection';
+
+  @override
   String get lockDisabled => 'Lock turned off';
 
   @override
@@ -3187,10 +3189,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordHelp =>
-      'At least 8 characters; needed only for encryption';
+      'At least 12 characters, 4 random words are best; needed only for encryption';
 
   @override
   String get passwordNotSet => 'Not set — no backup is made without it';
+
+  @override
+  String get passwordRejected =>
+      'Password not accepted: at least 12 characters, not just digits, repeats or a common word. Both fields must match.';
+
+  @override
+  String get passwordRule => 'At least 12 characters; 4 random words are best';
 
   @override
   String get passwordSaved =>

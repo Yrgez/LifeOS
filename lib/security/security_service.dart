@@ -33,7 +33,15 @@ class SecurityService extends ChangeNotifier {
     this.backupCipher = const BackupCipher(),
     this.backup,
     this.reminders,
-  });
+  }) {
+    lock.addListener(_syncReminders);
+  }
+
+  @override
+  void dispose() {
+    lock.removeListener(_syncReminders);
+    super.dispose();
+  }
 
   /// Заглушка для тестов интерфейса и превью: блокировка выключена, шифрование базы недоступно.
   factory SecurityService.disabled() {
@@ -72,15 +80,18 @@ class SecurityService extends ChangeNotifier {
     } catch (e, st) {
       AppLog.e('crypto', 'could not determine the encryption state', e, st);
     }
-    reminders?.privateBills = _encrypted; // первое расписание ставит запуск (main), уже с этим признаком
+    reminders?.privateBills = _privateBills; // первое расписание ставит запуск (main), уже с этим признаком
     notifyListeners();
   }
 
-  /// Напоминания о счетах — без названий и сумм, пока база зашифрована; при смене — перепланировать.
+  /// Напоминания о счетах — без названий и сумм, пока включено шифрование базы или блокировка: иначе шторка уведомлений
+  /// показывала бы то, что закрыто в приложении. При смене — перепланировать.
+  bool get _privateBills => _encrypted || lock.enabled;
+
   void _syncReminders() {
     final r = reminders;
-    if (r == null || r.privateBills == _encrypted) return;
-    r.privateBills = _encrypted;
+    if (r == null || r.privateBills == _privateBills) return;
+    r.privateBills = _privateBills;
     unawaited(r.resync());
   }
 
