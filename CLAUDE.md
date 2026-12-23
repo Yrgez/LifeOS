@@ -57,14 +57,18 @@
   (`test/platform_adapters_test.dart`; каналы своих плагинов — с именами методов и аргументов из Java). Подделка повторяет
   плагин, а не ожидания: Health Connect отдаёт пустой `sourceId` и ноль шагов вместо «нет записей». Ошибка из нативного кода —
   только её вид, без `toString()`/`getMessage()`: в тексте бывает путь к папке человека.
-- Блокировка (`AppLock`): время — только `deviceUptime`, не `DateTime` (часы переводят); новое действие, которое выносит данные
-  или ослабляет защиту, — после `lock.confirm(...)`; сбой датчика не открывает приложение. Файл человека читать прямо в память
-  (`SystemFileSource`), не через копию в кэше. Новый пароль копии — `BackupCipher.isStrongPassphrase`. Поле ввода —
-  с `enableIMEPersonalizedLearning: false` первой строкой (`test/design_tokens_test.dart`).
+- Блокировка (`AppLock`): время — только `deviceUptime`, не `DateTime` (часы переводят); новое действие, которое выносит, заменяет или
+  стирает данные либо ослабляет защиту, — после `lock.confirm(...)`; сбой датчика или чтения настроек не открывает приложение,
+  несохранённая настройка не остаётся молча. Выгрузка — после `confirmExportable`: непрочитанное за копию не выдаётся.
+  Файл человека читать прямо в память (`SystemFileSource`), не через копию в кэше. Новый пароль копии —
+  `BackupCipher.isStrongPassphrase`. Поле ввода — с `enableIMEPersonalizedLearning: false` первой строкой (`test/design_tokens_test.dart`).
 - SQLCipher закреплён в `android/app/build.gradle.kts` (новее, чем в плагине); обновлять по PR Dependabot внутри 4.x — базу прежней
   версии открывает `integration_test/device_test.dart`. В 5.0 другой формат базы: только с переносом данных.
 - `MainActivity` открывается только значком. Любой другой вход (пояснение Health Connect) — отдельным экраном без Flutter:
-  вторая копия приложения над той же базой затирает правки первой.
+  вторая копия приложения над той же базой затирает правки первой. Вторую, созданную уведомлением поверх системного окна,
+  закрывает `isTaskRoot` в `onCreate` — до запуска Dart; `singleTask` не подходит: значок закрывал бы открытый выбор файла.
+- Файл человека пишет только `BackupFolderPlugin.write` (режим `"wt"`: `"w"` с Android 10 не обрезает прежний); сорвалось — прежнее
+  содержимое возвращается, пустой новый файл удаляется.
 - Смена формата JSON → поднять `kSchemaVersion` (`lib/data/app_data.dart`) и перевести старое в `AppData.fromJson`
   (база перепишется целиком при загрузке). Смена таблиц → поднять `kDbVersion` и добавить шаг
   в `onUpgradeSchema` (`lib/data/sqlite_app_repository.dart`). День (срок, начало периода) хранить днём `yyyy-MM-dd`,
@@ -119,9 +123,12 @@ flutter pub get && flutter analyze --no-fatal-infos && flutter test
 ```
 Тесты SQLite используют `sqflite_common_ffi` и системную `libsqlite3`. CI: `.github/workflows/ci.yml`.
 Анализатор строгий (`strict-casts`, `strict-inference`, `strict-raw-types` и правила в `analysis_options.yaml`) — без замечаний.
-На настоящем Android (SQLCipher, Keystore, нативные каналы, запуск `main()`) — `flutter test integration_test` на устройстве
-или эмуляторе; в CI это задание «Тесты на Android (эмулятор)», отладочная сборка, Android 14. Сам release APK (R8) CI
-запускает на Android 12 — `.github/scripts/release_smoke.sh`. Сценарии экранов — `test/ui_flows_test.dart`.
+Java своих плагинов — `packages/*/android/src/test` (Robolectric): `flutter build apk --config-only --debug`, затем в `android/`
+`./gradlew :backup_folder:testDebugUnitTest :local_reminders:testDebugUnitTest` (нужен Android SDK; новый плагин — в `ci.yml`).
+На настоящем Android (SQLCipher, Keystore, нативные каналы, системные окна файлов, запуск `main()`) —
+`bash .github/scripts/device_tests.sh` на эмуляторе: в чужих окнах нажимает `device_hands.py` по командам теста; в CI это задание
+«Тесты на Android (эмулятор)», отладочная сборка, Android 14. Сам release APK (R8) CI запускает на Android 12 —
+`.github/scripts/release_smoke.sh`. Сценарии экранов — `test/ui_flows_test.dart`.
 В облачной сессии Flutter заранее не установлен — поставить ту же версию, что в CI, до любой проверки:
 ```
 git clone -q --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git /opt/flutter
