@@ -28,7 +28,16 @@ void main() {
     for (final p in ['READ_STEPS', 'READ_ACTIVE_CALORIES_BURNED', 'READ_NUTRITION', 'READ_SLEEP', 'READ_WEIGHT']) {
       expect(m, contains('android.permission.health.$p'), reason: p);
     }
-    expect(m, contains('androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE'));
+    // MainActivity открывается только значком: пояснение Health Connect, отданное ей, запускало второе приложение над той же базой
+    final activities = {for (final x in RegExp(r'<activity\s+android:name="\.(\w+)"[\s\S]*?</activity>').allMatches(m)) x[1]!: x[0]!};
+    expect(activities.keys, {'MainActivity', 'HealthRationaleActivity'});
+    expect('<intent-filter>'.allMatches(activities['MainActivity']!).length, 1);
+    expect(activities['HealthRationaleActivity'], contains('androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE'));
+    expect(m, contains('android:targetActivity=".HealthRationaleActivity"'));
+    expect(m, isNot(contains('android:targetActivity=".MainActivity"')));
+    for (final v in ['values', 'values-ru']) {
+      expect(read('android/app/src/main/res/$v/strings.xml'), allOf(contains('health_rationale_title'), contains('health_rationale_body')));
+    }
     // Skia вместо Impeller: Impeller портит текст на Galaxy S10 (Mali-G76)
     expect(m, contains('android:name="io.flutter.embedding.android.EnableImpeller"\n            android:value="false"'));
     final rules = read('android/app/src/main/res/xml/data_extraction_rules.xml');
@@ -66,6 +75,27 @@ void main() {
       final w = read(p);
       expect('subosito/flutter-action'.allMatches(w).length, 'flutter-version: 3.50.1'.allMatches(w).length, reason: p);
     }
+  });
+
+  test('CI запускает тот самый release APK на Android 12 (Galaxy S10); ключ подписи к этому времени удалён', () {
+    final w = read('.github/workflows/ci.yml');
+    final build = w.substring(w.indexOf('build-android:'));
+    expect(build, allOf(contains('api-level: 31'), contains('release_smoke.sh catenna-*.apk')));
+    expect(build.indexOf('rm -f "\$RUNNER_TEMP/catenna.jks"'), inInclusiveRange(build.indexOf('flutter build apk'), build.indexOf('android-emulator-runner')));
+    final sh = read('.github/scripts/release_smoke.sh');
+    expect(sh, contains('pkg=io.github.yrgez.catenna'));
+    // имена, на которые смотрит сценарий, — из кода плагина
+    final store = read('packages/local_reminders/android/src/main/java/dev/catenna/local_reminders/ReminderStore.java');
+    expect(store, allOf(contains('"catenna_local_reminders"'), contains('"items"')));
+    expect(sh, allOf(contains('shared_prefs/catenna_local_reminders.xml'), contains('name="items"')));
+  });
+
+  test('напоминания: перезагрузка, обновление и смена часового пояса пересчитывают расписание', () {
+    final m = read('packages/local_reminders/android/src/main/AndroidManifest.xml');
+    for (final a in ['BOOT_COMPLETED', 'MY_PACKAGE_REPLACED', 'TIMEZONE_CHANGED']) {
+      expect(m, contains('android.intent.action.$a'));
+    }
+    expect(m, contains('android:exported="false"'));
   });
 
   test('действия CI закреплены хешами коммитов, токен CI — только на чтение (цепочка поставки и ключ подписи)', () {

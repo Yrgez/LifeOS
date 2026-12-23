@@ -92,10 +92,15 @@ class Reminders extends ChangeNotifier {
     await resync();
   }
 
-  /// Повторный запрос разрешения (после отказа — человек может разрешить в настройках Android).
+  /// Повторный запрос разрешения — кнопкой. Если система больше не спрашивает, открываются её настройки уведомлений;
+  /// вернётся человек оттуда — расписание пересчитается само ([resync] при входе в приложение).
   Future<bool> requestPermission() async {
     if (!supported) return false;
-    _permitted = await scheduler.requestPermission();
+    try {
+      _permitted = await scheduler.requestPermission(openSettings: true);
+    } catch (e, st) {
+      AppLog.e('reminders', 'requesting notification permission failed', e, st);
+    }
     (_permitted ? AppLog.i : AppLog.w)('reminders', _permitted ? 'notification permission granted' : 'notification permission denied again');
     await resync();
     return _permitted;

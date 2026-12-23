@@ -19,6 +19,9 @@ class FolderBackupStorage implements BackupStorage {
   Future<bool> hasAccess(String folder) => BackupFolder.hasAccess(folder);
 
   @override
+  Future<void> release(String folder) => BackupFolder.releaseFolder(folder);
+
+  @override
   Future<String?> folderName(String folder) => BackupFolder.folderName(folder);
 
   @override

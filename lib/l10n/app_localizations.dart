@@ -245,7 +245,7 @@ abstract class AppLocalizations {
   /// No description provided for @allowNotificationsHint.
   ///
   /// In en, this message translates to:
-  /// **'Allow them — or in the Android settings for Catenna'**
+  /// **'If Android does not ask, its notification settings for Catenna will open'**
   String get allowNotificationsHint;
 
   /// No description provided for @almostDone.
@@ -413,7 +413,7 @@ abstract class AppLocalizations {
   /// No description provided for @autoBackupIntro.
   ///
   /// In en, this message translates to:
-  /// **'The data is stored only on the phone. Automatic backup puts an encrypted copy into a folder you choose — for example, in Google Drive — at the interval you choose. The last {p0} backups are kept.'**
+  /// **'The data is stored only on the phone. Automatic backup puts an encrypted copy into a folder you choose, at the interval you choose. A cloud folder works if the system folder picker shows it. The last {p0} backups are kept.'**
   String autoBackupIntro(Object? p0);
 
   /// No description provided for @autoByMetric.
@@ -3230,6 +3230,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'(first {p0} shown)'**
   String firstNShown(Object? p0);
+
+  /// No description provided for @folderChoiceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not choose the folder. The reason is in the diagnostics log'**
+  String get folderChoiceFailed;
 
   /// No description provided for @forDate.
   ///

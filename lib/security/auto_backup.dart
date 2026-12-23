@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_log.dart';
@@ -109,14 +110,16 @@ class AutoBackup extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Выбор папки. false — выбор отменён или невозможен.
-  Future<bool> chooseFolder() async {
+  /// Выбор папки: true — выбрана, false — человек передумал, null — не получилось (причина — в журнале).
+  /// Доступ к прежней папке возвращается системе.
+  Future<bool?> chooseFolder() async {
     try {
       final f = await storage.pickFolder();
       if (f == null) {
         AppLog.i('backup', 'folder choice cancelled');
         return false;
       }
+      final previous = _folder;
       _folder = f;
       _folderName = await storage.folderName(f);
       _error = null;
@@ -124,12 +127,22 @@ class AutoBackup extends ChangeNotifier {
       await p.setString(_kFolder, f);
       if (_folderName != null) await p.setString(_kFolderName, _folderName!);
       await p.remove(_kError);
+      if (previous != null && previous != f) await _release(previous);
       AppLog.i('backup', 'backup folder chosen');
       notifyListeners();
       return true;
     } catch (e, st) {
       AppLog.e('backup', 'choosing the backup folder failed', e, st);
-      return false;
+      return null;
+    }
+  }
+
+  Future<void> _release(String folder) async {
+    try {
+      await storage.release(folder);
+      AppLog.i('backup', 'access to the previous backup folder released');
+    } catch (e, st) {
+      AppLog.e('backup', 'releasing access to the backup folder failed', e, st);
     }
   }
 
@@ -153,9 +166,10 @@ class AutoBackup extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Отключить автокопию: забыть папку и пароль. Уже сделанные копии остаются в папке.
+  /// Отключить автокопию: забыть папку (и вернуть доступ к ней) и пароль. Уже сделанные копии остаются в папке.
   Future<void> disable() async {
     final p = await _p;
+    final previous = _folder;
     for (final k in [_kFolder, _kFolderName, _kError]) {
       await p.remove(k);
     }
@@ -163,6 +177,7 @@ class AutoBackup extends ChangeNotifier {
     _folder = _folderName = _error = null;
     _hasPassword = false;
     AppLog.i('backup', 'auto backup turned off by the user');
+    if (previous != null) await _release(previous);
     notifyListeners();
   }
 
@@ -214,9 +229,12 @@ class AutoBackup extends ChangeNotifier {
       }
       final now = _clock();
       final encrypted = await cipher.encrypt(controller.exportBackup(), pass);
+      final taken = {for (final f in await storage.list(folder)) f.name};
       var name = backupFileName(now);
-      final existing = await storage.list(folder);
-      if (existing.any((f) => f.name == name)) name = name.replaceFirst(backupFileExtension, '-2$backupFileExtension');
+      // имя занято — система дала бы файлу своё («… (1)»), и копия не нашлась бы при проверке
+      for (var n = 2; taken.contains(name); n++) {
+        name = backupFileName(now).replaceFirst(backupFileExtension, '-$n$backupFileExtension');
+      }
       final bytes = Uint8List.fromList(utf8.encode(encrypted));
       await storage.write(folder, name, bytes);
       // проверка до очистки: файл появился в папке и (если папка сообщает размер) записан целиком;
@@ -256,7 +274,7 @@ class AutoBackup extends ChangeNotifier {
       return BackupOutcome.done;
     } catch (e, st) {
       AppLog.e('backup', 'backup failed', e, st);
-      await _fail(p, tr.backupWriteFailed(e));
+      await _fail(p, tr.backupWriteFailed(e is PlatformException ? e.message ?? e.code : AppLog.describeError(e)));
       return BackupOutcome.failed;
     } finally {
       _running = false;

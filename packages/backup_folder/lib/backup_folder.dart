@@ -10,7 +10,7 @@ class BackupFolderEntry {
 }
 
 /// Папка для резервных копий на Android через Storage Access Framework. Человек выбирает папку один раз
-/// (в том числе облачную, например Google Drive), приложение получает постоянный доступ только к ней.
+/// (облачную — если её показывает системный выбор папки), приложение получает постоянный доступ только к ней.
 class BackupFolder {
   static const _ch = MethodChannel('catenna/backup_folder');
 
@@ -19,6 +19,9 @@ class BackupFolder {
 
   /// Доступ к папке ещё действует (его можно отозвать или удалить папку).
   static Future<bool> hasAccess(String folder) async => await _ch.invokeMethod<bool>('hasAccess', {'folder': folder}) ?? false;
+
+  /// Отдать доступ к папке: приложению он больше не нужен.
+  static Future<void> releaseFolder(String folder) => _ch.invokeMethod<void>('releaseFolder', {'folder': folder});
 
   /// Отображаемое имя папки; null — недоступна.
   static Future<String?> folderName(String folder) => _ch.invokeMethod<String>('folderName', {'folder': folder});

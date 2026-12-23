@@ -123,7 +123,9 @@ void main() {
       final c = make();
       await c.load();
       final calsBefore = c.caloriesWeekHistory.toList();
+      c.updateHealth(steps: 8420);
       await c.connectHealth();
+      expect(c.snapshotsByDay['2026-10-24']!.activitySource, 'manual'); // источник ничего не дал — число осталось ручным
       expect(c.stepsWeekHistory[5], 4000);
       expect(c.caloriesWeekHistory[5], calsBefore[5]); // калории за вчера остались
       expect(c.dailySteps, 8420); // шаги сегодня остались ручными

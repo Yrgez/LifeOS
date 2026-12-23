@@ -150,14 +150,17 @@ class AppLog {
     if (_buffer.length > _memoryLines) _buffer.removeRange(0, _buffer.length - _memoryLines);
   }
 
+  // Адреса файлов вне приложения: имена папок и файлов выбирал человек. До кавычки, «: » или конца текста — в именах бывают пробелы.
+  static final _userPath = RegExp(r"""(?:(?:content|file)://|/storage/|/sdcard/)[^'"]*?(?=['"]|: |$)""");
+
   /// Ошибка без личных данных: тип и сообщение, обрезанное до 300 знаков. У FormatException — только сообщение
-  /// (исходный фрагмент — это сами данные человека).
+  /// (исходный фрагмент — это сами данные человека); пути к файлам человека скрыты.
   static String describeError(Object error) {
     final text = switch (error) {
       FormatException(:final message) => 'FormatException: $message',
       _ => error.toString(),
     };
-    final oneLine = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final oneLine = text.replaceAll(RegExp(r'\s+'), ' ').trim().replaceAll(_userPath, '<path>');
     return oneLine.length > 300 ? '${oneLine.substring(0, 300)}…' : oneLine;
   }
 

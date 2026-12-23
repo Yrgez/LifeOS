@@ -58,7 +58,7 @@
   },
   "allTasks": "All tasks",
   "allow": "Allow",
-  "allowNotificationsHint": "Allow them — or in the Android settings for Catenna",
+  "allowNotificationsHint": "If Android does not ask, its notification settings for Catenna will open",
   "almostDone": "Almost done",
   "almostDoneBody": "Connect Health Connect so that steps and calories come in automatically, and choose how to start.",
   "alreadyLoaded": "Already loaded earlier — skipped: {p0}",
@@ -179,7 +179,7 @@
     }
   },
   "authFailedShort": "Could not confirm it is you",
-  "autoBackupIntro": "The data is stored only on the phone. Automatic backup puts an encrypted copy into a folder you choose — for example, in Google Drive — at the interval you choose. The last {p0} backups are kept.",
+  "autoBackupIntro": "The data is stored only on the phone. Automatic backup puts an encrypted copy into a folder you choose, at the interval you choose. A cloud folder works if the system folder picker shows it. The last {p0} backups are kept.",
   "@autoBackupIntro": {
     "placeholders": {
       "p0": {
@@ -1387,6 +1387,7 @@
       }
     }
   },
+  "folderChoiceFailed": "Could not choose the folder. The reason is in the diagnostics log",
   "forDate": "For a date…",
   "forToday": "For today",
   "forTomorrow": "For tomorrow",

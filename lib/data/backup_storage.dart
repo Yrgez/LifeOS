@@ -19,6 +19,9 @@ abstract class BackupStorage {
   /// Доступ к папке ещё есть (его можно отозвать или удалить папку).
   Future<bool> hasAccess(String folder);
 
+  /// Вернуть системе постоянный доступ к папке: приложению он больше не нужен.
+  Future<void> release(String folder);
+
   /// Отображаемое имя папки.
   Future<String?> folderName(String folder);
 
@@ -38,6 +41,8 @@ class UnsupportedBackupStorage implements BackupStorage {
   @override
   Future<bool> hasAccess(String folder) async => false;
   @override
+  Future<void> release(String folder) async {}
+  @override
   Future<String?> folderName(String folder) async => null;
   @override
   Future<void> write(String folder, String name, Uint8List bytes) => throw UnsupportedError('no backup storage on this platform');
@@ -55,6 +60,10 @@ class MemoryBackupStorage implements BackupStorage {
   String? nextPick = 'content://папка/копии';
   bool access = true;
   Object? writeError;
+  Object? pickError;
+
+  /// Папки, доступ к которым возвращён.
+  final released = <String>[];
 
   /// Имитация папки, которая сообщила об успехе, но записала не всё ([truncateTo] байт) или не записала вовсе.
   int? truncateTo;
@@ -73,6 +82,7 @@ class MemoryBackupStorage implements BackupStorage {
 
   @override
   Future<String?> pickFolder() async {
+    if (pickError != null) Error.throwWithStackTrace(pickError!, StackTrace.current);
     final f = nextPick;
     if (f != null) folders.putIfAbsent(f, () => {});
     return f;
@@ -80,6 +90,9 @@ class MemoryBackupStorage implements BackupStorage {
 
   @override
   Future<bool> hasAccess(String folder) async => access && folders.containsKey(folder);
+
+  @override
+  Future<void> release(String folder) async => released.add(folder);
 
   @override
   Future<String?> folderName(String folder) async => folder.split('/').last;

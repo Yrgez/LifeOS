@@ -91,7 +91,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allowNotificationsHint =>
-      'Allow them — or in the Android settings for Catenna';
+      'If Android does not ask, its notification settings for Catenna will open';
 
   @override
   String get almostDone => 'Almost done';
@@ -201,7 +201,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String autoBackupIntro(Object? p0) {
-    return 'The data is stored only on the phone. Automatic backup puts an encrypted copy into a folder you choose — for example, in Google Drive — at the interval you choose. The last $p0 backups are kept.';
+    return 'The data is stored only on the phone. Automatic backup puts an encrypted copy into a folder you choose, at the interval you choose. A cloud folder works if the system folder picker shows it. The last $p0 backups are kept.';
   }
 
   @override
@@ -1852,6 +1852,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String firstNShown(Object? p0) {
     return '(first $p0 shown)';
   }
+
+  @override
+  String get folderChoiceFailed =>
+      'Could not choose the folder. The reason is in the diagnostics log';
 
   @override
   String get forDate => 'For a date…';

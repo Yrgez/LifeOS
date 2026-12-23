@@ -50,6 +50,9 @@ void main() {
       final drop = backupsToDelete(names, keep: 8);
       expect(drop, [backupFileName(DateTime(2026, 11, 2, 12)), backupFileName(DateTime(2026, 11, 1, 12))]);
       expect(backupsToDelete(names.take(3), keep: 8), isEmpty);
+      // копии одной минуты — по номеру: «…-10» новее «…-9» и копии без номера
+      String nth(int n) => 'catenna-backup-2026-11-18-1200${n == 1 ? '' : '-$n'}.catenna';
+      expect(backupsToDelete([for (var n = 1; n <= 10; n++) nth(n)], keep: 8), [nth(2), nth(1)]);
     });
   });
 
@@ -190,6 +193,53 @@ void main() {
       expect(await b.runNow(), BackupOutcome.done); // проверенная копия — и только теперь очистка до 8
       expect(b.error, isNull);
       expect(storage.folders[b.folder]!.length, 8);
+    });
+
+    test('три копии за минуту — три файла: система не переименовывает третий, и ни одна копия не удаляется', () async {
+      final b = await make();
+      await b.chooseFolder();
+      await b.setPassword('надёжный пароль');
+      for (var i = 0; i < 3; i++) {
+        expect(await b.runNow(), BackupOutcome.done);
+      }
+      expect(storage.folders[b.folder]!.keys, [
+        'catenna-backup-2026-11-18-1200.catenna',
+        'catenna-backup-2026-11-18-1200-2.catenna',
+        'catenna-backup-2026-11-18-1200-3.catenna',
+      ]);
+    });
+
+    test('доступ к папке возвращается системе: при выборе другой и при отключении', () async {
+      final b = await make();
+      await b.chooseFolder();
+      final first = b.folder!;
+      await b.chooseFolder(); // та же папка — доступ нужен дальше
+      expect(storage.released, isEmpty);
+      storage.nextPick = 'content://папка/другая';
+      await b.chooseFolder();
+      expect(storage.released, [first]);
+      await b.disable();
+      expect(storage.released, [first, 'content://папка/другая']);
+    });
+
+    test('выбор папки: отмена и сбой различаются, прежняя папка остаётся', () async {
+      final b = await make();
+      await b.chooseFolder();
+      final first = b.folder;
+      storage.nextPick = null;
+      expect(await b.chooseFolder(), isFalse);
+      storage.pickError = PlatformException(code: 'no_picker', message: 'No system folder picker');
+      expect(await b.chooseFolder(), isNull);
+      expect(b.folder, first);
+    });
+
+    test('ошибка плагина на экране — вид ошибки без служебной обёртки', () async {
+      final b = await make();
+      await b.chooseFolder();
+      await b.setPassword('надёжный пароль');
+      storage.writeError = PlatformException(code: 'io', message: 'IOException ENOSPC');
+      expect(await b.runNow(), BackupOutcome.failed);
+      expect(b.error, 'копия не записана: IOException ENOSPC');
     });
 
     test('настройки переживают перезапуск; отключение забывает папку и пароль', () async {

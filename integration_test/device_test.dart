@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,7 +73,12 @@ void main() {
     await reminders.replaceAll(const []);
 
     const folder = FolderBackupStorage();
-    expect(await folder.hasAccess('content://com.android.externalstorage.documents/tree/primary%3Anothing'), isFalse);
+    const nowhere = 'content://com.android.externalstorage.documents/tree/primary%3Anothing';
+    expect(await folder.hasAccess(nowhere), isFalse);
+    await folder.release(nowhere); // доступа и не было — не ошибка
+    // причина отказа видна, а адреса папки в ней нет: текст уходит в журнал и на экран
+    await expectLater(folder.write(nowhere, 'x.catenna', Uint8List(1)),
+        throwsA(isA<PlatformException>().having((e) => '$e', 'text', allOf(contains('SecurityException'), isNot(contains('content:'))))));
 
     expect(await LocalAuthAuthenticator().isAvailable(), isA<bool>());
   });
