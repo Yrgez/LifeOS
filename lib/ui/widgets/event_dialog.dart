@@ -159,7 +159,10 @@ class _EventDialogState extends State<_EventDialog> {
 
   // пусто — «не указано»; иначе неотрицательное целое
   int? _opt(TextEditingController c) => c.text.trim().isEmpty ? null : parseInt(c.text);
-  bool _optOk(TextEditingController c) => c.text.trim().isEmpty || (parseInt(c.text) ?? -1) >= 0;
+  bool _optOk(TextEditingController c) {
+    final v = parseInt(c.text) ?? -1;
+    return c.text.trim().isEmpty || (v >= 0 && v <= kMaxAmount);
+  }
 
   bool get _valid =>
       _title.text.trim().isNotEmpty &&

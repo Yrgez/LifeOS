@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'utils.dart';
 
 /// Правила автоматической резервной копии. Чистая логика без Flutter.
@@ -31,14 +33,17 @@ DateTime? backupTimeOf(String name) {
 
 /// Пора ли делать копию: копий не было или с последней прошло [intervalDays] календарных дней.
 bool backupDue(DateTime? last, DateTime now, int intervalDays) {
-  if (last == null) return true;
-  final days = DateTime.utc(now.year, now.month, now.day).difference(DateTime.utc(last.year, last.month, last.day)).inDays;
-  return days >= intervalDays;
+  final days = daysSinceBackup(last, now);
+  return days == null || days >= intervalDays;
 }
 
-/// Полных дней с последней копии; null — копий не было.
-int? daysSinceBackup(DateTime? last, DateTime now) =>
-    last == null ? null : DateTime.utc(now.year, now.month, now.day).difference(DateTime.utc(last.year, last.month, last.day)).inDays;
+/// Календарных дней с последней копии; null — копий не было. Дата «из будущего» (часы переводили) не считается: по ней
+/// следующая копия не делалась бы месяцами. Один день вперёд — сдвиг пояса, это сегодняшняя копия.
+int? daysSinceBackup(DateTime? last, DateTime now) {
+  if (last == null) return null;
+  final days = DateTime.utc(now.year, now.month, now.day).difference(DateTime.utc(last.year, last.month, last.day)).inDays;
+  return days < -1 ? null : max(0, days);
+}
 
 /// Какие из [names] удалить, чтобы осталось [keep] самых новых своих копий. Чужие файлы — никогда.
 List<String> backupsToDelete(Iterable<String> names, {int keep = backupKeepCount}) {

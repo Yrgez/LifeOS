@@ -64,6 +64,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle # зависимости — из кэша: отказ Maven Central (429) не роняет проверку; сборка выпуска кэшу не доверяет
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
@@ -107,6 +108,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle # зависимости — из кэша: отказ Maven Central (429) не роняет проверку; сборка выпуска кэшу не доверяет
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:

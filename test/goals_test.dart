@@ -51,6 +51,25 @@ void main() {
       expect(cps.map((e) => e.isCompleted), [true, true]);
     });
 
+    test('доход: первая операция не снимает достигнутое по плану, исправленный план — снимает', () async {
+      final c = await make();
+      final id = newGoal(c);
+      c.updateWealth(income: 150000);
+      c.addCheckpoint(id, '', link: const MetricLink(kind: MetricLink.income, target: 120000));
+      final cp = c.goals.last.checkpoints.single;
+      expect(cp.isCompleted, isTrue);
+      c.addTransaction(categoryId: 'salary', amount: 5000);
+      expect(cp.isCompleted, isTrue);
+      c.updateWealth(income: 100000);
+      expect(cp.isCompleted, isFalse);
+    });
+
+    test('две цели, созданные в одно мгновение, — две цели', () async {
+      final c = await make();
+      expect(newGoal(c), isNot(newGoal(c)));
+      expect(c.goals.map((g) => g.id).toSet().length, c.goals.length);
+    });
+
     test('вручную переключить такой чекпоинт нельзя', () async {
       final c = await make();
       final id = newGoal(c);

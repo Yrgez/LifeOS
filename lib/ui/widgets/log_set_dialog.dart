@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/utils.dart';
+import '../../models/models.dart' show WorkoutSet;
 import '../../state/app_controller.dart';
 import 'form_dialog.dart';
 import 'toast.dart';
@@ -30,7 +31,11 @@ Future<void> showLogSetDialog(BuildContext context, AppController c, {String? mu
         '6': tr.days6Ago,
       }),
     ],
-    validate: (v) => (parseNum(v['w']!) ?? 0) > 0 && (parseInt(v['r']!) ?? 0) > 0,
+    validate: (v) {
+      final w = parseNum(v['w']!) ?? 0, r = parseInt(v['r']!) ?? 0;
+      return w > 0 && w <= WorkoutSet.maxWeight && r > 0 && r <= WorkoutSet.maxReps;
+    },
+    invalidHint: tr.notSavedCheckSet(fmtKg(WorkoutSet.maxWeight), WorkoutSet.maxReps),
   );
   if (r == null || !context.mounted) return;
 

@@ -70,6 +70,19 @@ DateTime? parseMonthYear(String s) {
   return DateTime(y, m + 1);
 }
 
+/// Месяц (1–12) по названию на русском или английском в любой форме («мая», «Sept», «ноябрь»): по первым трём буквам.
+/// null — не месяц.
+int? monthByName(String name) {
+  final n = name.trim().toLowerCase();
+  if (n.length < 3) return null;
+  final key = n == 'май' ? 'мая' : n.substring(0, 3);
+  for (final names in const [_monthShortRu, _monthShortEn]) {
+    final i = names.indexWhere((x) => x.toLowerCase() == key);
+    if (i >= 0) return i + 1;
+  }
+  return null;
+}
+
 /// «21 ноября» (родительный падеж) / «November 21».
 String dayMonth(DateTime d) => isRussian
     ? '${d.day} ${const ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'][d.month - 1]}'

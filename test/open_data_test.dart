@@ -137,6 +137,8 @@ void main() {
       expect(md, contains('### 24.10.2026'));
       expect(md, contains('- 12:00 — Начал курс'));
       expect(md, contains('  > первый урок\n  > вторая строка'));
+      c.addEvent(title: 'Две\n\nстроки', dimensions: [LifeDimension.mind]);
+      expect(c.exportChronicleMarkdown(), contains('— Две строки'));
     });
   });
 }

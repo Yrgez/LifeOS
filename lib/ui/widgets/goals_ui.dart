@@ -70,7 +70,7 @@ Future<void> showGoalPlanDialog(BuildContext context, AppController c, GlobalGoa
       FieldSpec('m', tr.moneyCur(cur), help: tr.emptyNotSet, numeric: true, initial: p?.money?.toString() ?? ''),
     ],
     validate: (v) => ok((s) => ((parseNum(s) ?? 0) * 60).round(), v['h']!) && ok(parseAmount, v['m']!),
-    invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
+    invalidHint: tr.notSavedCheckAmount(fmtCur(1), fmtCur(kMaxAmount)),
   );
   if (r == null) return;
   final h = parseNum(r['h']!), m = parseAmount(r['m']!);

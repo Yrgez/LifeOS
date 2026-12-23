@@ -15,6 +15,7 @@ extension FinanceOps on AppController {
     if (n.isEmpty) return _rejectNull('addAccount', 'n.isEmpty');
     if (n.length > Account.maxName) return _rejectNull('addAccount', 'n.length > Account.maxName');
     if (when.isAfter(now.add(const Duration(minutes: 5)))) return _rejectNull('addAccount', 'when.isAfter(now.add(const Duration(minutes: 5)))');
+    if (balance.abs() > kMaxAmount) return _rejectNull('addAccount', 'balance.abs() > kMaxAmount');
     if (_d.accounts.length >= 200) return _rejectNull('addAccount', '_d.accounts.length >= 200');
     final a = Account(id: _newId('acc_'), name: n, history: [BalanceSnapshot(when, balance)]);
     _commit(() => _d.accounts.add(a));
@@ -29,6 +30,7 @@ extension FinanceOps on AppController {
     if (i < 0) return _reject('setAccountBalance', 'i < 0');
     if (when.isAfter(now.add(const Duration(minutes: 5)))) return _reject('setAccountBalance', 'when.isAfter(now.add(const Duration(minutes: 5)))');
     final a = _d.accounts[i];
+    if (balance.abs() > kMaxAmount) return _reject('setAccountBalance', 'balance.abs() > kMaxAmount');
     if (when.isBefore(a.latest.at)) return _reject('setAccountBalance', 'when.isBefore(a.latest.at)');
     if (a.history.length >= Account.maxHistory) return _reject('setAccountBalance', 'a.history.length >= Account.maxHistory');
     _commit(() => a.history.add(BalanceSnapshot(when, balance)));
@@ -57,15 +59,45 @@ extension FinanceOps on AppController {
   // ---------------- финансы ----------------
 
   /// Капитал правится вручную, только пока счетов нет; доход и расходы здесь — плановые.
-  void updateWealth({int? netWorth, int? income, int? expense}) => _commit(() {
-        if (netWorth != null && _d.accounts.isEmpty) _d.netWorth = netWorth;
-        if (income != null) _d.monthlyIncome = max(0, income);
-        if (expense != null) _d.monthlyExpense = max(0, expense);
-      });
+  void updateWealth({int? netWorth, int? income, int? expense}) {
+    if ([netWorth, income, expense].any((v) => v != null && v.abs() > kMaxAmount)) return _rejectVoid('updateWealth', 'an amount exceeds kMaxAmount');
+    _commit(() {
+      if (netWorth != null && _d.accounts.isEmpty) _d.netWorth = netWorth;
+      if (income != null) _d.monthlyIncome = max(0, income);
+      if (expense != null) _d.monthlyExpense = max(0, expense);
+    });
+  }
+
+  /// Прошедшие дни, за которые записан капитал, — их можно исправить ([correctNetWorth]); новые сверху.
+  List<DaySnapshot> get netWorthDays => _memo('netWorthDays', () => List<DaySnapshot>.unmodifiable([
+        for (final x in _d.snapshots.values.toList().reversed)
+          if (x.netWorth != null && x.day.compareTo(_d.lastDay) < 0) x,
+      ]));
+
+  /// Исправляет капитал прошедшего дня: опечатка, замеченная позже, иначе навсегда осталась бы «лучшим значением» и держала
+  /// цель достигнутой. Прежнее значение не стирается — остаётся в снимке с датой исправления. Сегодняшний капитал правится
+  /// как обычно ([updateWealth], остатки счетов).
+  bool correctNetWorth(DateTime day, int value) {
+    final x = _d.snapshots[dayKey(day)];
+    if (x == null) return _reject('correctNetWorth', 'no snapshot for the day');
+    if (x.day.compareTo(_d.lastDay) >= 0) return _reject('correctNetWorth', 'the day is not over');
+    if (value.abs() > kMaxAmount) return _reject('correctNetWorth', 'value.abs() > kMaxAmount');
+    final was = x.netWorth;
+    if (was == null) return _reject('correctNetWorth', 'net worth is not recorded for the day');
+    if (was == value) return true;
+    final before = x.signature;
+    _commit(() {
+      x.netWorthFixes.add((at: _clock(), was: was));
+      x.netWorth = value;
+      _putSnapshot(x, before);
+    });
+    return true;
+  }
 
   bool addSalaryStep(String year, String role, int salary) {
     if (year.trim().isEmpty) return _reject('addSalaryStep', 'year.trim().isEmpty');
     if (salary <= 0) return _reject('addSalaryStep', 'salary <= 0');
+    if (salary > kMaxAmount) return _reject('addSalaryStep', 'salary > kMaxAmount');
     _commit(() => _d.salaryHistory.add(SalaryStep(year: year.trim(), role: role.trim(), salary: salary)));
     return true;
   }
@@ -75,6 +107,7 @@ extension FinanceOps on AppController {
     if (index >= _d.salaryHistory.length) return _reject('updateSalaryStep', 'index >= _d.salaryHistory.length');
     if (year.trim().isEmpty) return _reject('updateSalaryStep', 'year.trim().isEmpty');
     if (salary <= 0) return _reject('updateSalaryStep', 'salary <= 0');
+    if (salary > kMaxAmount) return _reject('updateSalaryStep', 'salary > kMaxAmount');
     _commit(() => _d.salaryHistory[index] = SalaryStep(year: year.trim(), role: role.trim(), salary: salary));
     return true;
   }
@@ -101,6 +134,9 @@ extension FinanceOps on AppController {
   /// иначе после удаления счетов оно оказалось бы сдвинуто на все траты «счётного» времени.
   bool get _manualNetWorth => _d.accounts.isEmpty;
 
+  /// Операция — факт: дата позже сегодняшней — опечатка (будущие платежи — счета и повторяющиеся операции).
+  bool _isFutureDay(DateTime at) => dateOnly(at).isAfter(dateOnly(_clock()));
+
   /// Добавляет операцию. Тип (доход/расход) определяет категория. При [affectsNetWorth] ручной капитал
   /// меняется на сумму операции (только пока счетов нет); удаление операции откатит ровно это изменение.
   bool addTransaction({
@@ -113,6 +149,8 @@ extension FinanceOps on AppController {
     final cat = finCategory(categoryId);
     if (cat == null) return _reject('addTransaction', 'cat == null');
     if (amount <= 0) return _reject('addTransaction', 'amount <= 0');
+    if (amount > kMaxAmount) return _reject('addTransaction', 'amount > kMaxAmount');
+    if (at != null && _isFutureDay(at)) return _reject('addTransaction', 'at is in the future');
     if (transactionsFull) return _reject('addTransaction', 'transactionsFull');
     final tx = MoneyTx(
       id: _newId('tx_'),
@@ -155,7 +193,7 @@ extension FinanceOps on AppController {
 
   StatementImport? _importOf(MoneyTx t) => t.importId == null ? null : _d.imports.where((x) => x.id == t.importId).firstOrNull;
 
-  /// Отпечаток строки выписки, из которой пришла операция: у исправленной — запомненный при первой правке.
+  /// Отпечаток строки выписки, из которой пришла операция, — запомненный при импорте.
   static String _importKeyOf(MoneyTx t) => t.importKey ?? statementFingerprint(t.at, t.signed, t.note);
 
   /// Изменяет операцию. Влияние на капитал пересчитывается: старое откатывается, новое применяется.
@@ -174,7 +212,9 @@ extension FinanceOps on AppController {
     if (i < 0) return _reject('updateTransaction', 'i < 0');
     if (cat == null) return _reject('updateTransaction', 'cat == null');
     if (amount <= 0) return _reject('updateTransaction', 'amount <= 0');
+    if (amount > kMaxAmount) return _reject('updateTransaction', 'amount > kMaxAmount');
     final old = _d.transactions[i];
+    if (at != old.at && _isFutureDay(at)) return _reject('updateTransaction', 'at is in the future');
     // при счетах ручной капитал скрыт: отметка «учитывать в капитале» у операции не меняется
     final updated = _editedTx(old, cat, amount: amount, at: at, note: note.trim(), affectsNetWorth: _manualNetWorth ? affectsNetWorth : old.affectsNetWorth);
     if (updated == null) return true;
@@ -227,7 +267,8 @@ extension FinanceOps on AppController {
       var next = c.money == money(old) ? money(now) : c.money;
       // отмена удаления возвращает сумму, только если её убрало удаление, а не человек
       if (old == null && (e.supersedesId == null || eventById(e.supersedesId!)?.cost.money != next)) next = c.money;
-      final when = old != null && now != null && e.at == old.at ? now.at : e.at;
+      // событие не бывает в будущем: операция записана полуднем, а сейчас может быть утро
+      final when = old != null && now != null && e.at == old.at ? (now.at.isAfter(_clock()) ? _clock() : now.at) : e.at;
       if (next == c.money && when == e.at) continue;
       reviseEvent(e.id,
           title: e.title,
@@ -313,6 +354,7 @@ extension FinanceOps on AppController {
             note: r.note,
             affectsNetWorth: affectsNetWorth && _manualNetWorth,
             importId: id,
+            importKey: r.fingerprint, // день — как в выписке: после смены пояса он читался бы из операции другим
           ),
           applyNetWorth: true,
           sort: false,
@@ -366,6 +408,7 @@ extension FinanceOps on AppController {
     final cat = finCategory(categoryId);
     if (cat == null) return _reject('setBudget', 'cat == null');
     if (cat.isIncome) return _reject('setBudget', 'cat.isIncome');
+    if (limit > kMaxAmount) return _reject('setBudget', 'limit > kMaxAmount');
     _commit(() {
       if (limit > 0) {
         _d.budgets[categoryId] = limit;
@@ -390,6 +433,7 @@ extension FinanceOps on AppController {
   }) {
     if (finCategory(categoryId) == null) return _reject('addRecurring', 'finCategory(categoryId) == null');
     if (amount <= 0) return _reject('addRecurring', 'amount <= 0');
+    if (amount > kMaxAmount) return _reject('addRecurring', 'amount > kMaxAmount');
     if (dayOfMonth < 1) return _reject('addRecurring', 'dayOfMonth < 1');
     if (dayOfMonth > 31) return _reject('addRecurring', 'dayOfMonth > 31');
     _commit(() {
@@ -421,6 +465,7 @@ extension FinanceOps on AppController {
     if (i < 0) return _reject('updateRecurring', 'i < 0');
     if (finCategory(categoryId) == null) return _reject('updateRecurring', 'finCategory(categoryId) == null');
     if (amount <= 0) return _reject('updateRecurring', 'amount <= 0');
+    if (amount > kMaxAmount) return _reject('updateRecurring', 'amount > kMaxAmount');
     if (dayOfMonth < 1) return _reject('updateRecurring', 'dayOfMonth < 1');
     if (dayOfMonth > 31) return _reject('updateRecurring', 'dayOfMonth > 31');
     final old = _d.recurring[i];
@@ -434,6 +479,8 @@ extension FinanceOps on AppController {
         affectsNetWorth: affectsNetWorth,
         start: old.start,
         lastMonth: old.lastMonth,
+        monthBefore: old.monthBefore,
+        lastRun: old.lastRun,
       );
       _generateRecurring(); // новое число могло «наступить» уже сегодня
     });
@@ -451,6 +498,7 @@ extension FinanceOps on AppController {
   void _generateRecurring() {
     final today = dateOnly(_clock());
     final thisMonth = DateTime(today.year, today.month, 1);
+    _undoFutureRuns(today);
     var created = 0;
     for (final r in _d.recurring) {
       final cat = finCategory(r.categoryId);
@@ -463,8 +511,13 @@ extension FinanceOps on AppController {
       while (!month.isAfter(thisMonth) && guard++ < 60) {
         final due = DateTime(month.year, month.month, min(r.dayOfMonth, daysInMonth(month)));
         if (due.isAfter(today)) break; // срок ещё не наступил — вернёмся позже
+        if (due.isBefore(r.start)) {
+          // срок этого месяца прошёл до создания правила: операции нет, и месяц не обработан — число ещё могут исправить
+          month = addMonths(month, 1);
+          continue;
+        }
         final id = 'rec_${r.id}_${ymKey(month)}';
-        if (!due.isBefore(r.start) && !_d.transactions.any((t) => t.id == id)) {
+        if (!_d.transactions.any((t) => t.id == id)) {
           if (transactionsFull) {
             AppLog.w('data', 'transaction log is full — recurring transaction not created', {'rule': r.id, 'month': ymKey(month), 'createdBefore': created});
             return; // месяц не отмечен обработанным: операция появится, когда в журнале освободится место
@@ -484,12 +537,56 @@ extension FinanceOps on AppController {
           );
           created++;
         }
+        if (r.lastRun != dayKey(today)) {
+          r
+            ..monthBefore = r.lastMonth
+            ..lastRun = dayKey(today);
+        }
         r.lastMonth = ymKey(month);
         month = addMonths(month, 1);
       }
       if (guard > 60) AppLog.w('data', 'recurring rule: more than 60 months due at once — the rest is postponed', {'rule': r.id});
     }
     if (created > 0) AppLog.i('data', 'recurring transactions created', {'count': created});
+  }
+
+  /// Часы ушли вперёд и вернулись: операции, созданные правилами за дни, которые не наступили, — не факты. Убираются
+  /// (с влиянием на капитал) и появятся в свой срок; остаются те, что человек правил или записал событием. Завтрашний
+  /// день — не «будущее»: столько даёт перелёт на запад. Если же и до того прогона часы показывали позже, чем сейчас,
+  /// неверны нынешние (сброс после разрядки батареи) — ничего не трогаем.
+  void _undoFutureRuns(DateTime today) {
+    final tomorrow = dayKey(DateTime(today.year, today.month, today.day + 1));
+    final limit = DateTime(today.year, today.month, today.day + 2);
+    final removed = <MoneyTx>[];
+    String? firstRun; // с какого дня эти операции были в капитале
+    for (final r in _d.recurring) {
+      if (r.lastRun.compareTo(tomorrow) <= 0) continue;
+      final before = parseYm(r.monthBefore) ?? r.start;
+      if (ymKey(before).compareTo(ymKey(today)) > 0) continue;
+      final recorded = {for (final e in events) for (final x in e.refs) if (x.type == EventRef.transaction) x.id};
+      final own = _d.transactions.where((t) => t.recurringId == r.id && !t.at.isBefore(limit) && t.history.isEmpty && !recorded.contains(t.id)).toList();
+      removed.addAll(own);
+      if (own.any((t) => t.affectsNetWorth) && (firstRun == null || r.lastRun.compareTo(firstRun) < 0)) firstRun = r.lastRun;
+      r
+        ..lastMonth = r.monthBefore
+        ..lastRun = '';
+    }
+    if (removed.isEmpty) return;
+    final ids = {for (final t in removed) t.id};
+    _d.transactions.removeWhere((t) => ids.contains(t.id));
+    for (final t in removed) {
+      _pending.deleteTx(t.id);
+      if (t.affectsNetWorth) _d.netWorth -= t.signed;
+    }
+    // капитал «дней» с того прогона посчитан с этими операциями: он не был лучшим значением — «нет данных»
+    if (firstRun != null) {
+      for (final x in [for (final x in _d.snapshots.values) if (x.day.compareTo(firstRun) >= 0 && x.netWorth != null) x]) {
+        final before = x.signature;
+        x.netWorth = null;
+        _putSnapshot(x, before);
+      }
+    }
+    AppLog.w('data', 'recurring transactions dated in the future removed: the clock was ahead', {'count': ids.length});
   }
 
   /// Вызывающий заранее проверяет [transactionsFull]: сверх предела запись не делается.

@@ -35,6 +35,9 @@ class DaySnapshot {
   /// Откуда шаги и калории: 'health' — Health Connect, 'manual' — введено вручную.
   String? activitySource;
 
+  /// Исправления капитала прошедшего дня (опечатка при вводе): когда и что было записано до исправления.
+  final List<({DateTime at, int was})> netWorthFixes;
+
   DaySnapshot({
     required this.day,
     this.steps,
@@ -44,7 +47,8 @@ class DaySnapshot {
     this.graphNodes,
     this.sleepMinutes,
     this.activitySource,
-  });
+    List<({DateTime at, int was})>? netWorthFixes,
+  }) : netWorthFixes = [...?netWorthFixes];
 
   bool get isEmpty => steps == null && activeCalories == null && protein == null && netWorth == null && graphNodes == null && sleepMinutes == null;
 
@@ -57,6 +61,7 @@ class DaySnapshot {
         graphNodes: graphNodes,
         sleepMinutes: sleepMinutes,
         activitySource: activitySource,
+        netWorthFixes: netWorthFixes,
       );
 
   Map<String, dynamic> toJson() => {
@@ -68,6 +73,7 @@ class DaySnapshot {
         if (graphNodes != null) 'nodes': graphNodes,
         if (sleepMinutes != null) 'sleep': sleepMinutes,
         if (activitySource != null) 'src': activitySource,
+        if (netWorthFixes.isNotEmpty) 'nwFix': [for (final f in netWorthFixes) {'t': f.at.millisecondsSinceEpoch, 'was': f.was}],
       };
 
   /// Сравнение по содержимому (контроллер пишет снимок в базу, только если он изменился).
@@ -86,6 +92,14 @@ class DaySnapshot {
     try {
       final src = j['src'];
       if (src != null && src != 'health' && src != 'manual') return null;
+      final fixes = <({DateTime at, int was})>[];
+      final rawFixes = j['nwFix'] ?? const <Object?>[];
+      if (rawFixes is! List) return null;
+      for (final f in rawFixes) {
+        final t = f is Map ? _int(f['t']) : null, was = f is Map ? _int(f['was']) : null;
+        if (t == null || was == null) return null;
+        fixes.add((at: DateTime.fromMillisecondsSinceEpoch(t), was: was));
+      }
       return DaySnapshot(
         day: day,
         steps: field('steps', _nonNeg),
@@ -95,6 +109,7 @@ class DaySnapshot {
         graphNodes: field('nodes', _nonNeg),
         sleepMinutes: field('sleep', _nonNeg),
         activitySource: src as String?,
+        netWorthFixes: fixes,
       );
     } on FormatException {
       return null;

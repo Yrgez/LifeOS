@@ -63,7 +63,7 @@ class RejectedRow {
   final int line;
   final String reason;
 
-  /// Причина кодом для журнала диагностики (date / future / amount / zero / declined / currency): в [reason] бывает текст ячейки.
+  /// Причина кодом для журнала диагностики (date / future / amount / direction / zero / declined / currency): в [reason] бывает текст ячейки.
   final String code;
   const RejectedRow(this.line, this.reason, this.code);
 }
@@ -114,14 +114,20 @@ List<(int, List<String>)> parseCsvRecords(String text, String delimiter) {
   final out = <(int, List<String>)>[];
   var field = StringBuffer();
   var record = <String>[];
+  var blank = true; // в поле пока только пробелы: проверка всего поля у каждой кавычки росла бы квадратично
   var width = 0; // колонок в самой широкой записи
   var line = 1, recordLine = 1;
   int? open; // позиция открывшей кавычки; null — вне кавычек
   var openLine = 1;
 
-  void endRecord() {
+  void endField() {
     record.add(field.toString());
     field = StringBuffer();
+    blank = true;
+  }
+
+  void endRecord() {
+    endField();
     if (record.any((f) => f.trim().isNotEmpty)) out.add((recordLine, record));
     if (record.length > width) width = record.length;
     record = <String>[];
@@ -134,6 +140,7 @@ List<(int, List<String>)> parseCsvRecords(String text, String delimiter) {
       line = openLine;
       open = null;
       field = StringBuffer('"');
+      blank = false;
       continue;
     }
     if (i >= s.length) break;
@@ -145,18 +152,18 @@ List<(int, List<String>)> parseCsvRecords(String text, String delimiter) {
           i++;
         } else {
           open = null;
+          blank = false; // за закрытой кавычкой новое поле в кавычках не начинается
         }
       } else {
         if (ch == '\n') line++;
         field.write(ch);
       }
-    } else if (ch == '"' && field.toString().trim().isEmpty) {
+    } else if (ch == '"' && blank) {
       open = i - 1;
       openLine = line;
       field = StringBuffer();
     } else if (ch == delimiter) {
-      record.add(field.toString());
-      field = StringBuffer();
+      endField();
     } else if (ch == '\n' || ch == '\r') {
       if (ch == '\r' && i < s.length && s[i] == '\n') i++;
       endRecord();
@@ -164,6 +171,7 @@ List<(int, List<String>)> parseCsvRecords(String text, String delimiter) {
       recordLine = line;
     } else {
       field.write(ch);
+      if (blank && ch.trim().isNotEmpty) blank = false;
     }
   }
   endRecord();
@@ -232,6 +240,21 @@ int? _currencyColumn(List<String> header, int? amount) {
   return sums <= 1 && h.where(isCurrency).length == 1 ? h.indexWhere(isCurrency) : null;
 }
 
+/// Колонка «приход или расход» — у выписок, где сумма без знака. Действует, только если отрицательных сумм нет вовсе.
+int? _directionColumn(List<String> header) => _indexOrNull(
+    header, const {'тип операции', 'тип', 'вид операции', 'вид', 'направление', 'приход/расход', 'дебет/кредит', 'type', 'transaction type', 'credit/debit', 'debit/credit', 'dr/cr', 'direction'}.contains);
+
+final _outgoing = RegExp(r'^(д|dr?|-|out)$|списан|исходящ|расход|дебет|оплат|покупк|снятие|\b(debit|withdrawal|expense|purchase|outgoing)\b', caseSensitive: false);
+final _incoming = RegExp(r'^(к|cr?|\+|in)$|пополнен|зачислен|поступлен|приход|входящ|кредит|\b(credit|deposit|income|incoming|top-?up)\b', caseSensitive: false);
+final _refund = RegExp('возврат|refund', caseSensitive: false); // «Возврат покупки» — приход
+
+/// Знак по колонке направления: 1 — приход, -1 — расход, null — не понять.
+int? _signOf(String cell) {
+  if (_refund.hasMatch(cell)) return 1;
+  final out = _outgoing.hasMatch(cell.trim()), inc = _incoming.hasMatch(cell.trim());
+  return out == inc ? null : (inc ? 1 : -1);
+}
+
 /// Порядок «месяц/день» по значениям колонки даты: число больше 12 решает однозначно; если все даты читаются двояко —
 /// как принято в языке интерфейса (человек видит выбор и может поправить).
 bool detectMonthFirst(Iterable<String> dates) {
@@ -266,15 +289,25 @@ ColumnMapping detectMapping(List<String> header, [List<List<String>> rows = cons
 
 // ---------------- значения ----------------
 
-final _dmy = RegExp(r'^(\d{1,2})([./-])(\d{1,2})[./-](\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$');
-final _ymd = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?');
+// время: «14:05», «14:05:59», «3:15 PM», «22:30:00.000Z»; пояс из выписки не пересчитывается — день остаётся её днём
+const _time = r'(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?(?:\s*([AaPp])\.?[Mm]\.?)?(?:\s*(?:Z|UTC|GMT|MSK|[+-]\d{2}:?\d{2}))*)?$';
+final _dmy = RegExp(r'^(\d{1,2})([./-])(\d{1,2})[./-](\d{2,4})' + _time);
+final _ymd = RegExp(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})' + _time);
+final _dayMonthName = RegExp(r'^(\d{1,2})[ -](\p{L}{3,})\.?[ -](\d{4})(?:\s*г\.?)?' + _time, unicode: true); // «4 мая 2026», «04-May-2026»
+final _monthNameDay = RegExp(r'^(\p{L}{3,})\.? (\d{1,2}),? (\d{4})' + _time, unicode: true); // «May 4, 2026»
 
 /// Дата операции; без времени — полдень (чтобы сдвиг часового пояса не переносил операцию на другой день).
 /// [monthFirst] — «месяц/день/год»; запись с точками — всегда день первым.
 DateTime? parseStatementDate(String raw, {bool monthFirst = false}) {
   final s = raw.trim();
   int? i(String? x) => x == null ? null : int.tryParse(x);
-  DateTime? build(int y, int m, int d, int? hh, int? mm, int? ss) {
+  DateTime? build(int y, int m, int d, RegExpMatch t0, int timeGroup) {
+    var hh = i(t0[timeGroup]);
+    final mm = i(t0[timeGroup + 1]), ss = i(t0[timeGroup + 2]), half = t0[timeGroup + 3]?.toLowerCase();
+    if (half != null) {
+      if (hh! < 1 || hh > 12) return null;
+      hh = hh % 12 + (half == 'p' ? 12 : 0);
+    }
     if (y < 100) y += 2000;
     final t = DateTime(y, m, d, hh ?? 12, mm ?? 0, ss ?? 0);
     if (t.year != y || t.month != m || t.day != d || (hh ?? 0) > 23 || (mm ?? 0) > 59) return null;
@@ -284,11 +317,14 @@ DateTime? parseStatementDate(String raw, {bool monthFirst = false}) {
   final a = _dmy.firstMatch(s);
   if (a != null) {
     final swap = monthFirst && a[2] != '.';
-    return build(i(a[4])!, i(a[swap ? 1 : 3])!, i(a[swap ? 3 : 1])!, i(a[5]), i(a[6]), i(a[7]));
+    return build(i(a[4])!, i(a[swap ? 1 : 3])!, i(a[swap ? 3 : 1])!, a, 5);
   }
   final b = _ymd.firstMatch(s);
-  if (b != null) return build(i(b[1])!, i(b[2])!, i(b[3])!, i(b[4]), i(b[5]), i(b[6]));
-  return null;
+  if (b != null) return build(i(b[1])!, i(b[2])!, i(b[3])!, b, 4);
+  final c = _dayMonthName.firstMatch(s), e = c == null ? _monthNameDay.firstMatch(s) : null;
+  final month = monthByName(c?[2] ?? e?[1] ?? '');
+  if (month == null) return null;
+  return c != null ? build(i(c[3])!, month, i(c[1])!, c, 4) : build(i(e![3])!, month, i(e[2])!, e, 4);
 }
 
 /// Код валюты, указанный в ячейке («RUB», «RUR», «$», «руб.»); null — не указана.
@@ -313,6 +349,14 @@ ParsedStatement parseStatement(String text, ColumnMapping mapping, {required Dat
   if (!mapping.isComplete) return ParsedStatement(rows, rejected);
   String cell(List<String> r, int? i) => i == null || i >= r.length ? '' : r[i];
   final status = _statusColumn(t.header), currency = _currencyColumn(t.header, mapping.amount);
+  // сумма без знака, а приход или расход — в отдельной колонке («Списание», «Дебет»): иначе траты стали бы доходами
+  var direction = mapping.amount == null ? null : _directionColumn(t.header);
+  if (direction != null &&
+      (direction == mapping.note ||
+          columnValues(t.rows, mapping.amount).any((x) => (parseStatementAmount(x) ?? 0) < 0) ||
+          !columnValues(t.rows, direction).any((x) => _signOf(x) != null))) {
+    direction = null;
+  }
   for (var k = 0; k < t.rows.length; k++) {
     final r = t.rows[k];
     final line = k < lines.length ? lines[k] : t.headerLine + k + 1;
@@ -332,6 +376,14 @@ ParsedStatement parseStatement(String text, ColumnMapping mapping, {required Dat
     int? signed;
     if (mapping.amount != null) {
       signed = parseStatementAmount(cell(r, mapping.amount));
+      if (direction != null && signed != null && signed != 0) {
+        final sign = _signOf(cell(r, direction));
+        if (sign == null) {
+          rejected.add(RejectedRow(line, tr.rejDirection(cell(r, direction).trim()), 'direction'));
+          continue;
+        }
+        signed *= sign;
+      }
     } else {
       final inc = cell(r, mapping.income).trim().isEmpty ? null : parseStatementAmount(cell(r, mapping.income));
       final exp = cell(r, mapping.expense).trim().isEmpty ? null : parseStatementAmount(cell(r, mapping.expense));

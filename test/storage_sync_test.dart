@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
@@ -16,6 +18,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 class _FlakyRepo implements AppRepository {
   final AppRepository inner;
   int failNext = 0;
+  Completer<void>? gate; // следующая запись ждёт его
   final List<ChangeSet?> seen = [];
   _FlakyRepo(this.inner);
 
@@ -25,7 +28,11 @@ class _FlakyRepo implements AppRepository {
   @override
   Future<void> save(AppData data, {ChangeSet? changes}) async {
     seen.add(changes);
-    if (failNext > 0) {
+    final wait = gate;
+    gate = null;
+    final fail = failNext > 0;
+    if (wait != null) await wait.future;
+    if (fail && failNext > 0) {
       failNext--;
       throw StateError('сбой записи');
     }
@@ -324,6 +331,26 @@ void main() {
     expect(repo.seen.skip(1).every((x) => x == null || x.full), isTrue); // повтор переписывает журналы целиком
     expect(c.saveFailing, isFalse);
     expect(c.storageProblem, isNull);
+    expect(await reloaded(), c.exportBackup());
+    c.dispose();
+  });
+
+  test('сбой одной записи не прячется за успехом другой, начатой раньше', () async {
+    final repo = _FlakyRepo(sqlite());
+    final c = AppController(repo, clock: () => now, saveDelay: const Duration(days: 1), saveRetryDelays: const [Duration(milliseconds: 30)]);
+    await c.load();
+    await c.flush();
+    final gate = repo.gate = Completer<void>();
+    c.logWorkout('chest', 50, 5);
+    final first = c.flush(); // медленная
+    c.logWorkout('chest', 60, 5);
+    repo.failNext = 1;
+    await c.flush(); // не удалась
+    gate.complete();
+    await first; // удалась — но второго подхода в ней нет
+    expect(c.saveFailing, isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(c.saveFailing, isFalse);
     expect(await reloaded(), c.exportBackup());
     c.dispose();
   });

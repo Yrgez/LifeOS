@@ -4437,6 +4437,30 @@ abstract class AppLocalizations {
   /// **'net worth {p0}'**
   String mdNetWorth(Object? p0);
 
+  /// No description provided for @netWorthFixAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct a past day'**
+  String get netWorthFixAction;
+
+  /// No description provided for @netWorthFixTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Net worth on a past day'**
+  String get netWorthFixTitle;
+
+  /// No description provided for @netWorthFixHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts with the day of the highest net worth: goals rely on it. Only that day is corrected; the previous value stays in the Chronicle.'**
+  String get netWorthFixHelp;
+
+  /// No description provided for @netWorthFixed.
+  ///
+  /// In en, this message translates to:
+  /// **' (corrected, was {p0})'**
+  String netWorthFixed(Object? p0);
+
   /// No description provided for @mdOpenProcesses.
   ///
   /// In en, this message translates to:
@@ -5112,8 +5136,26 @@ abstract class AppLocalizations {
   /// No description provided for @notSavedCheckAmount.
   ///
   /// In en, this message translates to:
-  /// **'Not saved: check the fields. The amount must be at least {p0}; fractions are rounded.'**
-  String notSavedCheckAmount(Object? p0);
+  /// **'Not saved: check the fields. The amount must be {p0} to {p1}; fractions are rounded.'**
+  String notSavedCheckAmount(Object? p0, Object? p1);
+
+  /// No description provided for @notSavedCheckTx.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved: the amount must be {p0} to {p1}, and the date no later than today.'**
+  String notSavedCheckTx(Object? p0, Object? p1);
+
+  /// No description provided for @notSavedCheckSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved: the weight must be up to {p0} and the reps 1 to {p1}.'**
+  String notSavedCheckSet(Object? p0, Object? p1);
+
+  /// No description provided for @notSavedCheckDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved: net worth was not recorded on that day, the day is not over yet, or the amount is not recognized.'**
+  String get notSavedCheckDay;
 
   /// No description provided for @noTransactions.
   ///
@@ -5930,6 +5972,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'not completed by the bank (“{p0}”)'**
   String rejDeclined(Object? p0);
+
+  /// No description provided for @rejDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'money in or out is unclear: “{p0}”'**
+  String rejDirection(Object? p0);
 
   /// No description provided for @rejFuture.
   ///

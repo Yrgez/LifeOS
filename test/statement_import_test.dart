@@ -58,6 +58,17 @@ void main() {
       expect(parseStatementDate('17/11/26'), DateTime(2026, 11, 17, 12));
       expect(parseStatementDate('31.02.2026'), isNull);
       expect(parseStatementDate('вчера'), isNull);
+      expect(parseStatementDate('2026-05-041'), isNull); // не 4 мая
+      expect(parseStatementDate('2026/05/04'), DateTime(2026, 5, 4, 12));
+      for (final s in ['4 мая 2026', '04-May-2026', 'May 4, 2026', '4 мая 2026 г.', '4 May 2026']) {
+        expect(parseStatementDate(s), DateTime(2026, 5, 4, 12), reason: s);
+      }
+      expect(parseStatementDate('4 мяу 2026'), isNull);
+      for (final s in ['05/04/2026 3:15 PM', '2026-05-04T15:15:00.000Z', '2026-05-04 15:15:00 +0300', '2026-05-04 15:15:00 UTC']) {
+        expect(parseStatementDate(s, monthFirst: true), DateTime(2026, 5, 4, 15, 15), reason: s); // время — как в выписке
+      }
+      expect(parseStatementDate('04.05.2026 12:05 AM'), DateTime(2026, 5, 4, 0, 5));
+      expect(parseStatementDate('04.05.2026 15:05 PM'), isNull);
       expect(parseStatementDate('11/05/2026', monthFirst: true), DateTime(2026, 11, 5, 12));
       expect(parseStatementDate('11.05.2026', monthFirst: true), DateTime(2026, 5, 11, 12)); // с точками первым всегда день
     });
@@ -106,6 +117,36 @@ void main() {
       // последняя строка файла: пары нет до самого конца
       final last = parseCsvRecords('a;b\n1;"x', ';');
       expect(last.last.$2, ['1', '"x']);
+    });
+
+    test('однострочный чужой файл разбирается сразу, а не секунды', () {
+      final json = '[${List.filled(12000, '{"id":"abc","title":"def, ghi","n": 1}').join(',')}]'; // ~470 КБ
+      final sw = Stopwatch()..start();
+      parseCsvTable(json);
+      expect(sw.elapsed, lessThan(const Duration(seconds: 5))); // было больше двадцати секунд
+    });
+
+    test('сумма без знака и колонка «приход или расход»', () {
+      ParsedStatement parse(String csv) {
+        final t = parseCsvTable(csv);
+        return parseStatement(csv, detectMapping(t.header, t.rows), now: now);
+      }
+
+      final p = parse('Дата;Сумма;Тип операции;Описание\n10.11.2026;500;Списание;Кафе\n11.11.2026;9000;Зачисление;Аванс\n12.11.2026;300;Возврат покупки;Обувь\n13.11.2026;7;Прочее;?\n');
+      expect([for (final r in p.rows) r.signed], [-500, 9000, 300]);
+      expect([for (final r in p.rejected) (r.line, r.code)], [(5, 'direction')]); // угадывать не нам
+      final en = parse('Date,Amount,Type,Description\n2026-11-10,12.40,DEBIT,Coffee\n2026-11-11,900,CREDIT,Pay\n');
+      expect([for (final r in en.rows) r.signed], [-12, 900]);
+      // суммы уже со знаком: «Тип» — просто сведения
+      final signed = parse('Дата;Сумма;Тип;Описание\n10.11.2026;-500;Покупка;Кафе\n11.11.2026;9000;Перевод;Аванс\n');
+      expect([for (final r in signed.rows) r.signed], [-500, 9000]);
+      // «Тип» без направления не мешает
+      expect(parse('Дата;Сумма;Тип;Описание\n10.11.2026;500;Карта;Кафе\n').rows.single.signed, 500);
+    });
+
+    test('номер счёта вместо суммы — отказ, а не девять квинтиллионов', () {
+      final p = parseStatement('Дата;Сумма\n10.11.2026;40817810099910004312\n', const ColumnMapping(date: 0, amount: 1), now: now);
+      expect([for (final r in p.rejected) r.code], ['amount']);
     });
 
     test('статус и валюта: отклонённое — не трата, сумма — в валюте счёта, чужая валюта — не рубли', () {
@@ -168,6 +209,8 @@ void main() {
       expect(c.transactions.where((t) => !t.isIncome).every((t) => t.categoryId == 'other_exp'), isTrue);
       expect(c.netWorth, before); // по умолчанию капитал не меняется
 
+      // день строки запомнен, а не читается из времени операции: другой часовой пояс его не сдвинет
+      expect(c.transactions.first.importKey, '2026-11-15|120000|аванс');
       final again = c.previewStatement(tinkoffLike, m);
       expect((again.fresh.length, again.duplicates.length), (0, 3));
       expect(c.importStatement(tinkoffLike, m, name: 'ещё раз'), isNull); // нечего добавить

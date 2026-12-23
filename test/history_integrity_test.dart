@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
+import 'package:catenna/models/day_snapshot.dart';
 import 'package:catenna/models/life_event.dart';
 import 'package:catenna/models/models.dart';
+import 'package:catenna/models/statement_import.dart';
 import 'package:catenna/state/app_controller.dart';
 
 /// Целостность истории и «одна правда»: достигнутое не стирается колебаниями, правка не затирает прежнее,
@@ -172,8 +174,9 @@ void main() {
   });
 
   group('импорт копии', () {
-    test('недостающие разделы — пустые, а не примеры', () {
-      final d = AppData.fromJson({'schemaVersion': kSchemaVersion}, strict: true);
+    test('недостающие разделы при загрузке — пустые, а не примеры; в копии их пропажа — повреждение', () {
+      expect(() => AppData.fromJson({'schemaVersion': kSchemaVersion}, strict: true), throwsFormatException);
+      final d = AppData.fromJson({'schemaVersion': kSchemaVersion});
       expect(d.userName, '');
       expect(d.netWorth, 0);
       expect(d.goals, isEmpty);
@@ -181,6 +184,50 @@ void main() {
       expect(d.graphNodes, isEmpty);
       expect(d.salaryHistory, isEmpty);
       expect(d.muscles.values.where((m) => m.maxWeight > 0), isEmpty);
+    });
+
+    test('строгий: любая подмена и пропажа в копии отвергается, своя копия — один к одному', () {
+      final full = AppData.defaults(now: now)
+        ..budgets['food'] = 5000
+        ..heightCm = 180
+        ..userName = 'Аня';
+      full.transactions.add(MoneyTx(id: 't', at: now, isIncome: false, amount: 5, categoryId: 'food', history: [ChangeNote(now, 'сумма 4 → 5')]));
+      full.snapshots['2026-10-01'] = DaySnapshot(day: '2026-10-01', netWorth: 7, netWorthFixes: [(at: now, was: 70)]);
+      full.graphNodes.first.position = const Offset(0.05, 0.95); // край, до которого узел можно дотащить
+      Map<String, dynamic> copy() => jsonDecode(jsonEncode(full.toJson())) as Map<String, dynamic>;
+      final good = AppData.fromJson(copy(), strict: true);
+      expect(jsonEncode(good.toJson()), jsonEncode(full.toJson()));
+
+      final accepted = <String>[];
+      void broken(String what, void Function(Map<String, dynamic>) f) {
+        final j = copy();
+        f(j);
+        try {
+          AppData.fromJson(j, strict: true);
+          accepted.add(what);
+        } on Object catch (_) {/* так и надо; FormatException или ошибка типа — importBackup отвергает обе */}
+      }
+
+      for (final k in copy().keys.where((k) => k != 'schemaVersion')) {
+        // версию проверяет сам importBackup
+        broken('нет $k', (j) => j.remove(k));
+        broken('$k другого типа', (j) => j[k] = j[k] is List ? {'x': 1} : [1]);
+      }
+      broken('дробные шаги', (j) => j['dailySteps'] = 1.5);
+      broken('рост вне пределов', (j) => j['heightCm'] = -3);
+      broken('координата узла', (j) => ((j['graphNodes'] as List).first as Map)['fx'] = 'x');
+      broken('узел за краем', (j) => ((j['graphNodes'] as List).first as Map)['fx'] = 7);
+      broken('запись правки', (j) => ((((j['transactions'] as List).first as Map)['hist'] as List).first as Map)['x'] = 5);
+      expect(accepted, isEmpty);
+    });
+
+    test('схема 25: у операций из выписки появляется отпечаток строки', () {
+      final d = AppData.blank(now: now);
+      d.transactions.add(MoneyTx(id: 't', at: DateTime(2026, 10, 3, 12), isIncome: false, amount: 450, categoryId: 'food', note: 'Кафе', importId: 'imp'));
+      d.imports.add(StatementImport(id: 'imp', at: now, name: 'Банк', added: 1));
+      final j = jsonDecode(jsonEncode(d.toJson())) as Map<String, dynamic>;
+      expect(AppData.fromJson(j, strict: true).transactions.single.importKey, isNull);
+      expect(AppData.fromJson({...j, 'schemaVersion': 25}, strict: true).transactions.single.importKey, '2026-10-03|-450|кафе');
     });
 
     test('схема 22: достижения становятся вехами, повторы id отвергаются', () {

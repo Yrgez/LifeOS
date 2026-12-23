@@ -7,6 +7,7 @@ import 'package:catenna/data/health_source.dart';
 import 'package:catenna/l10n/l10n.dart';
 import 'package:catenna/security/security_service.dart';
 import 'package:catenna/state/app_controller.dart';
+import 'package:catenna/core/currency.dart';
 import 'package:catenna/core/utils.dart';
 import 'package:catenna/models/life_event.dart';
 import 'package:catenna/models/models.dart';
@@ -15,7 +16,10 @@ import 'package:catenna/models/experiment.dart';
 import 'package:catenna/ui/screens/bills_screen.dart';
 import 'package:catenna/ui/screens/categories_screen.dart';
 import 'package:catenna/ui/screens/experiments_screen.dart';
+import 'package:catenna/models/day_snapshot.dart';
+import 'package:catenna/ui/screens/chronicle_screen.dart';
 import 'package:catenna/ui/screens/finance_screen.dart';
+import 'package:catenna/ui/screens/wealth_screen.dart';
 import 'package:catenna/ui/screens/events_screen.dart';
 import 'package:catenna/ui/painters/graph_painter.dart';
 import 'package:catenna/ui/screens/graph_screen.dart';
@@ -531,16 +535,40 @@ void main() {
       expect(find.textContaining(edited.history.last.text), findsOneWidget); // журнал правок виден в диалоге
     });
 
+    testWidgets('капитал прошедшего дня исправляется с экрана капитала и виден в Хронике', (tester) async {
+      final c = await boot(tester, data: (n) => AppData.blank(now: n)
+        ..netWorth = 150000
+        ..snapshots[dayKey(daysBefore(n, 3))] = DaySnapshot(day: dayKey(daysBefore(n, 3)), netWorth: 1500000)
+        ..snapshots[dayKey(daysBefore(n, 2))] = DaySnapshot(day: dayKey(daysBefore(n, 2)), netWorth: 150000));
+      await push(tester, Scaffold(body: WealthScreen(controller: c)));
+      await seek(tester, find.byKey(const ValueKey('fix_net_worth')));
+      await tap(tester, find.byKey(const ValueKey('fix_net_worth')));
+      expect(find.widgetWithText(TextField, '1500000'), findsOneWidget); // предложен день с наибольшим капиталом
+      await submit(tester, [fmtDate(daysBefore(c.now, 9)), null], tr.save);
+      expect(find.text(tr.notSavedCheckDay), findsOneWidget); // в тот день капитал не записан
+      await submit(tester, [fmtDate(daysBefore(c.now, 3)), '150 000'], tr.save);
+      expect(c.snapshotFor(daysBefore(c.now, 3))!.netWorth, 150000);
+      expect(c.snapshotFor(daysBefore(c.now, 3))!.netWorthFixes.single.was, 1500000);
+
+      await push(tester, Scaffold(body: ChronicleScreen(controller: c)));
+      await seek(tester, find.textContaining(tr.netWorthFixed(fmtCur(1500000)).trim()));
+      expect(find.textContaining(tr.netWorthFixed(fmtCur(1500000)).trim()), findsOneWidget);
+    });
+
     testWidgets('сумма меньше единицы: диалог не закрывается и называет причину', (tester) async {
       final c = await boot(tester, data: (n) => AppData.blank(now: n));
-      final reason = find.text('Не сохранено: проверьте поля. Сумма — не меньше 1 ₽, дробная часть округляется.');
+      final reason = find.text(tr.notSavedCheckAmount(fmtCur(1), fmtCur(kMaxAmount)));
+      final txReason = find.text(tr.notSavedCheckTx(fmtCur(1), fmtCur(kMaxAmount)));
       await launch(tester, (ctx) => showTransactionDialog(ctx, c));
-      expect(reason, findsNothing);
-      await submit(tester, ['0,4'], tr.save);
-      expect(reason, findsOneWidget);
-      expect(c.transactions, isEmpty);
-      await submit(tester, ['0,5'], tr.save);
-      expect(reason, findsNothing);
+      expect(txReason, findsNothing);
+      // меньше единицы, номер счёта вместо суммы, дата в будущем
+      for (final v in [['0,4', null], ['40817810099910004312', null], ['100', fmtDate(c.now.add(const Duration(days: 1)))]]) {
+        await submit(tester, v, tr.save);
+        expect(txReason, findsOneWidget);
+        expect(c.transactions, isEmpty);
+      }
+      await submit(tester, ['0,5', fmtDate(c.now)], tr.save);
+      expect(txReason, findsNothing);
       expect(c.transactions.single.amount, 1);
 
       await launch(tester, (ctx) => showBudgetDialog(ctx, c));

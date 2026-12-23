@@ -37,7 +37,7 @@ extension TaskOps on AppController {
 
   /// Выполненные за последние [days] дней, новые сверху.
   List<LifeTask> tasksDoneRecently({int days = 7}) {
-    final from = _clock().subtract(Duration(days: days));
+    final from = daysBefore(_clock(), days);
     final list = [for (final t in _d.tasks) if (t.doneChange != null && t.doneChange!.at.isAfter(from)) t];
     return list..sort((a, b) => b.doneChange!.at.compareTo(a.doneChange!.at));
   }

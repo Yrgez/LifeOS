@@ -133,6 +133,7 @@ extension EventOps on AppController {
     final op = supersedesId == null ? 'addEvent' : 'reviseEvent';
     // событие — факт: будущее планируется целями, а не событиями (небольшой допуск на расхождение часов)
     if (when.isAfter(now.add(const Duration(minutes: 5)))) return _rejectNull(op, 'at is in the future');
+    if ((cost.money ?? 0) > kMaxAmount) return _rejectNull(op, 'cost.money > kMaxAmount');
     final e = LifeEvent(
       id: _newId('ev_'),
       at: when,

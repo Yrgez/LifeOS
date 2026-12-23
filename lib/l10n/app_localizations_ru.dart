@@ -2542,6 +2542,21 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get netWorthFixAction => 'Исправить прошлый день';
+
+  @override
+  String get netWorthFixTitle => 'Капитал прошедшего дня';
+
+  @override
+  String get netWorthFixHelp =>
+      'Сначала — день с наибольшим капиталом: на него опираются цели. Исправляется только указанный день, прежнее значение останется в Хронике.';
+
+  @override
+  String netWorthFixed(Object? p0) {
+    return ' (исправлено, было $p0)';
+  }
+
+  @override
   String mdOpenProcesses(Object? p0) {
     return '---\nИдут процессы: $p0.';
   }
@@ -2926,9 +2941,23 @@ class AppLocalizationsRu extends AppLocalizations {
   String get notSavedCheckFields => 'Не сохранено: проверьте поля.';
 
   @override
-  String notSavedCheckAmount(Object? p0) {
-    return 'Не сохранено: проверьте поля. Сумма — не меньше $p0, дробная часть округляется.';
+  String notSavedCheckAmount(Object? p0, Object? p1) {
+    return 'Не сохранено: проверьте поля. Сумма — от $p0 до $p1, дробная часть округляется.';
   }
+
+  @override
+  String notSavedCheckTx(Object? p0, Object? p1) {
+    return 'Не сохранено: сумма — от $p0 до $p1, дата — не позже сегодняшней.';
+  }
+
+  @override
+  String notSavedCheckSet(Object? p0, Object? p1) {
+    return 'Не сохранено: вес — до $p0, повторы — от 1 до $p1.';
+  }
+
+  @override
+  String get notSavedCheckDay =>
+      'Не сохранено: в этот день капитал не записан, день ещё не прошёл или сумма не распознана.';
 
   @override
   String get noTransactions => 'нет операций';
@@ -3406,6 +3435,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String rejDeclined(Object? p0) {
     return 'не выполнена банком («$p0»)';
+  }
+
+  @override
+  String rejDirection(Object? p0) {
+    return 'не понятно, приход или расход: «$p0»';
   }
 
   @override

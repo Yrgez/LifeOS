@@ -46,8 +46,13 @@ Future<void> showTransactionDialog(BuildContext context, AppController c, {Money
       if (!c.netWorthFromAccounts)
         FieldSpec('w', tr.countInNetWorth, initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
     ],
-    validate: (v) => (parseAmount(v['a']!) ?? 0) > 0 && parseDate(v['d']!) != null,
-    invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
+    validate: (v) {
+      final d = parseDate(v['d']!);
+      // операция — факт: дата не позже сегодняшней; у уже записанной прежнюю дату можно оставить
+      final dayOk = d != null && (!d.isAfter(dateOnly(c.now)) || (existing != null && d == dateOnly(existing.at)));
+      return (parseAmount(v['a']!) ?? 0) > 0 && dayOk;
+    },
+    invalidHint: tr.notSavedCheckTx(fmtCur(1), fmtCur(kMaxAmount)),
   );
   if (r == null || !context.mounted) return;
 
@@ -89,7 +94,7 @@ Future<void> showBudgetDialog(BuildContext context, AppController c, {String? ca
     ],
     // 0 снимает лимит; 0,4 округлилось бы до нуля — это не просьба его снять
     validate: (v) => v['l']!.isEmpty || parseNum(v['l']!) == 0 || (parseAmount(v['l']!) ?? 0) > 0,
-    invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
+    invalidHint: tr.notSavedCheckAmount(fmtCur(1), fmtCur(kMaxAmount)),
   );
   if (r == null || !context.mounted) return;
   c.setBudget(r['c']!, parseAmount(r['l']!) ?? 0);
@@ -111,7 +116,7 @@ Future<void> showRecurringDialog(BuildContext context, AppController c, {Recurri
         FieldSpec('w', tr.countInNetWorth, initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
     ],
     validate: (v) => (parseAmount(v['a']!) ?? 0) > 0 && (parseInt(v['d']!) ?? 0) >= 1 && (parseInt(v['d']!) ?? 0) <= 31,
-    invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
+    invalidHint: tr.notSavedCheckAmount(fmtCur(1), fmtCur(kMaxAmount)),
   );
   if (r == null) return;
   final amount = parseAmount(r['a']!)!;

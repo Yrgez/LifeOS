@@ -50,11 +50,15 @@ String get cur => _current.symbol;
 /// Сумма с обозначением валюты: «1 000 ₽» по-русски, «₽1,000» / «-$500» по-английски.
 String fmtCur(int v) => isRussian ? '${fmtMoney(v)} $cur' : '${v < 0 ? '-' : ''}$cur${cur.length > 1 ? ' ' : ''}${fmtMoney(v.abs())}';
 
+/// Предел одной суммы — триллион. Больше бывает только ошибка (номер счёта в колонке суммы), а сложение таких чисел
+/// переполнило бы итоги.
+const int kMaxAmount = 1000000000000;
+
 // число в ячейке суммы: цифры с разделителями; точка перед ним — копейки («.50»), а не сокращение («руб.500»)
 final _number = RegExp(r"(?:(?<=^|[-(+])[.,])?\d(?:[\d.,'’]*\d)?");
 
 /// Сумма в целых единицах валюты (копейки округляются). «−1 234,56 ₽» → -1235; «1,234.56» → 1235; «500.00-» → -500.
-/// null — не число или чисел несколько («10 USD (950 RUB)»): какое из них сумма, решать не нам.
+/// null — не число, больше [kMaxAmount] или чисел несколько («10 USD (950 RUB)»): какое из них сумма, решать не нам.
 int? parseStatementAmount(String raw) {
   final cell = raw.replaceAll(RegExp(r'[\s\u00A0\u202F\u2009]'), '').replaceAll(RegExp('[−–]'), '-');
   final numbers = _number.allMatches(cell).toList();
@@ -74,7 +78,7 @@ int? parseStatementAmount(String raw) {
     if ('.'.allMatches(s).length > 1 || decimals == 3) s = s.replaceAll('.', '');
   }
   final v = double.tryParse(s);
-  if (v == null || !v.isFinite) return null;
+  if (v == null || v > kMaxAmount) return null;
   final r = v.round();
   return neg ? -r : r;
 }

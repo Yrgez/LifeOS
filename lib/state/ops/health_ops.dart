@@ -59,7 +59,6 @@ extension HealthOps on AppController {
       final days = await h.readDays(DateTime(today.year, today.month, today.day - 6), today);
 
       _commit(() {
-        _rollOverDays();
         for (final d in days) {
           final idx = 6 - (dayIndex(today) - dayIndex(d.day));
           if (idx < 0 || idx > 6) continue;
@@ -100,7 +99,8 @@ extension HealthOps on AppController {
   void _autoSyncHealth() {
     if (!_d.healthEnabled || !healthSupported) return;
     final last = _d.lastHealthSyncMs;
-    if (last != null && _clock().millisecondsSinceEpoch - last < 120000) return;
+    final ago = last == null ? null : _clock().millisecondsSinceEpoch - last;
+    if (ago != null && ago >= 0 && ago < 120000) return; // отметка «из будущего» (часы переводили) — не повод ждать
     unawaited(syncHealth());
   }
 }

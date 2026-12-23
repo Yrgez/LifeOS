@@ -19,7 +19,7 @@ const _allowed = <String, Set<String>>{
     'netWorth', 'proteinGrams', 'recurring', 'snapshots', 'transactions', 'weights',
   },
   // восстановление из копии заменяет данные целиком, затем — смена дня и повторяющиеся операции (как при загрузке)
-  'backup_ops.dart': {'*', 'activeCalories', 'dailySteps', 'lastDay', 'netWorth', 'proteinGrams', 'recurring', 'transactions'},
+  'backup_ops.dart': {'*', 'activeCalories', 'dailySteps', 'lastDay', 'netWorth', 'proteinGrams', 'recurring', 'snapshots', 'transactions'},
   // оплата счёта по желанию создаёт операцию расхода (и меняет капитал); отмена оплаты её убирает — и её сумму из события
   'bill_ops.dart': {'bills', 'events', 'netWorth', 'transactions'},
   // тело; ручной ввод шагов и калорий пишет «сегодня» и снимок дня; удалённый замер Health Connect запоминается, чтобы не вернулся
@@ -31,17 +31,18 @@ const _allowed = <String, Set<String>>{
   'checkin_ops.dart': {'checkIns'},
   // обзор недели может сменить статусы процессов
   'event_ops.dart': {'events', 'processes'},
-  // деньги; правка операции дописывает новую версию связанного с ней события (одна правда о деньгах)
+  // деньги; правка операции дописывает новую версию связанного с ней события (одна правда о деньгах);
+  // снимки — только капитал: исправление опечатки за прошедший день и дни, посчитанные при ушедших вперёд часах
   'finance_ops.dart': {
     'accounts', 'budgets', 'events', 'imports', 'monthlyExpense', 'monthlyIncome', 'netWorth', 'recurring', 'salaryHistory', //
-    'transactions',
+    'snapshots', 'transactions',
   },
   // достигнутая цель — веха в журнале событий; удаление цели снимает её с событий
   'goal_ops.dart': {'events', 'goals'},
   'graph_ops.dart': {'graphEdges', 'graphNodes'},
   // Health Connect: «сегодня», снимки прошлых дней (шаги, калории, сон) и вес с источником health
   'health_ops.dart': {
-    'activeCalories', 'dailySteps', 'healthEnabled', 'lastDay', 'lastHealthSyncMs', 'proteinGrams', 'snapshots', 'weights', //
+    'activeCalories', 'dailySteps', 'healthEnabled', 'lastHealthSyncMs', 'proteinGrams', 'snapshots', 'weights', //
   },
   'process_ops.dart': {'experiments', 'processes'},
   'section_ops.dart': {'hiddenSections'},
