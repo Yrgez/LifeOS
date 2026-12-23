@@ -205,7 +205,8 @@
 на Android это проверяет `device_test.dart` на базе, созданной 4.10. Новый формат (AES-256-GCM) — только в SQLCipher 5.0.
 Плата: сборка SQLCipher для Android перешла с OpenSSL на libtomcrypt, без аппаратного ускорения — открытие и чтение
 зашифрованной базы могут стать медленнее; смотреть `startupMs` в журнале на телефоне. OSV-Scanner теперь проверяет и состав
-release-сборки Gradle (`dependency-audit.yml`). О самом SQLCipher в базе OSV записей нет, поэтому о его новых версиях сообщает
+release-сборки Gradle (`dependency-audit.yml`) и сразу нашёл Guava 31.1 из библиотеки Health Connect (CVE-2026-102554,
+CVE-2023-2976, CVE-2020-8908): наш код уязвимых мест не вызывает, версия поднята до 33.7.2. О самом SQLCipher в базе OSV записей нет, поэтому о его новых версиях сообщает
 Dependabot.
 
 **A10.** `distributionSha256Sum` в `gradle-wrapper.properties`: подменённый архив не попадёт в сборку, где есть ключ подписи.
