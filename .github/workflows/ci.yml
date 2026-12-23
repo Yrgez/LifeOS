@@ -52,6 +52,47 @@ jobs:
           path: coverage/lcov.info
           if-no-files-found: ignore
 
+  # Java-код своих плагинов на Robolectric: сорванная запись, смерть процесса под системным окном, пропущенные напоминания.
+  # Отдельным заданием — ради своего кэша: ключ общего занимает сборка APK, а библиотек Robolectric в ней нет.
+  plugins:
+    name: Тесты своих плагинов
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            **/*.gradle*
+            **/gradle-wrapper.properties
+            pubspec.lock
+
+      # второй раз — ради ~/.m2: туда Robolectric сам скачивает образ Android
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: packages/*/android/build.gradle.kts
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Robolectric
+        run: |
+          flutter build apk --config-only --debug # создаёт android/gradlew
+          cd android && ./gradlew :backup_folder:testDebugUnitTest :local_reminders:testDebugUnitTest
+
   device:
     name: Тесты на Android (эмулятор, API ${{ matrix.api-level }})
     needs: test
@@ -77,13 +118,6 @@ jobs:
           cache: true
 
       - run: flutter pub get
-
-      # Java-код своих плагинов на Robolectric: сорванная запись, смерть процесса под системным окном, пропущенные напоминания
-      - name: Тесты своих плагинов
-        if: matrix.api-level == 34 # от эмулятора не зависят — одного раза достаточно
-        run: |
-          flutter build apk --config-only --debug # создаёт android/gradlew
-          cd android && ./gradlew :backup_folder:testDebugUnitTest :local_reminders:testDebugUnitTest
 
       # аппаратное ускорение эмулятора на раннерах GitHub
       - name: KVM
