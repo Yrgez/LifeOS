@@ -97,7 +97,7 @@ String _statusPhrase(String s) => switch (s) {
 
 /// Группировка по месяцам (новые сверху). [snapshots] — по ключу дня; день без записей
 /// попадает в ленту, только если [includeQuietDays] и за него есть снимок. День с отметкой ([checkIns])
-/// попадает всегда: это запись человека о дне.
+/// и день с исправленным капиталом попадают всегда: это записи человека о дне.
 List<ChronicleMonth> groupChronicle(
   List<ChronicleEntry> entries, {
   required Map<String, DaySnapshot> snapshots,
@@ -113,10 +113,8 @@ List<ChronicleMonth> groupChronicle(
   for (final key in checkIns.keys) {
     bucket(dayFromKey(key)).putIfAbsent(key, () => []);
   }
-  if (includeQuietDays) {
-    for (final key in snapshots.keys) {
-      bucket(dayFromKey(key)).putIfAbsent(key, () => []);
-    }
+  for (final x in snapshots.values) {
+    if (includeQuietDays || x.netWorthFixes.isNotEmpty) bucket(dayFromKey(x.day)).putIfAbsent(x.day, () => []);
   }
   final months = byMonth.keys.toList()..sort((a, b) => b.compareTo(a));
   return [

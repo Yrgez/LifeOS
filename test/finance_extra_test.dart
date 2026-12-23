@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:catenna/core/currency.dart';
 import 'package:catenna/core/finance_stats.dart';
+import 'package:catenna/core/utils.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/models/models.dart';
@@ -73,6 +77,56 @@ void main() {
       expect(c.updateTransaction('нет', categoryId: 'food', amount: 5, at: t.at, affectsNetWorth: true), isFalse);
       expect(c.netWorth, w);
       expect(c.transactions.single.amount, 500);
+    });
+  });
+
+  test('операция — факт: дата не позже сегодняшней; суммы больше триллиона — ошибка ввода', () async {
+    final c = await make();
+    final tomorrow = now.add(const Duration(days: 1));
+    expect(c.addTransaction(categoryId: 'food', amount: 10, at: tomorrow), isFalse);
+    expect(c.addTransaction(categoryId: 'food', amount: 10, at: DateTime(now.year, now.month, now.day, 23)), isTrue); // сегодня
+    final t = c.transactions.last;
+    expect(c.updateTransaction(t.id, categoryId: 'food', amount: 10, at: tomorrow, note: '', affectsNetWorth: true), isFalse);
+    expect(c.updateTransaction(t.id, categoryId: 'food', amount: 20, at: t.at, note: '', affectsNetWorth: true), isTrue);
+
+    const big = kMaxAmount + 1;
+    final before = jsonEncode(c.exportBackup());
+    expect(c.addTransaction(categoryId: 'food', amount: big), isFalse);
+    expect(c.updateTransaction(t.id, categoryId: 'food', amount: big, at: t.at, note: '', affectsNetWorth: true), isFalse);
+    c.addRecurring(categoryId: 'subs', amount: big, dayOfMonth: 1);
+    c.setBudget('food', big);
+    c.addSalaryStep('2026', 'x', big);
+    expect(c.addAccount('Счёт', -big), isNull);
+    c.updateWealth(netWorth: big);
+    expect(jsonEncode(c.exportBackup()), before);
+    expect((parseAmount('40817810099910004312'), parseAmount('1000000000000')), (null, kMaxAmount));
+  });
+
+  group('капитал прошедшего дня', () {
+    test('опечатка исправляется с пометкой, цель больше на неё не опирается', () async {
+      final c = await make();
+      c.updateWealth(netWorth: 100000);
+      c.addGoal('Подушка', 'Финансы', []);
+      final goal = c.goals.firstWhere((g) => g.title == 'Подушка').id;
+      c.addCheckpoint(goal, '', link: const MetricLink(kind: MetricLink.netWorth, target: 1000000));
+      bool done() => c.goals.firstWhere((g) => g.id == goal).checkpoints.single.isCompleted;
+      c.updateWealth(netWorth: 1500000); // лишний ноль
+      final day = now;
+      expect(c.correctNetWorth(day, 150000), isFalse); // сегодняшний день правится как обычно
+      now = now.add(const Duration(days: 2));
+      c.updateWealth(netWorth: 150000);
+      expect(done(), isTrue); // лучшее значение — вчерашняя опечатка
+
+      expect(c.netWorthDays.map((x) => x.day), contains(dayKey(day)));
+      expect(c.correctNetWorth(day, 150000), isTrue);
+      expect(done(), isFalse);
+      final x = c.snapshotFor(day)!;
+      expect((x.netWorth, x.netWorthFixes.single.was, x.netWorthFixes.single.at), (150000, 1500000, now));
+      expect(c.exportChronicleMarkdown(), contains('исправлено, было 1500000'));
+      expect(c.correctNetWorth(DateTime(2020), 1), isFalse);
+
+      await c.flush();
+      expect(repo.data!.snapshots[dayKey(day)]!.netWorthFixes, hasLength(1));
     });
   });
 
@@ -318,6 +372,16 @@ void main() {
       expect(c.transactions, isEmpty);
       c.updateRecurring(id, categoryId: 'subs', amount: 500, dayOfMonth: 24, affectsNetWorth: true);
       expect(c.transactions.length, 1);
+    });
+
+    test('число, прошедшее до создания правила, не «съедает» месяц: исправили — операция в срок', () async {
+      now = DateTime(2026, 5, 10, 12);
+      final c = await make();
+      final id = addRule(c, day: 5);
+      c.updateRecurring(id, categoryId: 'subs', amount: 500, dayOfMonth: 25, affectsNetWorth: true);
+      now = DateTime(2026, 5, 25, 9);
+      await c.onResume();
+      expect([for (final t in c.transactions) (t.at.month, t.at.day)], [(5, 25)]);
     });
 
     test('число раньше даты начала правила не создаёт операцию задним числом', () async {

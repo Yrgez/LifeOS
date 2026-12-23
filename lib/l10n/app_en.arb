@@ -1980,6 +1980,17 @@
       }
     }
   },
+  "netWorthFixAction": "Correct a past day",
+  "netWorthFixTitle": "Net worth on a past day",
+  "netWorthFixHelp": "Starts with the day of the highest net worth: goals rely on it. Only that day is corrected; the previous value stays in the Chronicle.",
+  "netWorthFixed": " (corrected, was {p0})",
+  "@netWorthFixed": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
   "mdOpenProcesses": "---\nOngoing processes: {p0}.",
   "@mdOpenProcesses": {
     "placeholders": {
@@ -2260,14 +2271,40 @@
   "noTasksToday": "No tasks for today",
   "noWorkoutsYetLower": "no workouts yet",
   "notSavedCheckFields": "Not saved: check the fields.",
-  "notSavedCheckAmount": "Not saved: check the fields. The amount must be at least {p0}; fractions are rounded.",
+  "notSavedCheckAmount": "Not saved: check the fields. The amount must be {p0} to {p1}; fractions are rounded.",
   "@notSavedCheckAmount": {
     "placeholders": {
       "p0": {
         "type": "Object?"
+      },
+      "p1": {
+        "type": "Object?"
       }
     }
   },
+  "notSavedCheckTx": "Not saved: the amount must be {p0} to {p1}, and the date no later than today.",
+  "@notSavedCheckTx": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      },
+      "p1": {
+        "type": "Object?"
+      }
+    }
+  },
+  "notSavedCheckSet": "Not saved: the weight must be up to {p0} and the reps 1 to {p1}.",
+  "@notSavedCheckSet": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      },
+      "p1": {
+        "type": "Object?"
+      }
+    }
+  },
+  "notSavedCheckDay": "Not saved: net worth was not recorded on that day, the day is not over yet, or the amount is not recognized.",
   "noTransactions": "no transactions",
   "noTxThisMonth": "No transactions this month.\nTap “+ Transaction” to add one.",
   "nodeAdd": "Add node",
@@ -2660,6 +2697,14 @@
   },
   "rejDeclined": "not completed by the bank (“{p0}”)",
   "@rejDeclined": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
+  "rejDirection": "money in or out is unclear: “{p0}”",
+  "@rejDirection": {
     "placeholders": {
       "p0": {
         "type": "Object?"

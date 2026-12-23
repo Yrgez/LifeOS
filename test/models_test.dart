@@ -53,10 +53,10 @@ void main() {
       final n = GraphNode.fromJson({'id': 'a', 'label': 'A', 'fx': 0.25, 'fy': 0.75, 'color': 0xFF00E676});
       expect(n.position, const Offset(0.25, 0.75));
     });
-    test('позиция зажимается в [0.06, 0.94]', () {
+    test('позиция зажимается в [0.05, 0.95] — как при перетаскивании', () {
       final n = GraphNode.fromJson({'id': 'a', 'label': 'A', 'fx': 0.5, 'fy': 3});
       expect(n.position.dx, closeTo(0.5, 1e-9));
-      expect(n.position.dy, 0.94);
+      expect(n.position.dy, 0.95);
     });
   });
 

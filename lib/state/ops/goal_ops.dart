@@ -66,7 +66,7 @@ extension GoalOps on AppController {
     if (t.isEmpty) return _rejectVoid('addGoal', 't.isEmpty');
     _commit(() {
       _d.goals.add(GlobalGoal(
-        id: 'goal_${_clock().microsecondsSinceEpoch}',
+        id: _newId('goal_'),
         createdAt: _clock(),
         history: [ChangeNote(_clock(), tr.logGoalSet)],
         title: t,
@@ -217,6 +217,8 @@ extension GoalOps on AppController {
         final v = metricValue(link);
         final done = v != null && v >= link.target;
         if (done == cp.isCompleted) continue;
+        // отмечен по плановому доходу: первые операции меняют источник, а не исправляют данные. Снимается, если изменён сам план
+        if (!done && link.kind == MetricLink.income && _d.monthlyIncome >= link.target) continue;
         cp.isCompleted = done;
         cp.at = done ? _clock() : null;
         AppLog.i('data', done ? 'checkpoint reached by data' : 'checkpoint no longer reached', {'goal': g.id, 'checkpoint': g.checkpoints.indexOf(cp), 'metric': link.kind});

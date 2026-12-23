@@ -2579,6 +2579,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get netWorthFixAction => 'Correct a past day';
+
+  @override
+  String get netWorthFixTitle => 'Net worth on a past day';
+
+  @override
+  String get netWorthFixHelp =>
+      'Starts with the day of the highest net worth: goals rely on it. Only that day is corrected; the previous value stays in the Chronicle.';
+
+  @override
+  String netWorthFixed(Object? p0) {
+    return ' (corrected, was $p0)';
+  }
+
+  @override
   String mdOpenProcesses(Object? p0) {
     return '---\nOngoing processes: $p0.';
   }
@@ -2968,9 +2983,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notSavedCheckFields => 'Not saved: check the fields.';
 
   @override
-  String notSavedCheckAmount(Object? p0) {
-    return 'Not saved: check the fields. The amount must be at least $p0; fractions are rounded.';
+  String notSavedCheckAmount(Object? p0, Object? p1) {
+    return 'Not saved: check the fields. The amount must be $p0 to $p1; fractions are rounded.';
   }
+
+  @override
+  String notSavedCheckTx(Object? p0, Object? p1) {
+    return 'Not saved: the amount must be $p0 to $p1, and the date no later than today.';
+  }
+
+  @override
+  String notSavedCheckSet(Object? p0, Object? p1) {
+    return 'Not saved: the weight must be up to $p0 and the reps 1 to $p1.';
+  }
+
+  @override
+  String get notSavedCheckDay =>
+      'Not saved: net worth was not recorded on that day, the day is not over yet, or the amount is not recognized.';
 
   @override
   String get noTransactions => 'no transactions';
@@ -3461,6 +3490,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String rejDeclined(Object? p0) {
     return 'not completed by the bank (“$p0”)';
+  }
+
+  @override
+  String rejDirection(Object? p0) {
+    return 'money in or out is unclear: “$p0”';
   }
 
   @override

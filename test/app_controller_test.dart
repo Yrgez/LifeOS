@@ -150,6 +150,14 @@ void main() {
       expect(c.muscles['chest']!.lastSets.first, '100кг × 5');
     });
 
+    test('миллион килограммов — опечатка', () async {
+      final c = make();
+      await c.load();
+      expect(c.logWorkout('chest', WorkoutSet.maxWeight + 1, 1).ok, isFalse);
+      expect(c.logWorkout('chest', 100, WorkoutSet.maxReps + 1).ok, isFalse);
+      expect(c.sets, isEmpty);
+    });
+
     test('некорректный ввод и неизвестная мышца отклоняются', () async {
       final c = make();
       await c.load();

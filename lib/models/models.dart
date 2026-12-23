@@ -197,6 +197,10 @@ class MuscleGroup {
 
 /// Один подход в журнале. Объём (тоннаж) = вес × повторы.
 class WorkoutSet {
+  /// Пределы ввода: больше — опечатка, а рекорд из неё остался бы в прогрессии и целях.
+  static const double maxWeight = 2000;
+  static const int maxReps = 1000;
+
   final String id;
   final String muscleId;
   final DateTime at;
@@ -528,7 +532,7 @@ class GraphNode {
       id: id,
       label: j['label'] as String? ?? '',
       category: cat,
-      position: Offset(clampD(fx, 0.06, 0.94), clampD(fy, 0.06, 0.94)),
+      position: Offset(clampD(fx, 0.05, 0.95), clampD(fy, 0.05, 0.95)), // те же пределы, что при перетаскивании
       ref: ref,
       colorArgb: rawColor == null ? null : rawColor & 0xFFFFFFFF,
     );
@@ -598,8 +602,8 @@ class MoneyTx {
   /// Пришла из импорта выписки (id импорта); null — введена в приложении. Видна как источник операции.
   final String? importId;
 
-  /// Отпечаток строки выписки, из которой пришла операция, — если её потом правили: по нему повторная загрузка той же
-  /// выписки узнаёт строку. null — операцию не правили (отпечаток считается по ней самой) или она не из выписки.
+  /// Отпечаток строки выписки, из которой пришла операция: по нему повторная загрузка той же выписки узнаёт строку после
+  /// правки операции и смены часового пояса. null — операция не из выписки.
   final String? importKey;
 
   /// Журнал правок: что было до каждой правки (сумма, дата, категория, заметка). Правка не затирает прежнее бесследно.
@@ -674,6 +678,11 @@ class RecurringTx {
   final DateTime start; // первая операция — не раньше этой даты
   String lastMonth; // «гггг-мм» последнего обработанного месяца; пусто — ничего не создавалось
 
+  /// День, когда правило сработало в последний раз (yyyy-MM-dd), и [lastMonth] до того: если этот день оказался
+  /// в будущем (часы уходили вперёд и вернулись), прогон отменяется.
+  String lastRun;
+  String monthBefore;
+
   RecurringTx({
     required this.id,
     required this.categoryId,
@@ -683,6 +692,8 @@ class RecurringTx {
     this.note = '',
     this.affectsNetWorth = true,
     this.lastMonth = '',
+    this.lastRun = '',
+    this.monthBefore = '',
   });
 
   Map<String, dynamic> toJson() => {
@@ -694,6 +705,8 @@ class RecurringTx {
         'nw': affectsNetWorth,
         's': start.millisecondsSinceEpoch,
         'lm': lastMonth,
+        if (lastRun.isNotEmpty) 'ran': lastRun,
+        if (lastRun.isNotEmpty) 'pm': monthBefore,
       };
 
   factory RecurringTx.fromJson(Map<String, dynamic> j) =>
@@ -708,7 +721,9 @@ class RecurringTx {
     final day = _i(j['d']);
     final lm = j['lm'] ?? '';
     if (id == null || start == null || amount == null || amount <= 0 || day == null) return null;
+    final ran = j['ran'] ?? '', pm = j['pm'] ?? '';
     if (lm is! String || (lm.isNotEmpty && !_monthRe.hasMatch(lm))) return null;
+    if (ran is! String || (ran.isNotEmpty && !isValidDayKey(ran)) || pm is! String || (pm.isNotEmpty && !_monthRe.hasMatch(pm))) return null;
     return RecurringTx(
       id: id,
       categoryId: j['c'] as String? ?? '',
@@ -718,6 +733,8 @@ class RecurringTx {
       affectsNetWorth: j['nw'] as bool? ?? true,
       start: start,
       lastMonth: lm,
+      lastRun: ran,
+      monthBefore: pm,
     );
   }
 }

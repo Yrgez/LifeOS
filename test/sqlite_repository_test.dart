@@ -259,6 +259,13 @@ void main() {
       expect(await count('workout_sets'), 3);
     });
 
+    test('пропавшая строка настроек — повреждение, а не ноль; пустое значение — нет', () async {
+      await repoOn(db).save(rich()..heightCm = null);
+      expect((await repoOn(db).load())!.damaged, isEmpty);
+      await db.delete('kv', where: "k = 'netWorth'");
+      expect((await repoOn(db).load())!.damaged, ['netWorth (missing)']);
+    });
+
     test('повреждённая JSON-запись останавливает загрузку, исходные строки сохраняются', () async {
       final d = rich();
       await repoOn(db).save(d);

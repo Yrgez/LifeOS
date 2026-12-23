@@ -5,6 +5,7 @@ import '../../core/finance_stats.dart';
 import '../../core/sections.dart';
 import '../theme.dart';
 import '../../core/utils.dart';
+import '../../models/day_snapshot.dart' show dayFromKey;
 import '../../models/models.dart';
 import '../../state/app_controller.dart';
 import '../painters/chart_painters.dart';
@@ -15,6 +16,31 @@ import 'bills_screen.dart';
 import 'finance_screen.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/adaptive_pair.dart';
+
+/// Капитал прошедшего дня: опечатка, которую заметили позже. Предлагается день с наибольшим капиталом — он держит цели.
+Future<void> showNetWorthFixDialog(BuildContext context, AppController c) async {
+  final days = c.netWorthDays;
+  if (days.isEmpty) return;
+  final peak = days.reduce((a, b) => b.netWorth! > a.netWorth! ? b : a);
+  final r = await showFormDialog(
+    context,
+    title: tr.netWorthFixTitle,
+    actionLabel: tr.save,
+    accent: AppColors.accent,
+    footer: tr.netWorthFixHelp,
+    fields: [
+      FieldSpec('d', tr.dateField, initial: fmtDate(dayFromKey(peak.day))),
+      FieldSpec('w', tr.netWorthCur(cur), numeric: true, initial: '${peak.netWorth}'),
+    ],
+    validate: (v) {
+      final d = parseDate(v['d']!);
+      return parseAmount(v['w']!) != null && d != null && days.any((x) => x.day == dayKey(d));
+    },
+    invalidHint: tr.notSavedCheckDay,
+  );
+  if (r == null) return;
+  c.correctNetWorth(parseDate(r['d']!)!, parseAmount(r['w']!)!);
+}
 
 /// Вкладка «Капитал»: капитал, доход и траты, вход в учёт операций, график зарплаты.
 class WealthScreen extends StatefulWidget {
@@ -180,14 +206,17 @@ class _WealthScreenState extends State<WealthScreen> {
             ),
           if (accounts.isEmpty)
             Text(tr.accountsEmpty, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const ValueKey('add_account'),
-              onPressed: _addAccountDialog,
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(tr.account),
-            ),
+          Wrap(
+            children: [
+              TextButton.icon(
+                key: const ValueKey('add_account'),
+                onPressed: _addAccountDialog,
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(tr.account),
+              ),
+              if (c.netWorthDays.isNotEmpty)
+                TextButton(key: const ValueKey('fix_net_worth'), onPressed: () => showNetWorthFixDialog(context, c), child: Text(tr.netWorthFixAction)),
+            ],
           ),
         ],
       ),
@@ -207,7 +236,7 @@ class _WealthScreenState extends State<WealthScreen> {
         FieldSpec('s', tr.salaryParen(cur), numeric: true, initial: old == null ? '' : '${old.salary}'),
       ],
       validate: (v) => v['y']!.isNotEmpty && (parseAmount(v['s']!) ?? 0) > 0,
-      invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
+      invalidHint: tr.notSavedCheckAmount(fmtCur(1), fmtCur(kMaxAmount)),
     );
     if (r == null || !mounted) return;
     if (old == null) {

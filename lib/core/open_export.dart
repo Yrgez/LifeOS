@@ -97,6 +97,9 @@ String checkInsCsv(List<DayCheckIn> all) => _csv(
       [for (final c in all) [c.id, c.day, c.rating, c.tags.join('; '), c.note, _dt(c.recordedAt), c.supersedesId]],
     );
 
+/// Одна строка Markdown: перенос в названии (бывает в описаниях из выписки) разорвал бы список или заголовок.
+String _line(String s) => s.replaceAll(RegExp(r'\s*[\r\n]+\s*'), ' ');
+
 /// Хроника в Markdown: месяцы → дни → записи; заметки событий — цитатой. Новые сверху, как в приложении.
 String chronicleMarkdown({
   required String userName,
@@ -109,7 +112,7 @@ String chronicleMarkdown({
 }) {
   final notes = {for (final e in currentEvents) e.id: e.note};
   final b = StringBuffer()
-    ..writeln(tr.mdChronicleTitle(userName.isEmpty ? '' : ' — $userName'))
+    ..writeln(tr.mdChronicleTitle(userName.isEmpty ? '' : ' — ${_line(userName)}'))
     ..writeln()
     ..writeln(tr.mdExported(fmtDate(now)))
     ..writeln();
@@ -124,20 +127,20 @@ String chronicleMarkdown({
         final parts = [
           if (s.steps != null) tr.mdSteps(s.steps!),
           if (s.sleepMinutes != null) tr.mdSleep(s.sleepMinutes!),
-          if (s.netWorth != null) tr.mdNetWorth(s.netWorth!),
+          if (s.netWorth != null) '${tr.mdNetWorth(s.netWorth!)}${s.netWorthFixes.isEmpty ? '' : tr.netWorthFixed(s.netWorthFixes.map((f) => f.was).join(' → '))}',
         ];
         if (parts.isNotEmpty) b.writeln('_${parts.join(' · ')}_');
       }
       final ch = d.checkIn;
       if (ch != null) {
         final head = [if (ch.rating != null) tr.dayRatingOf(ch.rating!, DayCheckIn.maxRating), ...ch.tags];
-        if (head.isNotEmpty) b.writeln('**${head.join(' · ')}**');
+        if (head.isNotEmpty) b.writeln('**${_line(head.join(' · '))}**');
         if (ch.note.isNotEmpty) b.writeln('> ${ch.note.replaceAll('\n', '\n> ')}');
       }
       b.writeln();
       for (final e in d.entries) {
         final time = '${e.at.hour.toString().padLeft(2, '0')}:${e.at.minute.toString().padLeft(2, '0')}';
-        b.writeln('- $time — ${e.title}${e.detail.isEmpty ? '' : ' _(${e.detail})_'}');
+        b.writeln('- $time — ${_line(e.title)}${e.detail.isEmpty ? '' : ' _(${_line(e.detail)})_'}');
         final note = e.kind == ChronicleKind.event ? notes[e.refId] ?? '' : '';
         if (note.isNotEmpty) {
           for (final line in note.split('\n')) {
@@ -148,7 +151,7 @@ String chronicleMarkdown({
       b.writeln();
     }
   }
-  final open = [for (final p in processes) if (p.isOpen) p.title];
+  final open = [for (final p in processes) if (p.isOpen) _line(p.title)];
   if (open.isNotEmpty) b.writeln(tr.mdOpenProcesses(open.join(', ')));
   return b.toString();
 }

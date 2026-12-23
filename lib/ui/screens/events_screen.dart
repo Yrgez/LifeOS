@@ -178,7 +178,7 @@ class _EventsScreenState extends State<EventsScreen> {
     final now = c.now;
     final week = summarizeResources(
       source,
-      from: now.subtract(const Duration(days: 7)),
+      from: daysBefore(now, 7),
       to: now.add(const Duration(minutes: 6)),
       dimension: _dimension,
       processId: pid,

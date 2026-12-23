@@ -80,6 +80,7 @@ extension BillOps on AppController {
     if (when.isAfter(now.add(const Duration(minutes: 5)))) return _rejectNull('payBill', 'when.isAfter(now.add(const Duration(minutes: 5)))');
     final sum = amount ?? b.amount;
     if (sum != null && sum <= 0) return _rejectNull('payBill', 'sum != null && sum <= 0');
+    if (sum != null && sum > kMaxAmount) return _rejectNull('payBill', 'sum > kMaxAmount');
     if (createTransaction && sum != null && transactionsFull) return _rejectNull('payBill', 'createTransaction && sum != null && transactionsFull');
     _commit(() {
       String? txId;

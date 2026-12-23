@@ -27,7 +27,9 @@ extension BodyOps on AppController {
     final m = _d.muscles[muscleId];
     if (m == null) return _rejectSet('logWorkout', 'm == null');
     if (weight <= 0) return _rejectSet('logWorkout', 'weight <= 0');
+    if (weight > WorkoutSet.maxWeight) return _rejectSet('logWorkout', 'weight > WorkoutSet.maxWeight');
     if (reps <= 0) return _rejectSet('logWorkout', 'reps <= 0');
+    if (reps > WorkoutSet.maxReps) return _rejectSet('logWorkout', 'reps > WorkoutSet.maxReps');
     if (daysAgo < 0) return _rejectSet('logWorkout', 'daysAgo < 0');
     if (setsFull) return _rejectSet('logWorkout', 'setsFull');
 

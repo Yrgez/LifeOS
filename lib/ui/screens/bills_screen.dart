@@ -51,7 +51,7 @@ class BillsScreen extends StatelessWidget {
         final amountOk = v['a']!.trim().isEmpty || ((parseAmount(v['a']!) ?? 0) > 0);
         return v['t']!.trim().isNotEmpty && amountOk && (paid || parseDate(v['d']!) != null);
       },
-      invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
+      invalidHint: tr.notSavedCheckAmount(fmtCur(1), fmtCur(kMaxAmount)),
     );
     if (r == null || !context.mounted) return;
     final amount = r['a']!.trim().isEmpty ? null : parseAmount(r['a']!);
@@ -71,7 +71,7 @@ class BillsScreen extends StatelessWidget {
         accent: AppColors.accent,
         fields: [FieldSpec('a', tr.amountCur(cur), help: tr.billPayAmountHelp, numeric: true)],
         validate: (v) => v['a']!.trim().isEmpty || (parseAmount(v['a']!) ?? 0) > 0,
-        invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
+        invalidHint: tr.notSavedCheckAmount(fmtCur(1), fmtCur(kMaxAmount)),
       );
       if (r == null || !context.mounted) return;
       amount = r['a']!.trim().isEmpty ? null : parseAmount(r['a']!);

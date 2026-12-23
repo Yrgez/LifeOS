@@ -4,6 +4,7 @@ import '../core/app_log.dart';
 import '../core/currency.dart';
 import '../core/finance_categories.dart';
 import '../core/sections.dart';
+import '../core/statement_import.dart' show statementFingerprint;
 import '../core/utils.dart';
 import '../l10n/l10n.dart';
 import '../models/bill.dart';
@@ -45,7 +46,13 @@ import 'default_data.dart';
 ///      дни `yyyy-MM-dd`: мигом они сдвигались при смене часового пояса; отпечаток строки выписки у исправленной операции
 ///      (`transactions[].ik`) и у удалённых (`imports[].gone`) — повторная загрузка их узнаёт; удалённые замеры веса
 ///      Health Connect (`removedHealthWeights`).
-const int kSchemaVersion = 25;
+/// 26 — отпечаток строки выписки у всех операций из неё (`transactions[].ik`): день из выписки не зависит от пояса телефона;
+///      последний прогон повторяющейся операции (`recurring[].ran`, `pm`); исправления капитала прошедшего дня
+///      (`snapshots[].nwFix`).
+const int kSchemaVersion = 26;
+
+/// Поля верхнего уровня, появившиеся после [kMinSchemaVersion]: в копии более старой схемы их нет законно.
+const _fieldSince = {'language': 24, 'removedHealthWeights': 25};
 
 /// Самая старая читаемая схема. Схемы до 22 писали только тестовые сборки LIFE OS — их данные не переносятся.
 const int kMinSchemaVersion = 22;
@@ -265,12 +272,14 @@ class AppData {
 
   /// Толерантный разбор: отсутствующее поле — пустое значение чистого старта (никогда не примеры: демо-данные
   /// нельзя выдавать за данные человека), повреждённое — тоже, с записью в [damaged] (запись запрещается).
-  /// Остальные поля не страдают. Строгий режим (импорт копии) отвергает любое повреждение.
+  /// Остальные поля не страдают. Строгий режим (импорт копии) отвергает любое повреждение: пропавший раздел и любое
+  /// значение, которое прочиталось бы не тем, что записано (см. [_requireExact]).
   factory AppData.fromJson(Map<String, dynamic> j, {DateTime? now, bool strict = false}) {
     final d = AppData.blank(now: now);
     final damaged = <String>[];
     final schema = j['schemaVersion'] is num ? (j['schemaVersion'] as num).toInt() : kSchemaVersion;
     if (schema < 25) j = _instantsToDays(j);
+    if (schema < 26) j = _withImportKeys(j);
 
     T pick<T>(String key, T Function(dynamic) parse, T fallback) {
       final v = j[key];
@@ -366,7 +375,7 @@ class AppData {
       events = [...events, ...ach.where((e) => !ids.contains(e.id))]..sort(compareEvents);
     }
 
-    return AppData(
+    final data = AppData(
       netWorth: pick<int>('netWorth', (v) => (v as num).toInt(), d.netWorth),
       monthlyIncome: pick<int>('monthlyIncome', (v) => (v as num).toInt(), d.monthlyIncome),
       monthlyExpense: pick<int>('monthlyExpense', (v) => (v as num).toInt(), d.monthlyExpense),
@@ -449,12 +458,12 @@ class AppData {
         if (strict && list.length > kMaxCheckIns) {
           throw const FormatException('AppData: field "checkins" exceeds the limit ($kMaxCheckIns)');
         }
-        return list..sort((a, b) => a.recordedAt.compareTo(b.recordedAt));
+        return list; // порядок записи, а не время: часы могли идти назад, а первая версия отметки остаётся первой
       }, <DayCheckIn>[]),
       imports: pick<List<StatementImport>>('imports', (v) {
         final list = uniqueCollection(v, 'imports', StatementImport.fromJson, (entry) => entry.id);
         if (strict && list.length > 5000) throw const FormatException('AppData: field "imports" exceeds the limit (5000)');
-        return list..sort((a, b) => a.at.compareTo(b.at));
+        return list;
       }, <StatementImport>[]),
       bills: pick<List<Bill>>('bills', (v) {
         final list = uniqueCollection(v, 'bills', Bill.fromJson, (entry) => entry.id);
@@ -498,6 +507,71 @@ class AppData {
       lastHealthSyncMs: pick<int?>('lastHealthSyncMs', (v) => (v as num).toInt(), null),
       removedHealthWeights: pick<Set<int>>('removedHealthWeights', (v) => {for (final x in v as List) x as int}, <int>{}),
     )..damaged.addAll(damaged);
+    if (strict) _requireExact(j, data.toJson(), schema);
+    return data;
+  }
+
+  /// Строгий импорт: прочитанное обязано в точности повторять копию. Разбор записей терпим (битое необязательное поле —
+  /// значение по умолчанию, 1,5 → 1), и без этой сверки человек не узнал бы, что восстановлено не то, что сохранено.
+  /// Свои копии проходят всегда: запись и чтение взаимно обратны (`test/history_integrity_test.dart`).
+  static void _requireExact(Map<String, dynamic> was, Map<String, dynamic> now, int schema) {
+    for (final k in now.keys) {
+      if (!was.containsKey(k) && schema >= (_fieldSince[k] ?? kMinSchemaVersion)) throw FormatException('AppData: section "$k" is missing');
+    }
+    void same(Object? a, Object? b, String path) {
+      if (a is Map && b is Map) {
+        for (final k in {...a.keys, ...b.keys}) {
+          // цвет узла, равный цвету его сферы, не хранится (схемы до 25 записывали его всегда)
+          if (k == 'color' && a[k] is int && b[k] == null) continue;
+          same(a[k], b[k], '$path.$k');
+        }
+      } else if (a is List && b is List) {
+        // разделы при чтении сортируются — их записи сверяются по id (дни — по дню); вложенные списки — по порядку
+        final top = !path.contains('[');
+        String keyOf(Object? e, int i) => top && e is Map ? '${e['id'] ?? e['day'] ?? i}' : '$i';
+        final byKey = {for (var i = 0; i < b.length; i++) keyOf(b[i], i): b[i]};
+        if (a.length != b.length) throw FormatException('AppData: "$path" has ${a.length} records, only ${b.length} are readable');
+        for (var i = 0; i < a.length; i++) {
+          same(a[i], byKey[keyOf(a[i], i)], '$path[$i]');
+        }
+      } else if (a != b) {
+        bool empty(Object? x) => x == null || x == '' || (x is Iterable && x.isEmpty) || (x is Map && x.isEmpty);
+        if (!empty(a) || !empty(b)) throw FormatException('AppData: "$path" would be restored with a different value');
+      }
+    }
+
+    for (final e in was.entries) {
+      switch (e.key) {
+        case 'schemaVersion' || 'hiddenSections': // раздел, которого больше нет, просто не применяется
+          continue;
+        case 'achievements' when schema < 24: // перенесены в события; в схеме 23 пустой остаток не читался
+          continue;
+        case 'events' when schema < 23: // к событиям добавлены вехи; сами события проверяет строгий разбор журнала
+          continue;
+        default:
+          same(e.value, now[e.key], e.key);
+      }
+    }
+  }
+
+  /// Схемы до 26 хранили отпечаток строки выписки только у исправленных операций, а у остальных день читался из времени
+  /// операции — в другом поясе он сдвигался. Пояс импорта неизвестен: берётся нынешний.
+  static Map<String, dynamic> _withImportKeys(Map<String, dynamic> j) {
+    final txs = j['transactions'];
+    if (txs is! List) return j;
+    return {
+      ...j,
+      'transactions': [
+        for (final t in txs)
+          if (t is Map<String, dynamic> && t['imp'] is String && t['ik'] == null && t['t'] is int && t['a'] is int && (t['t'] as int).abs() < 8640000000000000)
+            {
+              ...t,
+              'ik': statementFingerprint(DateTime.fromMillisecondsSinceEpoch(t['t'] as int), t['in'] == true ? t['a'] as int : -(t['a'] as int), '${t['n'] ?? ''}'),
+            }
+          else
+            t,
+      ],
+    };
   }
 
   /// Схемы до 25 хранили дни эксперимента и срок цели мигом местной полуночи. Пояс, где они записаны, неизвестен:

@@ -221,12 +221,11 @@ void main() {
       expect(c2.exportBackup(), raw);
     });
 
-    test('копия без журнала событий (поле новее копии) импортируется с пустым журналом', () async {
+    test('копия, из которой пропал журнал событий, отвергается, а не восстанавливается без него', () async {
       final j = AppData.blank(now: DateTime(2026, 11, 15)).toJson()..remove('events');
       final c = make(MemoryAppRepository());
       await c.load();
-      expect(c.importBackup(jsonEncode(j)), isTrue);
-      expect(c.allEvents, isEmpty);
+      expect(c.importBackup(jsonEncode(j)), isFalse);
     });
 
     test('строгий импорт отвергает битые события, повторы и нарушенные версии', () {

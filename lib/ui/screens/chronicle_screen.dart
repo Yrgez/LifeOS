@@ -198,7 +198,7 @@ class _DayTile extends StatelessWidget {
         if (s.activeCalories != null) tr.kcalValue(s.activeCalories),
         if (s.protein != null) tr.proteinGrams(s.protein),
         if (s.sleepMinutes != null) tr.sleepValue(fmtMinutes(s.sleepMinutes!)),
-        if (s.netWorth != null) tr.mdNetWorth(fmtCur(s.netWorth!)),
+        if (s.netWorth != null) '${tr.mdNetWorth(fmtCur(s.netWorth!))}${s.netWorthFixes.isEmpty ? '' : tr.netWorthFixed(s.netWorthFixes.map((f) => fmtCur(f.was)).join(' → '))}',
       ].join(' · ');
 }
 

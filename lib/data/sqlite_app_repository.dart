@@ -168,6 +168,11 @@ class SqliteAppRepository implements AppRepository {
     if (v > kSchemaVersion) throw SchemaTooNewException(v);
     if (v < kMinSchemaVersion) throw FormatException('SQLite: data schema $v is not supported (minimum $kMinSchemaVersion)');
     final data = AppData.fromJson(j);
+    if (v == kSchemaVersion) {
+      // запись всегда кладёт все скаляры (и пустые): пропавшая строка — повреждение, а не «ноль»
+      final present = {for (final r in await db.query('kv', columns: ['k'])) r['k']};
+      data.damaged.addAll([for (final k in _kvKeys) if (!present.contains(k)) '$k (missing)']);
+    }
     if (data.damaged.isNotEmpty) AppLog.e('storage', 'damaged data on load — writes will be blocked', null, null, {'damaged': data.damaged.take(20)});
     if (v < kSchemaVersion && data.damaged.isEmpty) {
       // Переход на новую схему: AppData уже перенесла данные — записываем всё целиком, упразднённое удаляем.

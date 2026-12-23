@@ -21,7 +21,9 @@ import 'package:catenna/ui/screens/checkin_screen.dart';
 import 'package:catenna/ui/screens/chronicle_screen.dart';
 import 'package:catenna/ui/screens/events_screen.dart';
 import 'package:catenna/ui/screens/experiments_screen.dart';
+import 'package:catenna/core/utils.dart';
 import 'package:catenna/ui/screens/finance_screen.dart';
+import 'package:catenna/ui/screens/wealth_screen.dart';
 import 'package:catenna/ui/screens/graph_screen.dart';
 import 'package:catenna/ui/screens/journal_screen.dart';
 import 'package:catenna/ui/screens/onboarding_screen.dart';
@@ -112,7 +114,7 @@ void _suite(double scale, {String language = 'ru'}) {
       defaultLanguage = 'ru';
       setLanguage(null);
     });
-    final c = AppController(MemoryAppRepository(), saveDelay: Duration.zero, clock: () => today, initialData: (n) => AppData.defaults(now: n));
+    final c = AppController(MemoryAppRepository(), saveDelay: Duration.zero, clock: () => today, initialData: (n) => AppData.defaults(now: n)..snapshots[dayKey(daysBefore(n, 1))]!.netWorth = 12500000);
     await c.load();
     // данные, при которых экраны показывают свои блоки, а не пустые состояния
     final goal = c.goals.first.id;
@@ -129,6 +131,7 @@ void _suite(double scale, {String language = 'ru'}) {
     c.addTask(title: 'Без даты: разобрать документы', dimensions: [LifeDimension.material], day: null);
     c.addBill(title: 'Интернет и мобильная связь', amount: 650, firstDue: c.now);
     c.addExperiment(title: 'Ранний отход ко сну', metric: ExperimentMetric.steps, startedAt: c.now.subtract(const Duration(days: 3)), days: 14);
+    c.correctNetWorth(daysBefore(today, 1), 1250000);
     if (checkIn) c.setCheckIn(c.now, rating: 4, tags: ['спорт'], note: 'Хороший день');
     c.addTransaction(categoryId: 'food', amount: 1200, note: 'Продукты на неделю');
     c.updateTransaction(c.transactions.last.id, categoryId: 'food', amount: 1300, at: c.transactions.last.at, note: 'Продукты на неделю', affectsNetWorth: true);
@@ -238,6 +241,7 @@ void _suite(double scale, {String language = 'ru'}) {
     'правка операции': (ctx, c) => showTransactionDialog(ctx, c, existing: c.transactions.last),
     'операция': showTransactionDialog,
     'лимиты': showBudgetDialog,
+    'капитал прошедшего дня': showNetWorthFixDialog,
     'регулярный платёж': showRecurringDialog,
     'регулярные платежи': showRecurringSheet,
   };

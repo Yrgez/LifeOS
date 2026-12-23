@@ -24,7 +24,7 @@ WeightEntry? latestWeight(List<WeightEntry> sorted) => sorted.isEmpty ? null : s
 /// null — нет замера до начала окна (сравнивать не с чем).
 ({double delta, WeightEntry from, WeightEntry to})? weightChange(List<WeightEntry> sorted, DateTime now, int days) {
   if (sorted.length < 2) return null;
-  final start = now.subtract(Duration(days: days));
+  final start = daysBefore(now, days);
   WeightEntry? base;
   for (final e in sorted) {
     if (e.at.isAfter(start)) break;

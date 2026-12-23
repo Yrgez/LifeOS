@@ -427,7 +427,9 @@ class AppController extends ChangeNotifier {
       AppLog.i('storage', 'storage works again: restored data saved');
       _notify();
     }
-    if (_saveFailures > 0) {
+    // [_pending.full] при сбоях — другая запись, начатая раньше или позже этой, не удалась и ещё не переписана: успех этой
+    // её изменений не содержит, поэтому предупреждение и повтор остаются
+    if (_saveFailures > 0 && !_pending.full) {
       AppLog.i('storage', 'saving recovered', {'failedAttempts': _saveFailures});
       _saveFailures = 0;
       _retryTimer?.cancel();
@@ -456,9 +458,14 @@ class AppController extends ChangeNotifier {
 
   /// Единая точка мутации: изменить → пересчитать производное → уведомить → сохранить.
   void _commit(void Function() fn) {
+    // полночь прошла, а экран ещё не обновлялся ([refresh] — раз в минуту): сначала новый день, иначе вчерашние шаги
+    // попали бы в него. Повторяющиеся операции — после [fn]: он мог запомнить место записи в журнале
+    final newDay = _d.lastDay != dayKey(_clock());
     _committing = true;
     try {
+      if (newDay) _rollOverDays();
       fn();
+      if (newDay) _generateRecurring();
     } finally {
       _committing = false;
     }
@@ -473,28 +480,22 @@ class AppController extends ChangeNotifier {
 
   // ---------------- день / производные данные ----------------
 
-  /// Новый день: сдвигаем недельные истории и обнуляем дневные счётчики.
+  /// Смена дня: дневные счётчики — всегда значения снимка наступившего дня. Обычно его ещё нет, и счёт идёт с нуля;
+  /// если часы вернулись назад (перелёт на запад через полночь, сбой часов), день продолжается со своих записанных чисел,
+  /// а не затирается числами «завтрашнего». Снимок ушедшего дня уже записан; пропущенные дни остаются без снимков.
   void _rollOverDays() {
-    final now = _clock();
-    final today = DateTime.utc(now.year, now.month, now.day);
-    DateTime last;
-    try {
-      final p = _d.lastDay.split('-').map(int.parse).toList();
-      last = DateTime.utc(p[0], p[1], p[2]);
-    } catch (_) {
-      AppLog.w('data', 'last day key is unreadable — reset to today', {'lastDay': _d.lastDay});
-      _d.lastDay = dayKey(now);
-      return;
+    final today = dayKey(_clock());
+    if (_d.lastDay == today) return;
+    if (today.compareTo(_d.lastDay) < 0) {
+      AppLog.w('data', 'the device clock is behind the last recorded day — continuing the earlier day', {'lastDay': _d.lastDay, 'today': today});
+    } else {
+      AppLog.i('data', 'new day', {'lastDay': _d.lastDay, 'today': today});
     }
-    final diff = today.difference(last).inDays;
-    if (diff < 0) AppLog.w('data', 'the device clock is behind the last recorded day — nothing is shifted', {'lastDay': _d.lastDay, 'days': diff});
-    if (diff <= 0) return; // тот же день (или часы переведены назад) — ничего не трогаем
-    AppLog.i('data', 'new day', {'daysPassed': diff});
-    // снимок прошедшего дня уже записан; пропущенные дни остаются без снимков — «нет данных»
-    _d.dailySteps = 0;
-    _d.activeCalories = 0;
-    _d.proteinGrams = 0;
-    _d.lastDay = dayKey(now);
+    final x = _d.snapshots[today];
+    _d.dailySteps = x?.steps ?? 0;
+    _d.activeCalories = x?.activeCalories ?? 0;
+    _d.proteinGrams = x?.protein ?? 0;
+    _d.lastDay = today;
   }
 
   /// Общие справочники (валюта, язык, свои категории) — по данным. Сразу после замены [_d]: на них опираются и создание
@@ -537,7 +538,7 @@ class AppController extends ChangeNotifier {
   /// Снимок текущего дня = текущие значения. Нулевые шаги, калории и белок считаются «не введено»,
   /// пока за день не было ненулевого значения (после него ноль — это исправление пользователя).
   void _touchToday({String? activitySource}) {
-    final key = dayKey(_clock());
+    final key = _d.lastDay; // день, которому принадлежат счётчики, а не показания часов
     final existing = _d.snapshots[key];
     final x = existing ?? DaySnapshot(day: key);
     final before = existing?.signature;
