@@ -25,7 +25,7 @@ class FolderBackupStorage implements BackupStorage {
   Future<void> write(String folder, String name, Uint8List bytes) => BackupFolder.writeFile(folder, name, bytes);
 
   @override
-  Future<List<StoredBackup>> list(String folder) async => [for (final f in await BackupFolder.listFiles(folder)) StoredBackup(f.id, f.name)];
+  Future<List<StoredBackup>> list(String folder) async => [for (final f in await BackupFolder.listFiles(folder)) StoredBackup(f.id, f.name, f.size)];
 
   @override
   Future<void> delete(String folder, String id) => BackupFolder.deleteFile(folder, id);

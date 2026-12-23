@@ -168,6 +168,17 @@ void main() {
       expect(l.shielded, isFalse);
     });
 
+    test('блокировка включена — шторка и без «Скрывать содержимое»: до срока блокировки экран не виден в недавних', () async {
+      final l = await make(protect: false); // блокировка включена, срок по умолчанию — не сразу
+      expect(screen.recentsHidden, isTrue); // Android 13+: без системной миниатюры
+      expect(screen.secure, isFalse); // скриншоты этим не запрещаются
+      l.onLifecycle(AppLifecycleState.resumed);
+      await l.unlock();
+      l.onLifecycle(AppLifecycleState.inactive);
+      expect(l.locked, isFalse);
+      expect(l.shielded, isTrue);
+    });
+
     test('когда приложение заблокировано, шторка не нужна — всё закрывает экран блокировки', () async {
       final l = await make(protect: true);
       l.onLifecycle(AppLifecycleState.paused);

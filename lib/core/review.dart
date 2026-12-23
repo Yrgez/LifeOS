@@ -2,6 +2,7 @@ import '../models/life_event.dart';
 import '../models/life_process.dart';
 import 'life_events.dart';
 import 'resource_stats.dart';
+import 'workout_stats.dart' show dayIndex;
 import '../l10n/l10n.dart';
 
 /// Еженедельный обзор (стадия «осмысление» личной информатики): факты за 7 дней и три вопроса.
@@ -56,7 +57,7 @@ LifeEvent? lastReview(List<LifeEvent> current) {
 bool reviewDue(List<LifeEvent> current, DateTime now) {
   final last = lastReview(current);
   if (last == null) return current.any((e) => e.kind != LifeEventKind.review);
-  return now.difference(last.at).inDays >= reviewEveryDays;
+  return dayIndex(now) - dayIndex(last.at) >= reviewEveryDays; // по дням: напоминание и предложение — в один и тот же день
 }
 
 /// Заметка обзора: вопрос — заголовок, под ним ответ. Пустые ответы не пишутся.

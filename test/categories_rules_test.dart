@@ -95,7 +95,40 @@ void main() {
       expect(c.applyRulesToImported(), 1);
       expect(c.transactions.where((t) => !t.isIncome).map((t) => t.categoryId).toSet(), {'fun', 'food'});
       expect(c.transactions.every((t) => t.importId != null), isTrue); // источник сохраняется
+      // правка правилом — тоже правка: прежний журнал цел, перемена записана
+      expect(c.transactions.firstWhere((t) => t.id == mine.id).history.length, 1);
+      final byRule = c.transactions.firstWhere((t) => t.categoryId == 'food');
+      expect(byRule.history.single.text, contains('Прочее'));
+      expect(c.previewStatement(tinkoffLike, mapping()).fresh, isEmpty);
       expect(c.applyRulesToImported(), 0);
+    });
+
+    test('повторяющаяся операция в своей категории: создаётся при запуске, копия читается на чистом телефоне', () async {
+      var clock = DateTime(2026, 11, 18, 12);
+      AppController on(AppRepository r) =>
+          AppController(r, clock: () => clock, saveDelay: const Duration(days: 1), initialData: (n) => AppData.blank(now: n));
+      final repo = MemoryAppRepository();
+      final c = on(repo);
+      await c.load();
+      final cat = c.addCategory('Кот', isIncome: false)!;
+      c.addRecurring(categoryId: cat, amount: 500, dayOfMonth: 20);
+      await c.flush();
+      final raw = c.exportBackup();
+
+      await on(MemoryAppRepository()).load(); // «чистый телефон»: своих категорий нет
+      expect(finCategory(cat), isNull);
+      clock = DateTime(2026, 11, 21, 9);
+      final restarted = on(repo);
+      await restarted.load();
+      expect(restarted.transactions.single.categoryId, cat);
+
+      final clean = on(MemoryAppRepository());
+      await clean.load();
+      expect(finCategory(cat), isNull);
+      expect(clean.importBackup(raw), isTrue);
+      expect(clean.transactions.single.amount, 500);
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      expect(clean.importBackup(jsonEncode({...j, 'categories': <Object>[]})), isFalse); // категории нет и в самой копии
     });
 
     test('тот же образец заменяет категорию; удаление правила', () {

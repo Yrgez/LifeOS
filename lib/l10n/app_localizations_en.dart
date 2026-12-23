@@ -278,6 +278,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupNoPassword => 'backup password not found — set it again';
 
   @override
+  String get backupNotConfirmed =>
+      'The backup was written, but the folder did not confirm it in full — previous backups are kept. Check the folder and free space.';
+
+  @override
   String get backupNotEncrypted => 'This is not an encrypted Catenna backup';
 
   @override
@@ -738,7 +742,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cmpTooFewPoints(Object? p0) {
-    return 'Points: $p0. Too few to conclude anything about a relationship — compare the shape of the curves yourself; days without data are shown as zero.';
+    return 'Days with both values: $p0. That is too few to conclude anything — compare the shapes yourself; the line breaks on days without data.';
   }
 
   @override
@@ -1065,6 +1069,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dataReset => 'Data reset';
+
+  @override
+  String get dateDayFirst => 'day, month (31/12)';
+
+  @override
+  String get dateMonthFirst => 'month, day (12/31)';
+
+  @override
+  String get dateOrder => 'Date order';
 
   @override
   String get dataRestored => 'Data restored';
@@ -1497,6 +1510,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get encrypt => 'Encrypt';
 
   @override
+  String get encryptAlsoMsg =>
+      'The lock closes the app screen, not the data itself: whoever gets at the phone files (root, memory extraction) can read the database. Encryption protects against that as well. The key lives only on this phone — if it is lost, the data can be restored only from a backup, so turn on automatic backups. This takes a few seconds.';
+
+  @override
+  String get encryptAlsoQ => 'Encrypt the data too?';
+
+  @override
   String get encryptBackupFailed => 'Could not encrypt the backup';
 
   @override
@@ -1666,6 +1686,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String expectation(Object? p0) {
     return 'Expectation: $p0';
   }
+
+  @override
+  String get experimentTodayLater =>
+      'Today is still in progress — it will be compared tomorrow.';
 
   @override
   String get expense => 'Expense';
@@ -2379,12 +2403,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadSampleData => 'Load sample data';
 
   @override
-  String get loadSampleDataHint =>
-      'Replaces the log, transactions, goals and graph';
+  String get loadSampleDataHint => 'Replaces all your records';
 
   @override
   String get loadSampleDataMsg =>
-      'The log, transactions, goals and graph will be replaced with examples. Your name, daily goals and Health Connect connection stay. If you need your current data — export it first.';
+      'All your records will be deleted and replaced with examples: events, processes, tasks, daily check-ins, weight, workouts, transactions, accounts, goals and graph. Your name, daily goals and Health Connect connection stay. If you need your current data — export it first.';
 
   @override
   String get loadSampleDataQ => 'Load sample data?';
@@ -2800,6 +2823,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get netWorthUnknown => 'Net worth · not specified';
+
+  @override
   String get netWorthManual => 'Net worth · entered manually';
 
   @override
@@ -2849,6 +2875,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noCheckpoints => 'No checkpoints — add one from the ⋮ menu';
+
+  @override
+  String get noDataGap => 'A break in the line means no data for that day';
 
   @override
   String get noData => 'no data';
@@ -2931,6 +2960,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noTasksToday => 'No tasks for today';
+
+  @override
+  String get noWorkoutsYetLower => 'no workouts yet';
+
+  @override
+  String get notSavedCheckFields => 'Not saved: check the fields.';
+
+  @override
+  String notSavedCheckAmount(Object? p0) {
+    return 'Not saved: check the fields. The amount must be at least $p0; fractions are rounded.';
+  }
 
   @override
   String get noTransactions => 'no transactions';
@@ -3409,8 +3449,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rejAmount => 'amount not recognized';
 
   @override
+  String rejCurrency(Object? p0, Object? p1) {
+    return 'currency is $p0, the app uses $p1';
+  }
+
+  @override
   String rejDate(Object? p0) {
     return 'date not recognized: “$p0”';
+  }
+
+  @override
+  String rejDeclined(Object? p0) {
+    return 'not completed by the bank (“$p0”)';
   }
 
   @override
@@ -3421,7 +3471,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rejectedN(Object? p0) {
-    return 'not recognized $p0';
+    return 'skipped $p0';
   }
 
   @override
@@ -3649,7 +3699,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rowsNotRecognized(Object? p0) {
-    return 'Rows not recognized: $p0';
+    return 'Rows skipped: $p0';
   }
 
   @override
@@ -3742,6 +3792,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saveConclusion => 'Save conclusion';
+
+  @override
+  String get saveFailing =>
+      'Changes are not saved yet: writing to storage failed. Retrying automatically — check free space on the phone.';
 
   @override
   String get saveReview => 'Save review';
@@ -4071,7 +4125,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storageCheckFailed =>
-      'The database check after encryption did not finish — changes are not saved. Restart the app; if that does not help, restore your data from a backup (Settings).';
+      'The database check after encryption did not finish — changes are not saved. Restart the app; if that does not help, reset the storage and restore your data from a backup (Settings).';
 
   @override
   String get storageRecreated => 'Storage created anew';

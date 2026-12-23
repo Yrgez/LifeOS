@@ -153,7 +153,7 @@ class _JournalScreenState extends State<JournalScreen> {
     final values = _weekly ? volumeLastWeeks(sets, now, 8) : volumeLastDays(sets, now, 7);
     final labels = _weekly
         ? weekLabels(now, 8)
-        : List.generate(7, (i) => dayNames[now.subtract(Duration(days: 6 - i)).weekday - 1]);
+        : List.generate(7, (i) => dayNames[daysBefore(now, 6 - i).weekday - 1]);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: tileDecoration(radius: AppRadii.card),
@@ -233,7 +233,7 @@ class _JournalScreenState extends State<JournalScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(child: Text(tr.est1rmCaps((m?.name ?? '').toUpperCase()), style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold))),
-              Text(tr.signedKg(delta >= 0 ? '+' : '−', trimNum(round1(delta.abs()))), style: TextStyle(color: delta >= 0 ? AppColors.green : AppColors.red, fontSize: 11, fontWeight: FontWeight.bold)),
+              Text(tr.signedKg(delta >= 0 ? '+' : '−', fmtDec(round1(delta.abs()))), style: TextStyle(color: delta >= 0 ? AppColors.green : AppColors.red, fontSize: 11, fontWeight: FontWeight.bold)),
             ],
           ),
           const SizedBox(height: 8),
@@ -243,7 +243,7 @@ class _JournalScreenState extends State<JournalScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            tr.recordWithNote(trimNum(m?.maxWeight ?? 0), bestDay == null ? '' : tr.bestVolumeDay(fmtVolume(bestDay.volume), shortDate(bestDay.day))),
+            tr.recordWithNote(fmtDec(m?.maxWeight ?? 0), bestDay == null ? '' : tr.bestVolumeDay(fmtVolume(bestDay.volume), shortDate(bestDay.day))),
             style: const TextStyle(color: AppColors.muted, fontSize: 11),
           ),
         ],
@@ -305,7 +305,7 @@ class _JournalScreenState extends State<JournalScreen> {
               children: [
                 Text(m?.name ?? s.muscleId, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                 Text(
-                  tr.setRow(trimNum(s.weight), s.reps, fmtVolume(s.volume), trimNum(s.estimated1RM)),
+                  tr.setRow(fmtDec(s.weight), s.reps, fmtVolume(s.volume), fmtDec(s.estimated1RM)),
                   style: const TextStyle(color: AppColors.muted, fontSize: 11),
                 ),
               ],

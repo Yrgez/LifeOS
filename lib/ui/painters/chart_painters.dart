@@ -28,10 +28,27 @@ void drawText(Canvas canvas, String text, Offset offset, TextStyle style, {doubl
 // 5. ХОЛСТЫ
 // ---------------------------------------------------------------------------
 
+/// Точки ряда, разбитые на непрерывные отрезки: null (нет данных) прерывает линию, а не рисуется нулём.
+/// [at] — место точки на холсте по её номеру и доле высоты 0..1 (плоский ряд — посередине).
+List<List<Offset>> seriesRuns(List<double?> data, Offset Function(int i, double norm) at) {
+  final known = data.whereType<double>();
+  if (known.isEmpty) return const [];
+  final lo = known.reduce(min), hi = known.reduce(max);
+  final runs = <List<Offset>>[[]];
+  for (final (i, v) in data.indexed) {
+    if (v != null) {
+      runs.last.add(at(i, hi == lo ? 0.5 : (v - lo) / (hi - lo)));
+    } else if (runs.last.isNotEmpty) {
+      runs.add([]);
+    }
+  }
+  return [for (final r in runs) if (r.isNotEmpty) r];
+}
+
 /// Сравнение двух рядов. Ряды уже выровнены по длине (хвост), подписи соответствуют точкам.
 class DualLineComparisonPainter extends CustomPainter {
-  final List<double> dataA;
-  final List<double> dataB;
+  final List<double?> dataA;
+  final List<double?> dataB;
   final List<String> labels;
   final Color colorA;
   final Color colorB;
@@ -67,41 +84,27 @@ class DualLineComparisonPainter extends CustomPainter {
       canvas.drawLine(Offset(padX, y), Offset(size.width - padX, y), gridPaint);
     }
 
-    final minA = dataA.reduce(min), maxA = dataA.reduce(max);
-    final minB = dataB.reduce(min), maxB = dataB.reduce(max);
-
-    double yOf(double v, double mn, double mx) {
-      final norm = mx == mn ? 0.5 : (v - mn) / (mx - mn); // плоский ряд — по центру, а не прижат к низу
-      return top + plotH * (1 - norm);
-    }
-
-    final pathA = Path(), pathB = Path();
-    final dotA = Paint()..color = colorA, dotB = Paint()..color = colorB;
     const labelStyle = TextStyle(color: AppColors.muted, fontSize: 11);
-
-    for (int i = 0; i < n; i++) {
-      final x = padX + i * stepX;
-      final yA = yOf(dataA[i], minA, maxA);
-      final yB = yOf(dataB[i], minB, maxB);
-      if (i == 0) {
-        pathA.moveTo(x, yA);
-        pathB.moveTo(x, yB);
-      } else {
-        pathA.lineTo(x, yA);
-        pathB.lineTo(x, yB);
-      }
-      canvas.drawCircle(Offset(x, yA), 4, dotA);
-      canvas.drawCircle(Offset(x, yB), 4, dotB);
-      if (i < labels.length) {
-        drawText(canvas, labels[i], Offset(x, size.height - 14), labelStyle, anchor: 0.5);
+    for (var i = 0; i < n && i < labels.length; i++) {
+      drawText(canvas, labels[i], Offset(padX + i * stepX, size.height - 14), labelStyle, anchor: 0.5);
+    }
+    void line(List<double?> data, Color color) {
+      final dot = Paint()..color = color;
+      final stroke = Paint()..color = color..strokeWidth = 2.5..style = PaintingStyle.stroke;
+      for (final run in seriesRuns(data.sublist(0, n), (i, norm) => Offset(padX + i * stepX, top + plotH * (1 - norm)))) {
+        for (final p in run) {
+          canvas.drawCircle(p, 4, dot);
+        }
+        canvas.drawPath(Path()..addPolygon(run, false), stroke);
       }
     }
 
-    canvas.drawPath(pathA, Paint()..color = colorA..strokeWidth = 2.5..style = PaintingStyle.stroke);
-    canvas.drawPath(pathB, Paint()..color = colorB..strokeWidth = 2.5..style = PaintingStyle.stroke);
+    line(dataA, colorA);
+    line(dataB, colorB);
 
-    drawText(canvas, '${dataA.last.toInt()} $unitA', Offset(size.width, 0), TextStyle(color: colorA, fontSize: 11, fontWeight: FontWeight.bold), anchor: 1);
-    drawText(canvas, '${dataB.last.toInt()} $unitB', Offset(size.width, 13), TextStyle(color: colorB, fontSize: 11, fontWeight: FontWeight.bold), anchor: 1);
+    String last(List<double?> data, String unit) => data.last == null ? '—' : '${data.last!.toInt()} $unit';
+    drawText(canvas, last(dataA, unitA), Offset(size.width, 0), TextStyle(color: colorA, fontSize: 11, fontWeight: FontWeight.bold), anchor: 1);
+    drawText(canvas, last(dataB, unitB), Offset(size.width, 13), TextStyle(color: colorB, fontSize: 11, fontWeight: FontWeight.bold), anchor: 1);
   }
 
   @override
@@ -109,55 +112,33 @@ class DualLineComparisonPainter extends CustomPainter {
 }
 
 class MiniSparklinePainter extends CustomPainter {
-  final List<double> data;
+  final List<double?> data;
   final Color color;
 
   MiniSparklinePainter({required this.data, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (data.isEmpty) return;
+    final dot = Paint()..color = color;
     if (data.length == 1) {
-      canvas.drawCircle(Offset(size.width / 2, size.height / 2), 4, Paint()..color = color);
+      if (data.single != null) canvas.drawCircle(Offset(size.width / 2, size.height / 2), 4, dot);
       return;
     }
-
-    final minVal = data.reduce(min);
-    final maxVal = data.reduce(max);
     final stepX = size.width / (data.length - 1);
-    final dotPaint = Paint()..color = color; // один Paint вместо создания в цикле
-
-    final path = Path();
-    final fillPath = Path();
-
-    for (int i = 0; i < data.length; i++) {
-      final x = i * stepX;
-      final norm = maxVal == minVal ? 0.5 : (data[i] - minVal) / (maxVal - minVal);
-      final y = size.height - (norm * (size.height - 12)) - 6;
-      if (i == 0) {
-        path.moveTo(x, y);
-        fillPath.moveTo(x, size.height);
-        fillPath.lineTo(x, y);
-      } else {
-        path.lineTo(x, y);
-        fillPath.lineTo(x, y);
+    final fill = Paint()
+      ..shader = LinearGradient(
+        colors: [color.withValues(alpha: 0.3), Colors.transparent],
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+      ).createShader(Offset.zero & size);
+    final stroke = Paint()..color = color..strokeWidth = 2.0..style = PaintingStyle.stroke;
+    for (final run in seriesRuns(data, (i, norm) => Offset(i * stepX, size.height - (norm * (size.height - 12)) - 6))) {
+      canvas.drawPath(Path()..addPolygon([Offset(run.first.dx, size.height), ...run, Offset(run.last.dx, size.height)], true), fill);
+      canvas.drawPath(Path()..addPolygon(run, false), stroke);
+      for (final p in run) {
+        canvas.drawCircle(p, 2.5, dot);
       }
-      canvas.drawCircle(Offset(x, y), 2.5, dotPaint);
     }
-
-    fillPath.lineTo(size.width, size.height);
-    fillPath.close();
-
-    canvas.drawPath(
-      fillPath,
-      Paint()
-        ..shader = LinearGradient(
-          colors: [color.withValues(alpha: 0.3), Colors.transparent],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
-    );
-    canvas.drawPath(path, Paint()..color = color..strokeWidth = 2.0..style = PaintingStyle.stroke);
   }
 
   @override

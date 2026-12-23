@@ -219,15 +219,32 @@ class AutoBackup extends ChangeNotifier {
       if (existing.any((f) => f.name == name)) name = name.replaceFirst(backupFileExtension, '-2$backupFileExtension');
       final bytes = Uint8List.fromList(utf8.encode(encrypted));
       await storage.write(folder, name, bytes);
+      // проверка до очистки: файл появился в папке и (если папка сообщает размер) записан целиком;
+      // иначе копия не считается сделанной, и прежние копии не удаляются
+      final all = await storage.list(folder);
+      final written = all.where((f) => f.name == name).firstOrNull;
+      if (written == null || (written.size > 0 && written.size != bytes.length)) {
+        AppLog.e('backup', 'backup written but not confirmed by the folder — old backups kept', null, null,
+            {'file': name, 'found': written != null, 'size': written?.size, 'expected': bytes.length});
+        // обрезанный файл восстановить нельзя, а среди восьми хранимых он вытеснил бы хорошую копию
+        if (written != null) {
+          try {
+            await storage.delete(folder, written.id);
+          } catch (e, st) {
+            AppLog.e('backup', 'could not remove the incomplete backup file', e, st, {'file': name});
+          }
+        }
+        await _fail(p, tr.backupNotConfirmed);
+        return BackupOutcome.failed;
+      }
       _lastAt = now;
       _lastFile = name;
       _error = null;
       await p.setInt(_kLast, now.millisecondsSinceEpoch);
       await p.setString(_kLastFile, name);
       await p.remove(_kError);
-      // очистка — после записи и по возможности: её сбой копию не отменяет
+      // очистка — после проверенной записи и по возможности: её сбой копию не отменяет
       try {
-        final all = await storage.list(folder);
         final drop = backupsToDelete(all.map((f) => f.name));
         for (final f in all) {
           if (drop.contains(f.name)) await storage.delete(folder, f.id);

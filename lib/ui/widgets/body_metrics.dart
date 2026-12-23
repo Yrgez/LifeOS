@@ -13,8 +13,6 @@ import 'form_dialog.dart';
 import 'toast.dart';
 import '../../l10n/l10n.dart';
 
-String fmtKg(double v) => tr.kgValue(trimNum(round1(v)).replaceAll('.', ','));
-
 /// Вес, ИМТ и цель по весу. Только факты: последний замер, изменение за 30 дней в килограммах,
 /// ИМТ с категорией ВОЗ и оговоркой. Без оценок «хорошо/плохо» — цель задаёт человек.
 class BodyMetrics extends StatelessWidget {
@@ -30,7 +28,7 @@ class BodyMetrics extends StatelessWidget {
       title: tr.weightMeasurement,
       actionLabel: tr.record,
       fields: [
-        FieldSpec('w', tr.weightKg, numeric: true, initial: last == null ? '' : trimNum(last.kg)),
+        FieldSpec('w', tr.weightKg, numeric: true, initial: last == null ? '' : fmtDec(last.kg)),
         FieldSpec('d', tr.dateField, help: tr.emptyToday, initial: ''),
       ],
       validate: (v) {
@@ -123,7 +121,7 @@ class BodyMetrics extends StatelessWidget {
                 children: [
                   Text(tr.bmi, style: _sub),
                   const SizedBox(height: 6),
-                  Text(index == null ? '—' : index.toStringAsFixed(1).replaceAll('.', ','), style: _big),
+                  Text(index == null ? '—' : isRussian ? index.toStringAsFixed(1).replaceAll('.', ',') : index.toStringAsFixed(1), style: _big),
                   const SizedBox(height: 4),
                   Text(
                     index == null

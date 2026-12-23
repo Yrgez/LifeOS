@@ -276,7 +276,7 @@ extension EventOps on AppController {
     return addEvent(
       title: t.note.isNotEmpty ? t.note : (cat?.name ?? tr.kindTransactionLabel),
       dimensions: [LifeDimension.material],
-      at: t.at,
+      at: t.at.isAfter(_clock()) ? _clock() : t.at, // операции записаны полуднем: до полудня «сегодня» — ещё будущее
       cost: t.isIncome ? ResourceCost.none : ResourceCost(money: t.amount),
       refs: [EventRef(EventRef.transaction, t.id)],
       source: EventSource.auto,
@@ -291,13 +291,13 @@ extension EventOps on AppController {
   /// Пора ли предложить обзор (прошлого нет или он старше недели).
   bool get weekReviewDue => reviewDue(events, _clock());
 
-  /// С какого момента пора делать обзор: сейчас, если он уже назрел; иначе через [reviewEveryDays] дней после
+  /// С какого момента пора делать обзор: сейчас, если он уже назрел; иначе с начала дня через [reviewEveryDays] дней после
   /// прошлого. null — обзоры пока не нужны (нет ни прошлого обзора, ни событий).
   DateTime? get nextReviewDueAt {
     final now = _clock();
     if (reviewDue(events, now)) return now;
     final last = lastReview(events);
-    return last?.at.add(const Duration(days: reviewEveryDays));
+    return last == null ? null : DateTime(last.at.year, last.at.month, last.at.day + reviewEveryDays);
   }
 
   /// Сохраняет обзор событием вида «обзор» и применяет решения по процессам (новый статус с пометкой).
@@ -310,7 +310,7 @@ extension EventOps on AppController {
     };
     if (note.isEmpty && changes.isEmpty) return _rejectNull('saveWeekReview', 'note.isEmpty && changes.isEmpty');
     final b = resourceBreakdownFor(7);
-    final last = b.to.subtract(const Duration(days: 1));
+    final last = daysBefore(b.to, 1);
     final id = addEvent(
       title: tr.reviewEventTitle(b.from.day, b.from.month.toString().padLeft(2, '0'), last.day, last.month.toString().padLeft(2, '0')),
       dimensions: LifeDimension.all,

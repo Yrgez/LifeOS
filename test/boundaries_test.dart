@@ -20,11 +20,11 @@ const _allowed = <String, Set<String>>{
   },
   // восстановление из копии заменяет данные целиком, затем — смена дня и повторяющиеся операции (как при загрузке)
   'backup_ops.dart': {'*', 'activeCalories', 'dailySteps', 'lastDay', 'netWorth', 'proteinGrams', 'recurring', 'transactions'},
-  // оплата счёта по желанию создаёт операцию расхода (и меняет капитал); отмена оплаты её убирает
-  'bill_ops.dart': {'bills', 'netWorth', 'transactions'},
-  // тело; ручной ввод шагов и калорий пишет «сегодня» и снимок дня
+  // оплата счёта по желанию создаёт операцию расхода (и меняет капитал); отмена оплаты её убирает — и её сумму из события
+  'bill_ops.dart': {'bills', 'events', 'netWorth', 'transactions'},
+  // тело; ручной ввод шагов и калорий пишет «сегодня» и снимок дня; удалённый замер Health Connect запоминается, чтобы не вернулся
   'body_ops.dart': {
-    'activeCalories', 'bodyGoal', 'dailySteps', 'heightCm', 'muscles', 'proteinGrams', 'snapshots', 'weights', 'workoutSets', //
+    'activeCalories', 'bodyGoal', 'dailySteps', 'heightCm', 'muscles', 'proteinGrams', 'removedHealthWeights', 'snapshots', 'weights', 'workoutSets', //
   },
   // применение правил разбора меняет категорию уже загруженных операций
   'category_ops.dart': {'categories', 'importRules', 'transactions'},

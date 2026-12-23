@@ -64,6 +64,12 @@ void main() {
       ]);
     });
 
+    test('неоплаченный прошлый срок не заслоняет следующий', () {
+      final rent = Bill(id: 'r', title: 'Аренда', firstDue: '2026-10-20', repeat: BillRepeat.month, createdAt: now);
+      final p = planReminders(now: DateTime(2026, 11, 18, 8), prefs: const ReminderPrefs(bills: true), checkedDays: {}, bills: [rent]);
+      expect([for (final r in p) '${r.at.day} ${r.body}'], ['18 Срок оплаты прошёл', '19 Завтра срок оплаты', '20 Сегодня срок оплаты']);
+    });
+
     test('счета без подробностей (база зашифрована): ни названий, ни сумм; на один срок — одно напоминание с числом', () {
       final bills = [
         Bill(id: 'a', title: 'Интернет', amount: 650, firstDue: '2026-11-20', createdAt: now),

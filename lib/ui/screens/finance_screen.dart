@@ -46,7 +46,8 @@ Future<void> showTransactionDialog(BuildContext context, AppController c, {Money
       if (!c.netWorthFromAccounts)
         FieldSpec('w', tr.countInNetWorth, initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
     ],
-    validate: (v) => (parseNum(v['a']!) ?? 0) > 0 && parseDate(v['d']!) != null,
+    validate: (v) => (parseAmount(v['a']!) ?? 0) > 0 && parseDate(v['d']!) != null,
+    invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
   );
   if (r == null || !context.mounted) return;
 
@@ -61,7 +62,7 @@ Future<void> showTransactionDialog(BuildContext context, AppController c, {Money
     at = DateTime(date.year, date.month, date.day, 12);
   }
 
-  final amount = parseNum(r['a']!)!.round();
+  final amount = parseAmount(r['a']!)!;
   final ok = existing == null
       ? c.addTransaction(categoryId: r['c']!, amount: amount, at: at, note: r['n']!, affectsNetWorth: r['w'] != '0')
       : c.updateTransaction(existing.id, categoryId: r['c']!, amount: amount, at: at, note: r['n']!, affectsNetWorth: r['w'] == null ? existing.affectsNetWorth : r['w'] == '1');
@@ -86,10 +87,12 @@ Future<void> showBudgetDialog(BuildContext context, AppController c, {String? ca
       FieldSpec('c', tr.expenseCategoryPl, initial: cat, options: expenseOptions),
       FieldSpec('l', tr.limitPerMonth(cur), help: tr.emptyNoLimit, numeric: true, initial: current == null ? '' : '$current'),
     ],
-    validate: (v) => v['l']!.isEmpty || (parseNum(v['l']!) ?? -1) >= 0,
+    // 0 снимает лимит; 0,4 округлилось бы до нуля — это не просьба его снять
+    validate: (v) => v['l']!.isEmpty || parseNum(v['l']!) == 0 || (parseAmount(v['l']!) ?? 0) > 0,
+    invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
   );
   if (r == null || !context.mounted) return;
-  c.setBudget(r['c']!, (parseNum(r['l']!) ?? 0).round());
+  c.setBudget(r['c']!, parseAmount(r['l']!) ?? 0);
 }
 
 /// Диалог правила повторяющейся операции: создание или правка ([existing]).
@@ -107,10 +110,11 @@ Future<void> showRecurringDialog(BuildContext context, AppController c, {Recurri
       if (!c.netWorthFromAccounts)
         FieldSpec('w', tr.countInNetWorth, initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
     ],
-    validate: (v) => (parseNum(v['a']!) ?? 0) > 0 && (parseInt(v['d']!) ?? 0) >= 1 && (parseInt(v['d']!) ?? 0) <= 31,
+    validate: (v) => (parseAmount(v['a']!) ?? 0) > 0 && (parseInt(v['d']!) ?? 0) >= 1 && (parseInt(v['d']!) ?? 0) <= 31,
+    invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
   );
   if (r == null) return;
-  final amount = parseNum(r['a']!)!.round();
+  final amount = parseAmount(r['a']!)!;
   final day = parseInt(r['d']!)!;
   if (existing == null) {
     c.addRecurring(categoryId: r['c']!, amount: amount, dayOfMonth: day, note: r['n']!, affectsNetWorth: r['w'] != '0');
@@ -290,7 +294,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
   }
 
   Widget _trendCard() {
-    final months = lastMonthsTotals(c.transactions, _month, 6);
+    final months = c.monthsTrend(_month);
     final labels = List.generate(6, (i) => monthShortName(addMonths(_month, i - 5).month));
     return Container(
       padding: const EdgeInsets.all(14),

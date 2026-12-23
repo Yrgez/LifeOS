@@ -48,7 +48,34 @@ void main() {
       expect(Experiment.tryFromJson({...x.toJson(), 'days': 1}), isNull);
       expect(Experiment.tryFromJson({...x.toJson(), 'metric': 'mood'}), isNull);
       expect(Experiment.tryFromJson({...x.toJson(), 'metric': 'process'}), isNull); // нет процесса
-      expect(Experiment.tryFromJson({...x.toJson(), 'start': DateTime(2026, 11, 10, 3).millisecondsSinceEpoch}), isNull);
+      expect(x.toJson()['start'], '2026-11-10'); // день, а не миг: смена часового пояса его не меняет
+      expect(Experiment.tryFromJson({...x.toJson(), 'start': DateTime(2026, 11, 10).millisecondsSinceEpoch}), isNull);
+      expect(Experiment.tryFromJson({...x.toJson(), 'start': '2026-02-30'}), isNull);
+      expect(Experiment.tryFromJson({...x.toJson(), 'end': '2026-11-09'}), isNull); // раньше начала
+    });
+
+    test('схема 24 хранила дни мигом: запись из другого часового пояса читается тем же днём, а не «повреждена»', () {
+      final c = make();
+      final id = c.addExperiment(title: 'Сон', metric: ExperimentMetric.sleep, startedAt: DateTime(2026, 11, 15), days: 14)!;
+      c.addGoal('Цель', 'x', const [], deadline: DateTime(2026, 12, 31));
+      final j = jsonDecode(c.exportBackup()) as Map<String, dynamic>;
+      for (final shift in const [Duration.zero, Duration(hours: -2), Duration(hours: 1), Duration(hours: 9), Duration(hours: -11)]) {
+        int ms(DateTime midnight) => midnight.add(shift).millisecondsSinceEpoch; // полночь пояса, где записали
+        final old = {
+          ...j,
+          'schemaVersion': 24,
+          'experiments': [
+            {...(j['experiments'] as List).single as Map<String, dynamic>, 'start': ms(DateTime(2026, 11, 15)), 'end': ms(DateTime(2026, 11, 15)) + 60000},
+          ],
+          'goals': [
+            {...(j['goals'] as List).single as Map<String, dynamic>, 'deadlineMs': ms(DateTime(2026, 12, 31))}..remove('deadline'),
+          ],
+        };
+        final d = AppData.fromJson(old, now: now, strict: true);
+        expect((d.experiments.single.id, d.experiments.single.startedAt), (id, DateTime(2026, 11, 15)), reason: '$shift');
+        expect(d.experiments.single.endedAt!.isBefore(d.experiments.single.startedAt), isFalse, reason: '$shift');
+        expect(d.goals.single.deadline, DateTime(2026, 12, 31), reason: '$shift');
+      }
     });
 
     test('сравнение периодов по снимкам дня', () {
@@ -72,6 +99,21 @@ void main() {
       expect(experimentResult(later, snapshots: data.snapshots, weights: const [], currentEvents: const [], now: now).after, isNull);
     });
 
+    test('копящиеся за день показатели: неполный сегодняшний день не сравнивается, сон и вес — сравниваются', () {
+      final data = AppData.fromJson({
+        'snapshots': [for (final (d, steps) in [('2026-11-15', 8000), ('2026-11-16', 9000), ('2026-11-17', 10000), ('2026-11-18', 700)]) {'day': d, 'steps': steps, 'sleep': 400}],
+      });
+      ExperimentResult of(String metric, DateTime start) => experimentResult(
+          Experiment(id: 'e', title: 't', metric: metric, startedAt: start, days: 7, createdAt: now),
+          snapshots: data.snapshots, weights: const [], currentEvents: const [], now: now);
+      final steps = of(ExperimentMetric.steps, DateTime(2026, 11, 16)); // сегодня — 18.11
+      expect((steps.after!.values.join(','), steps.after!.days, steps.after!.skipsToday, steps.before.skipsToday), ('9000,10000', 2, true, false));
+      final sleep = of(ExperimentMetric.sleep, DateTime(2026, 11, 16));
+      expect((sleep.after!.values.length, sleep.after!.skipsToday), (3, false));
+      final today = of(ExperimentMetric.steps, DateTime(2026, 11, 18)); // первый день ещё идёт
+      expect((today.after!.values.length, today.after!.days, today.after!.skipsToday), (0, 0, true));
+    });
+
     test('контроллер: создание, формулировки, досрочное завершение, удаление', () {
       final c = make();
       expect(c.addExperiment(title: 'Старт', metric: ExperimentMetric.sleep, startedAt: DateTime(2025, 1, 1), days: 7), isNull); // слишком давно
@@ -83,6 +125,7 @@ void main() {
       expect(c.endExperiment(id), isTrue);
       final x = c.experimentById(id)!;
       expect(x.end, DateTime(2026, 11, 19));
+      expect(Experiment.tryFromJson(x.toJson())!.end, x.end);
       expect(x.conclusion, 'Засыпаю быстрее');
       expect(c.endExperiment(id), isFalse);
       expect(c.removeExperiment(id), isTrue);

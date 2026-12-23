@@ -161,6 +161,37 @@ void main() {
       expect(b.needsAttention(now), isFalse);
     });
 
+    test('папка не подтвердила копию (обрезана или не появилась) — копия не засчитана, прежние не удаляются', () async {
+      final b = await make();
+      await b.chooseFolder();
+      await b.setPassword('надёжный пароль');
+      for (var i = 0; i < 8; i++) {
+        expect(await b.runNow(), BackupOutcome.done);
+        now = now.add(const Duration(days: 1));
+      }
+      final files = Set.of(storage.folders[b.folder]!.keys);
+      final last = b.lastAt;
+
+      storage.truncateTo = 100; // записано не всё, хотя папка сообщила об успехе
+      expect(await b.runNow(), BackupOutcome.failed);
+      expect(b.error, contains('не подтвердила'));
+      expect(b.lastAt, last);
+      expect(storage.folders[b.folder]!.keys.toSet(), files); // прежние на месте, обрезанный файл убран
+
+      storage
+        ..truncateTo = null
+        ..dropWrites = true; // файл не появился вовсе
+      now = now.add(const Duration(days: 1));
+      expect(await b.runNow(), BackupOutcome.failed);
+      expect(storage.folders[b.folder]!.keys.toSet(), containsAll(files));
+
+      storage.dropWrites = false;
+      now = now.add(const Duration(days: 1));
+      expect(await b.runNow(), BackupOutcome.done); // проверенная копия — и только теперь очистка до 8
+      expect(b.error, isNull);
+      expect(storage.folders[b.folder]!.length, 8);
+    });
+
     test('настройки переживают перезапуск; отключение забывает папку и пароль', () async {
       final b = await make();
       await b.chooseFolder();

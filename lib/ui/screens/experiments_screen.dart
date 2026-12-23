@@ -4,14 +4,14 @@ import '../../core/chart_text.dart';
 import '../../core/experiments.dart';
 import '../theme.dart';
 import '../../core/utils.dart';
+import '../../core/workout_stats.dart' show dayIndex;
 import '../../models/day_checkin.dart';
 import '../../models/experiment.dart';
 import '../../models/life_process.dart';
 import '../../state/app_controller.dart';
-import '../widgets/body_metrics.dart' show fmtKg;
+import '../widgets/adaptive_pair.dart';
 import '../widgets/chart_semantics.dart';
 import '../widgets/confirm_dialog.dart';
-import '../widgets/process_ui.dart';
 import '../widgets/toast.dart';
 import '../../l10n/l10n.dart';
 
@@ -78,7 +78,7 @@ class ExperimentsScreen extends StatelessWidget {
 String experimentStage(Experiment x, DateTime now) {
   if (now.isBefore(x.startedAt)) return tr.startsOn(fmtDate(x.startedAt));
   if (x.isFinished(now)) return tr.endedOn(fmtDate(x.end.subtract(const Duration(hours: 12))));
-  final day = DateTime(now.year, now.month, now.day).difference(x.startedAt).inHours ~/ 24 + 1;
+  final day = dayIndex(now) - dayIndex(x.startedAt) + 1;
   return tr.dayOfDays(day.clamp(1, x.days), x.days);
 }
 
@@ -88,7 +88,7 @@ String fmtExperimentValue(String metric, num v) => switch (metric) {
       ExperimentMetric.protein => tr.gramsValue(v.round()),
       ExperimentMetric.calories => tr.kcalValue(v.round()),
       ExperimentMetric.weight => fmtKg(v.toDouble()),
-      _ => trimNum(v.toDouble()),
+      _ => fmtDec(v.toDouble()),
     };
 
 // ---------------- создание ----------------
@@ -344,17 +344,10 @@ class _ExperimentScreenState extends State<ExperimentScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          AdaptivePair(
             children: [
-              for (final (i, s) in sides.indexed) ...[
-                if (i > 0) const SizedBox(width: 12),
-                Expanded(child: _side(x, s.$1, s.$2)),
-              ],
-              if (r.after == null) ...[
-                const SizedBox(width: 12),
-                Expanded(child: Text(tr.afterStarts(fmtDate(x.startedAt)), style: const TextStyle(color: AppColors.muted, fontSize: 13))),
-              ],
+              for (final s in sides) _side(x, s.$1, s.$2),
+              if (r.after == null) Text(tr.afterStarts(fmtDate(x.startedAt)), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
             ],
           ),
           if (daily && sides.any((s) => s.$2.values.isNotEmpty)) ...[
@@ -367,6 +360,10 @@ class _ExperimentScreenState extends State<ExperimentScreen> {
               ),
             ),
             Text(tr.eachPointDay, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+          ],
+          if (sides.any((s) => s.$2.skipsToday)) ...[
+            const SizedBox(height: 8),
+            Text(tr.experimentTodayLater, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           ],
           if (thin) ...[
             const SizedBox(height: 8),
@@ -382,7 +379,8 @@ class _ExperimentScreenState extends State<ExperimentScreen> {
 
   Widget _side(Experiment x, String label, ExperimentSide s) {
     const muted = TextStyle(color: AppColors.muted, fontSize: 13);
-    final range = '${fmtDate(s.from)} – ${fmtDate(s.to.subtract(const Duration(hours: 12)))}';
+    // первый день ещё идёт — полных дней нет, и периода пока нет
+    final range = s.days == 0 ? fmtDate(s.from) : '${fmtDate(s.from)} – ${fmtDate(s.to.subtract(const Duration(hours: 12)))}';
     if (ExperimentMetric.isDaily(x.metric)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,

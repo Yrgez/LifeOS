@@ -15,7 +15,7 @@ import 'change_set.dart';
 /// Не путать с [kSchemaVersion] — это версия формата JSON (резервные копии, поля AppData).
 /// Базы Catenna создаются с версии 4 (таблицы журналов, снимков и событий; колонка `money_tx.import_id`).
 /// 5 — журнал правок операции (`money_tx.hist`).
-const int kDbVersion = 5;
+const int kDbVersion = 6;
 
 /// Хранилище в SQLite.
 ///
@@ -45,7 +45,7 @@ class SqliteAppRepository implements AppRepository {
 
   static const _kvKeys = [
     'netWorth', 'monthlyIncome', 'monthlyExpense', 'dailySteps', 'activeCalories', 'proteinGrams', 'lastDay',
-    'healthEnabled', 'lastHealthSyncMs',
+    'healthEnabled', 'lastHealthSyncMs', 'removedHealthWeights',
     'userName', 'stepsGoal', 'proteinGoal', 'onboardingDone', 'currency', 'language', 'heightCm', 'bodyGoal',
     'hiddenSections',
   ];
@@ -103,7 +103,8 @@ class SqliteAppRepository implements AppRepository {
         affects_net_worth INTEGER NOT NULL,
         recurring_id TEXT,
         import_id TEXT,
-        hist TEXT
+        hist TEXT,
+        import_key TEXT
       )''');
     await db.execute('CREATE INDEX idx_tx_ts ON money_tx (ts)');
     await db.execute('CREATE INDEX idx_tx_category ON money_tx (category_id, ts)');
@@ -117,14 +118,15 @@ class SqliteAppRepository implements AppRepository {
   static Future<void> onUpgradeSchema(Database db, int oldVersion, int newVersion) async {
     // Шаги миграции: каждый — для перехода со своей версии; выполняются по порядку.
     if (oldVersion < 4) throw StateError('database version $oldVersion is not a Catenna database'); // такие создавали только сборки LIFE OS
-    if (oldVersion < 5) await _addTxHistColumn(db);
+    if (oldVersion < 5) await _addTxColumn(db, 'hist'); // журнал правок операции
+    if (oldVersion < 6) await _addTxColumn(db, 'import_key'); // отпечаток строки выписки у исправленной операции
   }
 
-  /// Колонка журнала правок операции. Проверяется наличие: шаг безопасен при повторе.
-  static Future<void> _addTxHistColumn(Database db) async {
+  /// Текстовая колонка журнала операций. Проверяется наличие: шаг безопасен при повторе.
+  static Future<void> _addTxColumn(Database db, String name) async {
     final cols = await db.rawQuery('PRAGMA table_info(money_tx)');
-    if (cols.any((c) => c['name'] == 'hist')) return;
-    await db.execute('ALTER TABLE money_tx ADD COLUMN hist TEXT');
+    if (cols.any((c) => c['name'] == name)) return;
+    await db.execute('ALTER TABLE money_tx ADD COLUMN $name TEXT');
   }
 
   Future<Database> _open() async => _db ??= await opener();
@@ -169,7 +171,6 @@ class SqliteAppRepository implements AppRepository {
     if (data.damaged.isNotEmpty) AppLog.e('storage', 'damaged data on load — writes will be blocked', null, null, {'damaged': data.damaged.take(20)});
     if (v < kSchemaVersion && data.damaged.isEmpty) {
       // Переход на новую схему: AppData уже перенесла данные — записываем всё целиком, упразднённое удаляем.
-      _resetSnapshots();
       await save(data); // полная запись удаляет и упразднённые коллекции — в той же транзакции
       AppLog.i('storage', 'data migrated to the new schema and rewritten in full', {'from': v, 'to': kSchemaVersion});
     } else {
@@ -247,6 +248,7 @@ class SqliteAppRepository implements AppRepository {
           'nw': r['affects_net_worth'] == 1,
           'rid': r['recurring_id'],
           if (r['import_id'] != null) 'imp': r['import_id'],
+          if (r['import_key'] != null) 'ik': r['import_key'],
           if (r['hist'] != null) 'hist': dec(r['hist'] as String, 'money_tx:${r['id']}:hist'),
         },
     ];
@@ -280,22 +282,30 @@ class SqliteAppRepository implements AppRepository {
     final full = changes == null || changes.full;
     var logOps = 0;
 
+    // полная запись не верит отпечаткам: в базе могли остаться повреждённые строки, которых нет в прочитанном
+    final kvSnap = full ? const <String, String>{} : _kvSnap;
+    final docSnap = full ? const <String, String>{} : _docSnap;
+
     await db.transaction((txn) async {
       final b = txn.batch();
+      if (full) {
+        b.delete('kv');
+        b.delete('docs'); // вместе с упразднёнными коллекциями
+      }
 
       kv.forEach((k, v) {
-        if (_kvSnap[k] != v) b.insert('kv', {'k': k, 'v': v}, conflictAlgorithm: ConflictAlgorithm.replace);
+        if (kvSnap[k] != v) b.insert('kv', {'k': k, 'v': v}, conflictAlgorithm: ConflictAlgorithm.replace);
       });
-      for (final k in _kvSnap.keys) {
+      for (final k in kvSnap.keys) {
         if (!kv.containsKey(k)) b.delete('kv', where: 'k = ?', whereArgs: [k]);
       }
 
       docs.forEach((key, d) {
-        if (_docSnap[key] != d.fp) {
+        if (docSnap[key] != d.fp) {
           b.insert('docs', {'coll': d.coll, 'id': d.id, 'pos': d.pos, 'body': d.body}, conflictAlgorithm: ConflictAlgorithm.replace);
         }
       });
-      for (final key in _docSnap.keys) {
+      for (final key in docSnap.keys) {
         if (!docs.containsKey(key)) {
           final parts = key.split('\u0001');
           b.delete('docs', where: 'coll = ? AND id = ?', whereArgs: [parts[0], parts.sublist(1).join('\u0001')]);
@@ -308,9 +318,6 @@ class SqliteAppRepository implements AppRepository {
         b.delete('money_tx');
         b.delete('life_events');
         b.delete('day_snapshots');
-        for (final c in _retiredCollections) {
-          b.delete('docs', where: 'coll = ?', whereArgs: [c]);
-        }
         for (final x in data.snapshots.values) {
           b.insert('day_snapshots', _snapRow(x), conflictAlgorithm: ConflictAlgorithm.replace);
         }
@@ -361,11 +368,6 @@ class SqliteAppRepository implements AppRepository {
     }
   }
 
-  void _resetSnapshots() {
-    _kvSnap = {};
-    _docSnap = {};
-  }
-
   void _snapshotFrom(Map<String, dynamic> j) {
     _kvSnap = _kvFrom(j);
     _docSnap = {for (final e in _docsFrom(j).entries) e.key: e.value.fp};
@@ -391,6 +393,7 @@ class SqliteAppRepository implements AppRepository {
         'affects_net_worth': t.affectsNetWorth ? 1 : 0,
         'recurring_id': t.recurringId,
         'import_id': t.importId,
+        'import_key': t.importKey,
         'hist': t.history.isEmpty ? null : jsonEncode([for (final h in t.history) h.toJson()]),
       };
 

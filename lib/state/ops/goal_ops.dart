@@ -44,7 +44,7 @@ extension GoalOps on AppController {
   String _linkTitle(MetricLink l) {
     switch (l.kind) {
       case MetricLink.oneRM:
-        return tr.cpOneRm(_d.muscles[l.muscleId]?.name ?? l.muscleId ?? '', trimNum(l.target));
+        return tr.cpOneRm(_d.muscles[l.muscleId]?.name ?? l.muscleId ?? '', fmtDec(l.target));
       case MetricLink.netWorth:
         return tr.cpNetWorth(fmtCur(l.target.round()));
       default:
@@ -105,7 +105,7 @@ extension GoalOps on AppController {
 
   static String _planText(GoalPlan? p) => p == null
       ? tr.planNotSet
-      : [if (p.minutes != null) tr.hoursShort((p.minutes! / 60).round()), if (p.money != null) fmtCur(p.money!)].join(', ');
+      : [if (p.minutes != null) fmtMinutes(p.minutes!), if (p.money != null) fmtCur(p.money!)].join(', ');
 
   /// План ресурсов цели (минуты, рубли); null или пустой план снимает его. Значения должны быть > 0.
   bool setGoalPlan(String goalId, GoalPlan? plan) {
@@ -114,7 +114,7 @@ extension GoalOps on AppController {
     if (plan != null && !plan.isValid) return _reject('setGoalPlan', 'plan != null && !plan.isValid');
     final next = plan == null || plan.isEmpty ? null : plan;
     _commit(() {
-      if (_planText(g.plan) != _planText(next)) _logGoal(g, tr.logGoalPlan(_planText(g.plan), _planText(next)));
+      if (g.plan?.minutes != next?.minutes || g.plan?.money != next?.money) _logGoal(g, tr.logGoalPlan(_planText(g.plan), _planText(next)));
       g.plan = next;
     });
     return true;

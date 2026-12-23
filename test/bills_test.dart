@@ -61,6 +61,17 @@ void main() {
     expect(nextDue(c.billById(id)!), DateTime(2026, 11, 16));
   });
 
+  test('отмена оплаты убирает сумму и из события операции', () {
+    final c = make();
+    final id = c.addBill(title: 'Интернет', amount: 650, firstDue: DateTime(now.year, now.month, now.day))!;
+    c.payBill(id, amount: 650);
+    c.eventFromTransaction(c.transactions.single.id);
+    expect(c.events.single.cost.money, 650);
+    c.undoLastBillPayment(id);
+    expect(c.transactions, isEmpty);
+    expect(c.events.single.cost.money, isNull);
+  });
+
   test('оплата без суммы — без операции; архив; удаление оставляет операции', () {
     final c = make();
     final id = c.addBill(title: 'Коммуналка', firstDue: DateTime(2026, 11, 20))!;

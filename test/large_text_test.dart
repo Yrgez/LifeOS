@@ -90,7 +90,9 @@ void _suite(double scale, {String language = 'ru'}) {
 
   void Function(FlutterErrorDetails)? savedOnError;
 
-  Future<AppController> boot(WidgetTester tester, {DateTime Function()? clock, bool checkIn = true}) async {
+  /// Дата закреплена: ширина дат зависит от чисел, и проверка не должна зависеть от дня запуска.
+  Future<AppController> boot(WidgetTester tester, {DateTime? now, bool checkIn = true}) async {
+    final today = now ?? DateTime(2026, 12, 20, 14);
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -110,7 +112,7 @@ void _suite(double scale, {String language = 'ru'}) {
       defaultLanguage = 'ru';
       setLanguage(null);
     });
-    final c = AppController(MemoryAppRepository(), saveDelay: Duration.zero, clock: clock, initialData: (n) => AppData.defaults(now: n));
+    final c = AppController(MemoryAppRepository(), saveDelay: Duration.zero, clock: () => today, initialData: (n) => AppData.defaults(now: n));
     await c.load();
     // данные, при которых экраны показывают свои блоки, а не пустые состояния
     final goal = c.goals.first.id;
@@ -209,6 +211,12 @@ void _suite(double scale, {String language = 'ru'}) {
         await tester.enterText(find.byKey(const ValueKey('search_field')), 'а');
         await tester.pumpAndSettle();
       }
+      if (e.key == 'Импорт выписки') {
+        // колонки, порядок в дате, предпросмотр и пропущенные строки видны только после вставки текста
+        const csv = 'Date,Status,Amount,Currency,Description\n11/05/2026,OK,-450,RUB,Coffee\n11/06/2026,FAILED,-10,RUB,Shop\n11/07/2026,OK,-20,USD,Online';
+        await tester.enterText(find.byKey(const ValueKey('import_text')), csv);
+        await tester.pumpAndSettle();
+      }
       await scrollThrough(tester);
       expectClean(e.key);
       await shutdown(tester, c);
@@ -246,8 +254,7 @@ void _suite(double scale, {String language = 'ru'}) {
   }
 
   testWidgets('«Сегодня» вечером: вопрос об оценке дня', (tester) async {
-    final evening = DateTime.now().copyWith(hour: 21, minute: 30);
-    final c = await boot(tester, clock: () => evening, checkIn: false);
+    final c = await boot(tester, now: DateTime(2026, 12, 20, 21, 30), checkIn: false);
     final asked = c.checkInPromptDay != null;
     await scrollThrough(tester);
     expectClean('вечерняя отметка');

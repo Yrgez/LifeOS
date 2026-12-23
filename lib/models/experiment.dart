@@ -1,4 +1,6 @@
 import '../l10n/l10n.dart';
+import 'day_snapshot.dart' show dayFromKey, isValidDayKey;
+import '../core/utils.dart' show dayKey;
 // Эксперимент: человек сам меняет что-то в жизни и смотрит, что стало с выбранным показателем.
 // Чистый Dart, без Flutter.
 //
@@ -30,6 +32,9 @@ class ExperimentMetric {
 
   /// Показатель — значение за день (можно смотреть распределение по дням).
   static bool isDaily(String m) => const {steps, sleep, protein, calories, weight}.contains(m);
+
+  /// Значение копится весь день: пока день не кончился, оно неполное и с прошлыми днями не сравнимо.
+  static bool accumulates(String m) => const {steps, protein, calories}.contains(m);
 }
 
 class Experiment {
@@ -42,10 +47,10 @@ class Experiment {
   String hypothesis; // чего жду — словами человека
   final String metric;
   final String? processId; // только для ExperimentMetric.process
-  final DateTime startedAt; // полночь дня начала
+  final DateTime startedAt; // день начала (местная полночь); хранится днём, а не мигом: поездка в другой пояс его не сдвигает
   final int days;
   final DateTime createdAt;
-  DateTime? endedAt; // досрочно завершён (день завершения входит в период B)
+  DateTime? endedAt; // день досрочного завершения (входит в период B)
   String conclusion; // вывод человека — система его не пишет
 
   Experiment({
@@ -91,10 +96,10 @@ class Experiment {
         if (hypothesis.isNotEmpty) 'hyp': hypothesis,
         'metric': metric,
         if (processId != null) 'proc': processId,
-        'start': startedAt.millisecondsSinceEpoch,
+        'start': dayKey(startedAt),
         'days': days,
         'ct': createdAt.millisecondsSinceEpoch,
-        if (endedAt != null) 'end': endedAt!.millisecondsSinceEpoch,
+        if (endedAt != null) 'end': dayKey(endedAt!),
         if (conclusion.isNotEmpty) 'concl': conclusion,
       };
 
@@ -102,16 +107,17 @@ class Experiment {
 
   static Experiment? tryFromJson(Map<String, dynamic> j) {
     DateTime? t(Object? v) => v is num && v.isFinite && v == v.roundToDouble() ? DateTime.fromMillisecondsSinceEpoch(v.toInt()) : null;
+    DateTime? day(Object? v) => v is String && isValidDayKey(v) ? dayFromKey(v) : null;
     String? s(Object? v, {bool optional = false}) => v == null && optional ? '' : (v is String ? v : null);
     final id = s(j['id']), title = s(j['title']), hyp = s(j['hyp'], optional: true), metric = s(j['metric']);
     final concl = s(j['concl'], optional: true);
-    final start = t(j['start']), ct = t(j['ct']);
+    final start = day(j['start']), ct = t(j['ct']);
     final days = j['days'];
     final proc = j['proc'];
     if (id == null || title == null || hyp == null || metric == null || concl == null || start == null || ct == null) return null;
     if (days is! num || days != days.roundToDouble()) return null;
     if (proc != null && proc is! String) return null;
-    if (j['end'] != null && t(j['end']) == null) return null;
+    if (j['end'] != null && day(j['end']) == null) return null;
     final x = Experiment(
       id: id,
       title: title,
@@ -121,10 +127,9 @@ class Experiment {
       startedAt: start,
       days: days.toInt(),
       createdAt: ct,
-      endedAt: t(j['end']),
+      endedAt: day(j['end']),
       conclusion: concl,
     );
-    // дата начала хранится полуночью: другое значение — запись подправлена вручную
-    return x.isValid && x.startedAt.millisecondsSinceEpoch == start.millisecondsSinceEpoch ? x : null;
+    return x.isValid ? x : null;
   }
 }

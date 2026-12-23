@@ -9,7 +9,6 @@ import '../../models/day_snapshot.dart';
 import '../../models/life_event.dart';
 import '../../state/app_controller.dart';
 import '../widgets/event_dialog.dart';
-import '../widgets/process_ui.dart';
 import 'events_screen.dart';
 import 'search_screen.dart';
 import '../../l10n/l10n.dart';

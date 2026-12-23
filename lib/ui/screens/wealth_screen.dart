@@ -82,9 +82,14 @@ class _WealthScreenState extends State<WealthScreen> {
         FieldSpec('i', tr.incomePerMonthCur(cur), help: tr.planHint, initial: '${c.monthlyIncome}', numeric: true),
         FieldSpec('e', tr.expensesPerMonthCur(cur), help: tr.planHint, initial: '${c.monthlyExpense}', numeric: true),
       ],
+      // пустое поле — без изменений; отрицательным бывает только капитал
+      validate: (v) => v.entries.every((e) {
+        final amount = parseAmount(e.value);
+        return e.value.isEmpty || (amount != null && (amount >= 0 || e.key == 'w'));
+      }),
     );
     if (r == null || !mounted) return;
-    c.updateWealth(netWorth: r['w'] == null ? null : parseInt(r['w']!), income: parseInt(r['i']!), expense: parseInt(r['e']!));
+    c.updateWealth(netWorth: r['w'] == null ? null : parseAmount(r['w']!), income: parseAmount(r['i']!), expense: parseAmount(r['e']!));
   }
 
   Future<void> _addAccountDialog() async {
@@ -97,10 +102,10 @@ class _WealthScreenState extends State<WealthScreen> {
         FieldSpec('n', tr.name, help: tr.accountKindsHint),
         FieldSpec('b', tr.balanceNowCur(cur), help: tr.debtMinusHint, numeric: true),
       ],
-      validate: (v) => v['n']!.trim().isNotEmpty && parseInt(v['b']!.replaceAll('−', '-')) != null,
+      validate: (v) => v['n']!.trim().isNotEmpty && parseAmount(v['b']!) != null,
     );
     if (r == null || !mounted) return;
-    c.addAccount(r['n']!, parseInt(r['b']!.replaceAll('−', '-'))!);
+    c.addAccount(r['n']!, parseAmount(r['b']!)!);
   }
 
   Future<void> _balanceDialog(Account a) async {
@@ -113,10 +118,10 @@ class _WealthScreenState extends State<WealthScreen> {
         FieldSpec('b', tr.balanceNowParen(cur), numeric: true, initial: '${a.latest.amount}'),
         FieldSpec('n', tr.name, initial: a.name),
       ],
-      validate: (v) => v['n']!.trim().isNotEmpty && parseInt(v['b']!.replaceAll('−', '-')) != null,
+      validate: (v) => v['n']!.trim().isNotEmpty && parseAmount(v['b']!) != null,
     );
     if (r == null || !mounted) return;
-    final b = parseInt(r['b']!.replaceAll('−', '-'))!;
+    final b = parseAmount(r['b']!)!;
     if (b != a.latest.amount) c.setAccountBalance(a.id, b); // новый снимок, прежние остаются в истории
     if (r['n']!.trim() != a.name) c.renameAccount(a.id, r['n']!);
   }
@@ -133,7 +138,7 @@ class _WealthScreenState extends State<WealthScreen> {
   }
 
   /// Капитал: по счетам (у каждой цифры — дата снимка) или указанный вручную.
-  Widget _capitalTile(bool isFact, int savingsRate) {
+  Widget _capitalTile(bool isFact, int? savingsRate) {
     final accounts = c.accounts;
     return Container(
       padding: const EdgeInsets.all(20),
@@ -142,14 +147,16 @@ class _WealthScreenState extends State<WealthScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(accounts.isEmpty ? tr.netWorthManual : tr.netWorthByAccounts, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+          Text(!c.netWorthKnown ? tr.netWorthUnknown : (accounts.isEmpty ? tr.netWorthManual : tr.netWorthByAccounts), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 6),
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(fmtCur(c.netWorth), key: const ValueKey('net_worth'), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
-          const SizedBox(height: 4),
-          Text(
-            tr.savingsRateLine(isFact ? tr.perMonthByTx : tr.byPlan, savingsRate),
-            style: TextStyle(color: savingsRate >= 0 ? AppColors.green : AppColors.red, fontSize: 13, fontWeight: FontWeight.bold),
-          ),
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(c.netWorthKnown ? fmtCur(c.netWorth) : '—', key: const ValueKey('net_worth'), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
+          if (savingsRate != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              tr.savingsRateLine(isFact ? tr.perMonthByTx : tr.byPlan, savingsRate),
+              style: TextStyle(color: savingsRate == 0 ? AppColors.text : (savingsRate > 0 ? AppColors.green : AppColors.red), fontSize: 13, fontWeight: FontWeight.bold),
+            ),
+          ],
           const SizedBox(height: 10),
           for (final a in accounts)
             InkWell(
@@ -199,13 +206,14 @@ class _WealthScreenState extends State<WealthScreen> {
         FieldSpec('r', tr.position, initial: old?.role ?? ''),
         FieldSpec('s', tr.salaryParen(cur), numeric: true, initial: old == null ? '' : '${old.salary}'),
       ],
-      validate: (v) => v['y']!.isNotEmpty && (parseInt(v['s']!) ?? 0) > 0,
+      validate: (v) => v['y']!.isNotEmpty && (parseAmount(v['s']!) ?? 0) > 0,
+      invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
     );
     if (r == null || !mounted) return;
     if (old == null) {
-      c.addSalaryStep(r['y']!, r['r']!, parseInt(r['s']!)!);
+      c.addSalaryStep(r['y']!, r['r']!, parseAmount(r['s']!)!);
     } else {
-      c.updateSalaryStep(index!, r['y']!, r['r']!, parseInt(r['s']!)!);
+      c.updateSalaryStep(index!, r['y']!, r['r']!, parseAmount(r['s']!)!);
     }
   }
 
@@ -267,7 +275,8 @@ class _WealthScreenState extends State<WealthScreen> {
     final fact = monthTotals(c.transactions, c.now.year, c.now.month);
     final factRate = fact.savingsRate;
     final isFact = factRate != null;
-    final savingsRate = (factRate ?? (c.monthlyIncome > 0 ? ((c.monthlyIncome - c.monthlyExpense) / c.monthlyIncome) * 100 : 0)).round();
+    // дохода нет ни в операциях, ни в плане — нормы сбережений нет: «0 %» был бы выдумкой
+    final savingsRate = (factRate ?? (c.monthlyIncome > 0 ? ((c.monthlyIncome - c.monthlyExpense) / c.monthlyIncome) * 100 : null))?.round();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),

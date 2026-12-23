@@ -22,8 +22,6 @@ class Memory {
   const Memory(this.daysAgo, this.day, this.lines);
 }
 
-String fmtKgShort(double v) => tr.kgValue(isRussian ? trimNum(round1(v)).replaceAll('.', ',') : trimNum(round1(v)));
-
 /// Ближайший к [day] замер в пределах [toleranceDays].
 WeightEntry? _weightNear(List<WeightEntry> ws, DateTime day, int toleranceDays) {
   WeightEntry? best;
@@ -47,14 +45,14 @@ Memory? memoryFor({
   required List<LifeEvent> currentEvents,
   required List<LifeProcess> processes,
 }) {
-  for (final days in const [365, 30]) {
-    final day = DateTime(now.year, now.month, now.day - days);
+  // год назад — тот же день календаря, и после високосного года
+  for (final (days, day) in [(365, DateTime(now.year - 1, now.month, now.day)), (30, DateTime(now.year, now.month, now.day - 30))]) {
     final lines = <MemoryLine>[];
 
     final wThen = _weightNear(weights, day, 7);
     final wNow = weights.isEmpty ? null : weights.last;
     if (wThen != null && wNow != null && !identical(wThen, wNow)) {
-      lines.add(MemoryLine(tr.memWeight(fmtKgShort(wThen.kg), fmtKgShort(wNow.kg))));
+      lines.add(MemoryLine(tr.memWeight(fmtKg(wThen.kg), fmtKg(wNow.kg))));
     }
 
     // рекорды 1RM: лучший до того дня и лучший сейчас — по группам, где они выросли (до двух строк)

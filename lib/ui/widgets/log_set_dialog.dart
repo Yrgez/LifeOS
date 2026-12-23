@@ -18,7 +18,7 @@ Future<void> showLogSetDialog(BuildContext context, AppController c, {String? mu
     actionLabel: tr.save,
     fields: [
       if (muscleId == null) FieldSpec('m', tr.muscleGroup, initial: muscleOptions.keys.first, options: muscleOptions),
-      FieldSpec('w', tr.weightKgParen, numeric: true, initial: last == null ? '' : trimNum(last.weight)),
+      FieldSpec('w', tr.weightKgParen, numeric: true, initial: last == null ? '' : fmtDec(last.weight)),
       FieldSpec('r', tr.reps, numeric: true, initial: last == null ? '' : '${last.reps}'),
       FieldSpec('d', tr.when, initial: '0', options: {
         '0': tr.tabToday,
@@ -45,7 +45,7 @@ Future<void> showLogSetDialog(BuildContext context, AppController c, {String? mu
     return;
   }
 
-  final text = res.isRecord ? tr.newRecord(trimNum(res.oneRm)) : tr.setLogged(trimNum(res.oneRm));
+  final text = res.isRecord ? tr.newRecord(fmtDec(res.oneRm)) : tr.setLogged(fmtDec(res.oneRm));
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(

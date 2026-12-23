@@ -87,7 +87,7 @@ void main() {
       final back = WorkoutSet.fromJson(s.toJson());
       expect(back.at, s.at);
       expect(back.weight, 82.5);
-      expect(back.label, '82.5кг × 4');
+      expect(back.label, '82,5кг × 4');
     });
   });
 

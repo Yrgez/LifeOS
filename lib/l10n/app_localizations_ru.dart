@@ -278,6 +278,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupNoPassword => 'пароль копий не найден — задайте его заново';
 
   @override
+  String get backupNotConfirmed =>
+      'Копия записана, но папка не подтвердила её целиком — прежние копии сохранены. Проверьте папку и свободное место.';
+
+  @override
   String get backupNotEncrypted => 'Это не зашифрованная копия Catenna';
 
   @override
@@ -735,7 +739,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String cmpTooFewPoints(Object? p0) {
-    return 'Точек: $p0. Этого мало для вывода о связи — сравнивайте форму кривых сами; дни без данных показаны нулём.';
+    return 'Дней, где есть оба значения: $p0. Этого мало для вывода о связи — сравнивайте форму кривых сами; в дни без данных линия прерывается.';
   }
 
   @override
@@ -1062,6 +1066,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dataReset => 'Данные сброшены';
+
+  @override
+  String get dateDayFirst => 'день, месяц (31/12)';
+
+  @override
+  String get dateMonthFirst => 'месяц, день (12/31)';
+
+  @override
+  String get dateOrder => 'Порядок в дате';
 
   @override
   String get dataRestored => 'Данные восстановлены';
@@ -1469,6 +1482,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get encrypt => 'Зашифровать';
 
   @override
+  String get encryptAlsoMsg =>
+      'Блокировка закрывает экран приложения, но не сами данные: тот, кто доберётся до файлов телефона (root, извлечение памяти), прочитает базу. Шифрование защищает и от этого. Ключ хранится только в этом телефоне — если он потеряется, данные восстановятся лишь из резервной копии, поэтому включите автокопию. Займёт несколько секунд.';
+
+  @override
+  String get encryptAlsoQ => 'Зашифровать и сами данные?';
+
+  @override
   String get encryptBackupFailed => 'Не удалось зашифровать копию';
 
   @override
@@ -1632,6 +1652,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String expectation(Object? p0) {
     return 'Ожидание: $p0';
   }
+
+  @override
+  String get experimentTodayLater =>
+      'Сегодняшний день ещё идёт — он войдёт в сравнение завтра.';
 
   @override
   String get expense => 'Расход';
@@ -2341,11 +2365,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loadSampleData => 'Загрузить примеры данных';
 
   @override
-  String get loadSampleDataHint => 'Заменяет журнал, операции, цели и граф';
+  String get loadSampleDataHint => 'Заменяет все ваши записи';
 
   @override
   String get loadSampleDataMsg =>
-      'Журнал, операции, цели и граф будут заменены примерами. Имя, цели дня и подключение Health Connect сохранятся. Если нужны ваши текущие данные — сначала сделайте экспорт.';
+      'Все ваши записи будут удалены и заменены примерами: события, процессы, задачи, отметки дня, вес, тренировки, операции, счета, цели и граф. Имя, цели дня и подключение Health Connect сохранятся. Если нужны ваши текущие данные — сначала сделайте экспорт.';
 
   @override
   String get loadSampleDataQ => 'Загрузить примеры данных?';
@@ -2762,6 +2786,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get netWorthUnknown => 'Чистый капитал · не указан';
+
+  @override
   String get netWorthManual => 'Чистый капитал · указан вручную';
 
   @override
@@ -2805,6 +2832,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get noCheckpoints => 'Чекпоинтов нет — добавьте через меню ⋮';
+
+  @override
+  String get noDataGap => 'Разрыв линии — в этот день нет данных';
 
   @override
   String get noData => 'нет данных';
@@ -2888,6 +2918,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get noTasksToday => 'Задач на сегодня нет';
+
+  @override
+  String get noWorkoutsYetLower => 'тренировок пока нет';
+
+  @override
+  String get notSavedCheckFields => 'Не сохранено: проверьте поля.';
+
+  @override
+  String notSavedCheckAmount(Object? p0) {
+    return 'Не сохранено: проверьте поля. Сумма — не меньше $p0, дробная часть округляется.';
+  }
 
   @override
   String get noTransactions => 'нет операций';
@@ -3353,8 +3394,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rejAmount => 'не распознана сумма';
 
   @override
+  String rejCurrency(Object? p0, Object? p1) {
+    return 'валюта $p0, а в приложении $p1';
+  }
+
+  @override
   String rejDate(Object? p0) {
     return 'не распознана дата «$p0»';
+  }
+
+  @override
+  String rejDeclined(Object? p0) {
+    return 'не выполнена банком («$p0»)';
   }
 
   @override
@@ -3365,7 +3416,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String rejectedN(Object? p0) {
-    return 'не распознано $p0';
+    return 'пропущено $p0';
   }
 
   @override
@@ -3598,7 +3649,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String rowsNotRecognized(Object? p0) {
-    return 'Не распознано строк: $p0';
+    return 'Пропущено строк: $p0';
   }
 
   @override
@@ -3691,6 +3742,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get saveConclusion => 'Сохранить вывод';
+
+  @override
+  String get saveFailing =>
+      'Изменения пока не сохранены: запись не удалась. Повторяю автоматически — проверьте свободное место на телефоне.';
 
   @override
   String get saveReview => 'Сохранить обзор';
@@ -4020,7 +4075,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get storageCheckFailed =>
-      'Проверка базы после шифрования не завершилась — изменения не сохраняются. Перезапустите приложение; если не поможет — восстановите данные из копии (Настройки).';
+      'Проверка базы после шифрования не завершилась — изменения не сохраняются. Перезапустите приложение; если не поможет — сбросьте хранилище и восстановите данные из копии (Настройки).';
 
   @override
   String get storageRecreated => 'Хранилище создано заново';

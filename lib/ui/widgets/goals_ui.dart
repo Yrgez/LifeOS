@@ -12,7 +12,6 @@ import '../../state/app_controller.dart';
 import '../screens/events_screen.dart';
 import 'confirm_dialog.dart';
 import 'form_dialog.dart';
-import 'process_ui.dart';
 import '../../l10n/l10n.dart';
 
 /// Диалог создания цели.
@@ -53,10 +52,13 @@ Future<void> showEditGoalDialog(BuildContext context, AppController c, GlobalGoa
   c.updateGoal(g.id, title: r['t']!, category: r['c']!, deadline: parseDate(r['dl']!));
 }
 
+/// Часы плана для поля ввода: до сотых, чтобы сохранение без правки не меняло минуты (145 мин → 2,42 ч → 145 мин).
+String _planHours(int minutes) => (minutes / 60).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '').replaceAll('.', isRussian ? ',' : '.');
+
 /// План ресурсов цели: сколько часов и рублей вы готовы вложить. Пустое поле — не задано.
 Future<void> showGoalPlanDialog(BuildContext context, AppController c, GlobalGoal g) async {
   final p = g.plan;
-  bool ok(String s) => s.trim().isEmpty || (parseNum(s) ?? -1) > 0;
+  bool ok(num? Function(String) parse, String s) => s.trim().isEmpty || (parse(s) ?? -1) > 0;
   final r = await showFormDialog(
     context,
     title: tr.goalPlan,
@@ -64,19 +66,22 @@ Future<void> showGoalPlanDialog(BuildContext context, AppController c, GlobalGoa
     accent: AppColors.accent,
     actionTextColor: Colors.black,
     fields: [
-      FieldSpec('h', tr.timeHours, help: tr.emptyNotSet, numeric: true, initial: p?.minutes == null ? '' : trimNum(p!.minutes! / 60)),
+      FieldSpec('h', tr.timeHours, help: tr.emptyNotSet, numeric: true, initial: p?.minutes == null ? '' : _planHours(p!.minutes!)),
       FieldSpec('m', tr.moneyCur(cur), help: tr.emptyNotSet, numeric: true, initial: p?.money?.toString() ?? ''),
     ],
-    validate: (v) => ok(v['h']!) && ok(v['m']!),
+    validate: (v) => ok((s) => ((parseNum(s) ?? 0) * 60).round(), v['h']!) && ok(parseAmount, v['m']!),
+    invalidHint: tr.notSavedCheckAmount(fmtCur(1)),
   );
   if (r == null) return;
-  final h = parseNum(r['h']!), m = parseNum(r['m']!);
-  c.setGoalPlan(g.id, GoalPlan(minutes: h == null ? null : (h * 60).round(), money: m?.round()));
+  final h = parseNum(r['h']!), m = parseAmount(r['m']!);
+  c.setGoalPlan(g.id, GoalPlan(minutes: h == null ? null : (h * 60).round(), money: m));
 }
 
 /// Диалог добавления чекпоинта: ручной или привязанный к метрике (выполняется автоматически).
 Future<void> showAddCheckpointDialog(BuildContext context, AppController c, GlobalGoal g) async {
   final muscleOptions = {for (final e in c.muscles.entries) e.key: e.value.name};
+  // 1RM бывает дробным, деньги — целые
+  double? target(Map<String, String> v) => v['k'] == MetricLink.oneRM ? parseNum(v['v']!) : parseAmount(v['v']!)?.toDouble();
   final r = await showFormDialog(
     context,
     title: tr.checkpointNew,
@@ -94,7 +99,7 @@ Future<void> showAddCheckpointDialog(BuildContext context, AppController c, Glob
       FieldSpec('m', tr.muscle, help: tr.onlyFor1rm, initial: muscleOptions.keys.contains('chest') ? 'chest' : muscleOptions.keys.first, options: muscleOptions),
       FieldSpec('v', tr.targetValue, help: tr.targetValueHelp(cur), numeric: true),
     ],
-    validate: (v) => v['k'] == 'manual' ? v['t']!.isNotEmpty : (parseNum(v['v']!) ?? 0) > 0,
+    validate: (v) => v['k'] == 'manual' ? v['t']!.isNotEmpty : (target(v) ?? 0) > 0,
   );
   if (r == null) return;
   final kind = r['k']!;
@@ -103,7 +108,7 @@ Future<void> showAddCheckpointDialog(BuildContext context, AppController c, Glob
     r['t']!,
     link: kind == 'manual'
         ? null
-        : MetricLink(kind: kind, muscleId: kind == MetricLink.oneRM ? r['m'] : null, target: parseNum(r['v']!)!),
+        : MetricLink(kind: kind, muscleId: kind == MetricLink.oneRM ? r['m'] : null, target: target(r)!),
   );
 }
 
@@ -323,7 +328,7 @@ class GoalCard extends StatelessWidget {
     );
   }
 
-  static String _fmt(MetricLink l, double v) => l.kind == MetricLink.oneRM ? trimNum(v) : fmtMoney(v.round());
+  static String _fmt(MetricLink l, double v) => l.kind == MetricLink.oneRM ? fmtDec(v) : fmtMoney(v.round());
 
   /// Чекпоинт сверяется с лучшим значением в журналах, и подпись так и говорит.
   static String _best(MetricLink l) => switch (l.kind) {

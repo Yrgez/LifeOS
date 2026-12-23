@@ -18,9 +18,9 @@ void main() {
   setUp(() {
     now = DateTime(2026, 10, 24, 12);
     src = FakeHealthSource(data: {
-      DateTime(2026, 10, 22): HealthDay(DateTime(2026, 10, 22), sleepMinutes: 400, weightKg: 81.2),
+      DateTime(2026, 10, 22): HealthDay(DateTime(2026, 10, 22), sleepMinutes: 400, weight: (at: DateTime(2026, 10, 22, 7, 15), kg: 81.2)),
       DateTime(2026, 10, 23): HealthDay(DateTime(2026, 10, 23), steps: 5000, sleepMinutes: 450),
-      DateTime(2026, 10, 24): HealthDay(DateTime(2026, 10, 24), steps: 3000, sleepMinutes: 420, weightKg: 80.6),
+      DateTime(2026, 10, 24): HealthDay(DateTime(2026, 10, 24), steps: 3000, sleepMinutes: 420, weight: (at: DateTime(2026, 10, 24, 7, 5), kg: 80.6)),
     });
   });
 
@@ -44,11 +44,36 @@ void main() {
       expect(hc.map((w) => w.kg), [81.2, 80.6]);
       expect(c.weights.where((w) => w.source == 'manual').single.kg, 82);
 
-      src.data[DateTime(2026, 10, 24)] = HealthDay(DateTime(2026, 10, 24), weightKg: 80.4);
+      src.data[DateTime(2026, 10, 24)] = HealthDay(DateTime(2026, 10, 24), weight: (at: DateTime(2026, 10, 24, 11, 30), kg: 80.4));
       await c.syncHealth();
       final again = [for (final w in c.weights) if (w.source == 'health') w];
       expect(again.length, 2);
       expect(again.last.kg, 80.4);
+      expect(again.last.at, DateTime(2026, 10, 24, 11, 30)); // время — из источника, а не выдуманное
+    });
+
+    test('удалённый замер из источника не возвращается — и после перезапуска; новый замер того же дня записывается', () async {
+      final repo = MemoryAppRepository();
+      AppController on() => AppController(repo, clock: () => now, saveDelay: Duration.zero, health: src, initialData: (n) => AppData.blank(now: n));
+      final c = on();
+      await c.load();
+      await c.connectHealth();
+      final removed = c.removeWeight(c.weights.last.id)!;
+      await c.syncHealth();
+      expect(c.weights.map((w) => w.kg), [81.2]);
+      c.restoreWeight(removed); // «Отменить» снимает и запрет
+      await c.syncHealth();
+      expect(c.weights.length, 2);
+
+      c.removeWeight(removed.id);
+      await c.flush();
+      final again = on();
+      await again.load();
+      await again.syncHealth();
+      expect(again.weights.map((w) => w.kg), [81.2]);
+      src.data[DateTime(2026, 10, 24)] = HealthDay(DateTime(2026, 10, 24), weight: (at: DateTime(2026, 10, 24, 11), kg: 80.2));
+      await again.syncHealth();
+      expect(again.weights.map((w) => w.kg), [81.2, 80.2]);
     });
   });
 

@@ -41,7 +41,11 @@ import 'default_data.dart';
 /// 23 — достижения стали событиями-вехами (`achievements` → `events`), закрытие цели (`goals[].closed`),
 ///      дата выполнения чекпоинта (`goals[].checkpoints[].at`), журнал правок операции (`transactions[].hist`).
 /// 24 — язык интерфейса (`language`: 'en' | 'ru'; null — не выбран, английский).
-const int kSchemaVersion = 24;
+/// 25 — начало и конец эксперимента (`experiments[].start`, `end`) и срок цели (`goals[].deadline` вместо `deadlineMs`) —
+///      дни `yyyy-MM-dd`: мигом они сдвигались при смене часового пояса; отпечаток строки выписки у исправленной операции
+///      (`transactions[].ik`) и у удалённых (`imports[].gone`) — повторная загрузка их узнаёт; удалённые замеры веса
+///      Health Connect (`removedHealthWeights`).
+const int kSchemaVersion = 25;
 
 /// Самая старая читаемая схема. Схемы до 22 писали только тестовые сборки LIFE OS — их данные не переносятся.
 const int kMinSchemaVersion = 22;
@@ -107,6 +111,7 @@ class AppData {
   String currency; // код основной валюты (RUB, USD…): только обозначение, суммы не пересчитываются
   String? language; // язык интерфейса ('en', 'ru'); null — не выбран (см. l10n.dart)
   int? lastHealthSyncMs;
+  final Set<int> removedHealthWeights; // время (мс) замеров веса Health Connect, удалённых человеком: синхронизация их не вернёт
 
   /// Что при обычной загрузке оказалось повреждённым (поле целиком или пропущенные записи). Не сохраняется.
   /// Непустой список = запись запрещена: иначе подставленное значение затёрло бы настоящие данные в базе.
@@ -152,7 +157,9 @@ class AppData {
     this.currency = kDefaultCurrency,
     this.language,
     this.lastHealthSyncMs,
-  })  : workoutSets = workoutSets ?? <WorkoutSet>[],
+    Set<int>? removedHealthWeights,
+  })  : removedHealthWeights = removedHealthWeights ?? <int>{},
+        workoutSets = workoutSets ?? <WorkoutSet>[],
         transactions = transactions ?? <MoneyTx>[],
         budgets = budgets ?? <String, int>{},
         recurring = recurring ?? <RecurringTx>[],
@@ -253,6 +260,7 @@ class AppData {
         'currency': currency,
         'language': language,
         'lastHealthSyncMs': lastHealthSyncMs,
+        'removedHealthWeights': removedHealthWeights.toList()..sort(),
       };
 
   /// Толерантный разбор: отсутствующее поле — пустое значение чистого старта (никогда не примеры: демо-данные
@@ -262,6 +270,7 @@ class AppData {
     final d = AppData.blank(now: now);
     final damaged = <String>[];
     final schema = j['schemaVersion'] is num ? (j['schemaVersion'] as num).toInt() : kSchemaVersion;
+    if (schema < 25) j = _instantsToDays(j);
 
     T pick<T>(String key, T Function(dynamic) parse, T fallback) {
       final v = j[key];
@@ -340,6 +349,13 @@ class AppData {
       return parsed;
     }
 
+    // раньше операций по правилам: правило может ссылаться на свою категорию из этих же данных
+    final categories = pick<List<CustomCategory>>('categories', (v) {
+      final list = uniqueCollection(v, 'categories', CustomCategory.fromJson, (entry) => entry.id);
+      if (strict && list.length > 200) throw const FormatException('AppData: field "categories" exceeds the limit (200)');
+      return list;
+    }, <CustomCategory>[]);
+    final categoryIds = {for (final c in kFinCategories) c.id, for (final c in categories) c.id};
     final goals = pick<List<GlobalGoal>>('goals', (v) => uniqueCollection(v, 'goals', GlobalGoal.fromJson, (entry) => entry.id), d.goals);
     var events = pick<List<LifeEvent>>('events', (v) => _parseEvents(v, strict: strict, damaged: damaged), <LifeEvent>[]);
     // схема 22: достижения — отдельный список; с 23 это события-вехи
@@ -397,7 +413,7 @@ class AppData {
           final rules = uniqueCollection(v, 'recurring', RecurringTx.fromJson, (entry) => entry.id);
           if (strict) {
             for (final rule in rules) {
-              if (finCategory(rule.categoryId) == null) {
+              if (!categoryIds.contains(rule.categoryId)) {
                 throw FormatException('AppData: unknown category of a recurring transaction "${rule.categoryId}"');
               }
             }
@@ -445,11 +461,7 @@ class AppData {
         if (strict && list.length > 300) throw const FormatException('AppData: field "bills" exceeds the limit (300)');
         return list;
       }, <Bill>[]),
-      categories: pick<List<CustomCategory>>('categories', (v) {
-        final list = uniqueCollection(v, 'categories', CustomCategory.fromJson, (entry) => entry.id);
-        if (strict && list.length > 200) throw const FormatException('AppData: field "categories" exceeds the limit (200)');
-        return list;
-      }, <CustomCategory>[]),
+      categories: categories,
       importRules: pick<List<ImportRule>>('importRules', (v) {
         final list = uniqueCollection(v, 'importRules', ImportRule.fromJson, (entry) => entry.id);
         if (strict && list.length > 1000) throw const FormatException('AppData: field "importRules" exceeds the limit (1000)');
@@ -484,7 +496,38 @@ class AppData {
         return v;
       }, kDefaultCurrency),
       lastHealthSyncMs: pick<int?>('lastHealthSyncMs', (v) => (v as num).toInt(), null),
+      removedHealthWeights: pick<Set<int>>('removedHealthWeights', (v) => {for (final x in v as List) x as int}, <int>{}),
     )..damaged.addAll(damaged);
+  }
+
+  /// Схемы до 25 хранили дни эксперимента и срок цели мигом местной полуночи. Пояс, где они записаны, неизвестен:
+  /// берётся день ближайшей полуночи — верно при сдвиге пояса меньше 12 часов. Битое остаётся как есть: его отвергнет разбор.
+  static Map<String, dynamic> _instantsToDays(Map<String, dynamic> j) {
+    Object? day(Object? ms, {Duration shift = const Duration(hours: 12)}) =>
+        ms is int && ms.abs() < 8640000000000000 ~/ 2 ? dayKey(DateTime.fromMillisecondsSinceEpoch(ms).add(shift)) : ms;
+    List<dynamic>? each(Object? list, Map<String, dynamic> Function(Map<String, dynamic>) f) =>
+        list is List ? [for (final e in list) e is Map<String, dynamic> ? f({...e}) : e] : null;
+    return {
+      ...j,
+      if (each(j['experiments'], (e) {
+        final start = day(e['start']);
+        e['start'] = start;
+        if (e['end'] != null) {
+          final end = day(e['end'], shift: Duration.zero); // завершение — время суток, а не полночь
+          e['end'] = start is String && end is String && end.compareTo(start) < 0 ? start : end;
+        }
+        return e;
+      })
+          case final list?)
+        'experiments': list,
+      if (each(j['goals'], (g) {
+        final ms = g.remove('deadlineMs');
+        if (ms != null) g['deadline'] = day(ms);
+        return g;
+      })
+          case final list?)
+        'goals': list,
+    };
   }
 
   static Map<String, DaySnapshot> _parseSnapshots(dynamic v, {required bool strict, required List<String> damaged}) {

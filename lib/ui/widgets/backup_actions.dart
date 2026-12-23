@@ -138,6 +138,7 @@ Future<void> restoreFromFile(
 
 /// Копия (обычная или зашифрованная) → замена данных. Для зашифрованной спрашивается пароль.
 Future<void> importBackupText(BuildContext context, AppController c, String raw, {BackupCipher cipher = const BackupCipher(useIsolate: true)}) async {
+  if (c.restoreBlocked) return showToast(context, c.storageProblem ?? tr.storageCheckFailed);
   var text = raw.trim();
   if (BackupCipher.looksEncrypted(text)) {
     final pr = await showFormDialog(
@@ -168,6 +169,7 @@ Future<void> importBackupText(BuildContext context, AppController c, String raw,
     if (!context.mounted) return;
   }
 
-  final ok = c.importBackup(text);
-  showToast(context, ok ? tr.dataRestored : tr.backupReadFailed);
+  if (!c.importBackup(text)) return showToast(context, tr.backupReadFailed);
+  await c.flush(); // «восстановлено» — только когда записано
+  if (context.mounted) showToast(context, c.storageProblem ?? tr.dataRestored);
 }

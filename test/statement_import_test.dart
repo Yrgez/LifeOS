@@ -1,10 +1,12 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:catenna/core/currency.dart';
 import 'package:catenna/core/statement_import.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/data/sqlite_app_repository.dart';
+import 'package:catenna/l10n/l10n.dart';
 import 'package:catenna/state/app_controller.dart';
 import 'package:catenna/ui/screens/statement_import_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -38,6 +40,15 @@ void main() {
       expect(parseStatementAmount('12,345'), 12345); // запятая — разряды
       expect(parseStatementAmount('1.234.567'), 1234567);
       expect(parseStatementAmount('abc'), isNull);
+      // валюта словом с точкой — не дробная часть; минус бывает и в конце
+      expect(parseStatementAmount('1 234,56 руб.'), 1235);
+      expect(parseStatementAmount('500.00 RUB.'), 500);
+      expect(parseStatementAmount('руб.500'), 500);
+      expect(parseStatementAmount('Rs.50.00'), 50);
+      expect(parseStatementAmount('-.60'), -1);
+      expect(parseStatementAmount('500.00-'), -500);
+      expect(parseStatementAmount("CHF 1'234.50"), 1235);
+      expect(parseStatementAmount('10 USD (950 RUB)'), isNull); // какое из двух — не угадываем
     });
 
     test('даты: без времени — полдень; неверный календарь отвергается', () {
@@ -47,6 +58,24 @@ void main() {
       expect(parseStatementDate('17/11/26'), DateTime(2026, 11, 17, 12));
       expect(parseStatementDate('31.02.2026'), isNull);
       expect(parseStatementDate('вчера'), isNull);
+      expect(parseStatementDate('11/05/2026', monthFirst: true), DateTime(2026, 11, 5, 12));
+      expect(parseStatementDate('11.05.2026', monthFirst: true), DateTime(2026, 5, 11, 12)); // с точками первым всегда день
+    });
+
+    test('порядок «месяц/день»: по числам больше 12, иначе — по языку', () {
+      expect(detectMonthFirst(['11/05/2026', '11/18/2026']), isTrue);
+      expect(detectMonthFirst(['11/05/2026', '18/11/2026']), isFalse);
+      expect(detectMonthFirst(['11/05/2026']), isFalse); // по-русски
+      expect(detectMonthFirst(['11.05.2026', '2026-11-05']), isFalse);
+      expect((hasOrderedDates(['11/05/2026']), hasOrderedDates(['11.05.2026', '2026-11-05'])), (true, false));
+      setLanguage('en');
+      addTearDown(() => setLanguage(null));
+      expect(detectMonthFirst(['11/05/2026']), isTrue);
+      expect(detectMonthFirst(['11.05.2026', '2026-11-05']), isFalse);
+      const us = 'Date,Description,Amount\n11/05/2026,Coffee,-4.50\n11/18/2026,Rent,-900\n';
+      final t = parseCsvTable(us);
+      final p = parseStatement(us, detectMapping(t.header, t.rows), now: now);
+      expect([for (final r in p.rows) (r.at.month, r.at.day)], [(11, 5), (11, 18)]);
     });
 
     test('CSV: разделитель, кавычки, перенос внутри кавычек', () {
@@ -56,6 +85,42 @@ void main() {
       expect(r.length, 3);
       expect(r[1].$2, ['много\nстрок', 'он сказал "да"']);
       expect(r[2].$1, 4); // номер строки файла учитывает перенос внутри кавычек
+    });
+
+    test('разделитель: запятые в описаниях и копейках не перевешивают настоящий', () {
+      final csv = 'Дата;Сумма;Описание\n${[for (var d = 10; d < 16; d++) '$d.11.2026;-1234,56;Пятёрочка, Москва, ул. Ленина'].join('\n')}\n';
+      expect(detectDelimiter(csv), ';');
+      final p = parseStatement(csv, detectMapping(parseCsvTable(csv).header), now: now);
+      expect((p.rows.length, p.rejected.length, p.rows.first.note), (6, 0, 'Пятёрочка, Москва, ул. Ленина'));
+      expect(detectDelimiter('Date\tAmount\tDetails\n2026-11-10\t-5\tCafe, bar; pub'), '\t');
+    });
+
+    test('лишняя кавычка не проглатывает остаток файла', () {
+      for (final bad in ['Труба 5" дюймов', '"Кафе без пары', '"Труба 5" дюймов"']) {
+        final csv = 'Дата;Описание;Сумма\n10.11.2026;$bad;-100\n11.11.2026;Хлеб;-50\n12.11.2026;"Кофейня ""Зерно""";-70\n13.11.2026;"Чай; сахар";-80\n';
+        final p = parseStatement(csv, detectMapping(parseCsvTable(csv).header), now: now);
+        expect([for (final r in p.rows) (r.line, r.signed)], [(2, -100), (3, -50), (4, -70), (5, -80)], reason: bad);
+        expect(p.rows[2].note, 'Кофейня "Зерно"');
+        expect(p.rejected, isEmpty);
+      }
+      // последняя строка файла: пары нет до самого конца
+      final last = parseCsvRecords('a;b\n1;"x', ';');
+      expect(last.last.$2, ['1', '"x']);
+    });
+
+    test('статус и валюта: отклонённое — не трата, сумма — в валюте счёта, чужая валюта — не рубли', () {
+      const csv = '"Дата операции";"Дата платежа";"Статус";"Сумма операции";"Валюта операции";"Сумма платежа";"Валюта платежа";"Описание"\n'
+          '"10.11.2026 10:00:00";"10.11.2026";"OK";"-10,00";"USD";"-950,00";"RUB";"Apple"\n'
+          '"11.11.2026 10:00:00";"";"FAILED";"-500,00";"RUB";"-500,00";"RUB";"Магазин"\n'
+          '"12.11.2026 10:00:00";"12.11.2026";"OK";"-20,00";"USD";"-20,00";"USD";"Долларовый счёт"\n';
+      final p = parseStatement(csv, detectMapping(parseCsvTable(csv).header), now: now);
+      expect([for (final r in p.rows) r.signed], [-950]);
+      expect([for (final r in p.rejected) (r.line, r.code)], [(3, 'declined'), (4, 'currency')]);
+
+      // валюта рядом с суммой в той же ячейке; «Валюта операции» относится к другой сумме
+      expect(parseStatement('Date,Amount\n2026-11-10,10.00 USD\n2026-11-11,10 RUR', const ColumnMapping(date: 0, amount: 1), now: now).rejected.single.code, 'currency');
+      const other = 'Дата;Сумма в валюте счёта;Валюта операции;Описание\n10.11.2026;-950;USD;Apple\n';
+      expect(parseStatement(other, detectMapping(parseCsvTable(other).header), now: now).rows.single.signed, -950);
     });
 
     test('выписка: шапка над таблицей, колонки по названиям, причины отказа с номерами строк', () {
@@ -118,6 +183,33 @@ void main() {
       expect(c.exportCsv('transactions')!.split('\n').first, endsWith('импорт'));
     });
 
+    test('правка и удаление операции не возвращают её строку при повторной загрузке', () async {
+      final db = await SqliteAppRepository.openDb(databaseFactoryFfi, inMemoryDatabasePath);
+      addTearDown(db.close);
+      final repo = SqliteAppRepository(opener: () async => db);
+      final c = make(repo: repo);
+      await c.load();
+      final m = detectMapping(parseCsvTable(tinkoffLike).header);
+      final id = c.importStatement(tinkoffLike, m, name: 'Банк')!;
+      final edited = c.transactions.firstWhere((t) => t.isIncome);
+      for (final note in ['Зарплата за октябрь', 'Зарплата']) {
+        c.updateTransaction(edited.id, categoryId: 'salary', amount: 119000, at: DateTime(2026, 11, 14), note: note, affectsNetWorth: false);
+      }
+      final gone = c.deleteTransaction(c.transactions.firstWhere((t) => !t.isIncome).id)!;
+      await c.flush();
+
+      final c2 = make(repo: SqliteAppRepository(opener: () async => db)); // отпечатки переживают перезапуск
+      await c2.load();
+      expect(c2.previewStatement(tinkoffLike, m).fresh, isEmpty);
+      expect(c2.importBackup(c.exportBackup()), isTrue);
+      expect(c2.previewStatement(tinkoffLike, m).fresh, isEmpty);
+
+      c2.restoreTransaction(gone); // удаление отменено — строка снова узнаётся по самой операции
+      expect(c2.previewStatement(tinkoffLike, m).fresh, isEmpty);
+      c2.undoImport(id); // отменён весь импорт — можно загрузить заново
+      expect(c2.previewStatement(tinkoffLike, m).fresh.length, 3);
+    });
+
     test('неверные категории и переполнение журнала отвергаются', () {
       final c = make(maxTx: 2);
       final m = detectMapping(parseCsvTable(tinkoffLike).header);
@@ -151,7 +243,7 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('import_text')), tinkoffLike);
     await tester.pumpAndSettle();
     expect(find.text('Новых операций: 3'), findsOneWidget);
-    expect(find.text('Не распознано строк: 2'), findsOneWidget);
+    expect(find.text('Пропущено строк: 2'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('import_name')), 'Банк, ноябрь');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('import_run')));
@@ -168,6 +260,28 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5)); // всплывающие подсказки
+    c.dispose();
+  });
+
+  testWidgets('экран: порядок дня и месяца виден и меняется', (tester) async {
+    tester.view.physicalSize = const Size(360, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = AppController(MemoryAppRepository(), clock: () => now, saveDelay: Duration.zero, initialData: (n) => AppData.blank(now: n));
+    await c.load();
+    await tester.pumpWidget(MaterialApp(home: StatementImportScreen(controller: c)));
+    await tester.enterText(find.byKey(const ValueKey('import_text')), 'Date,Amount,Description\n11/05/2026,-5,Cafe');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('11.05.2026'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('map_date_order')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('месяц, день (12/31)').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('05.11.2026'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('import_text')), 'Дата;Сумма\n11.05.2026;-5');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('map_date_order')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
     c.dispose();
   });
 }

@@ -73,7 +73,7 @@ extension HealthOps on AppController {
             _touchToday(activitySource: 'health');
             if (d.sleepMinutes != null) _recordPastActivity(d.day, sleep: d.sleepMinutes);
           }
-          if (d.weightKg != null) _recordHealthWeight(d.day, d.weightKg!);
+          if (d.weight case final w?) _recordHealthWeight(w.at, w.kg);
         }
         _d.lastHealthSyncMs = now.millisecondsSinceEpoch;
       });
@@ -82,7 +82,7 @@ extension HealthOps on AppController {
         'daysWithSteps': days.where((d) => d.steps != null).length,
         'daysWithKcal': days.where((d) => d.activeCalories != null).length,
         'daysWithSleep': days.where((d) => d.sleepMinutes != null).length,
-        'weights': days.where((d) => d.weightKg != null).length,
+        'weights': days.where((d) => d.weight != null).length,
         'ms': sw.elapsedMilliseconds,
       });
       return HealthSyncStatus.ok;

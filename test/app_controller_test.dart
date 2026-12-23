@@ -24,8 +24,8 @@ void main() {
       final c = make(data: data);
       await c.load();
       expect(c.stepsWeekHistory.length, 7);
-      expect(c.stepsWeekHistory.last, 0);
-      expect(c.stepsWeekHistory[5], 0);
+      expect(c.stepsWeekHistory.last, isNull); // нет данных ≠ 0
+      expect(c.stepsWeekHistory[5], isNull);
       expect(c.dailySteps, 0);
       expect(c.proteinGrams, 0);
     });
@@ -40,7 +40,7 @@ void main() {
       final c = make(data: AppData.defaults(now: DateTime(2026, 1, 1)));
       await c.load();
       expect(c.stepsWeekHistory.length, 7);
-      expect(c.stepsWeekHistory.every((v) => v == 0), isTrue);
+      expect(c.stepsWeekHistory.every((v) => v == null), isTrue);
     });
 
     test('подписи недели заканчиваются сегодняшним днём (24.10.2026 — суббота)', () async {
@@ -334,8 +334,47 @@ void main() {
       await c.flush();
       expect(repo.saveCalls, 0);
 
+      // файл базы в неизвестном состоянии: копия не «восстанавливается» только на вид — сначала сброс хранилища
       final backup = c.exportBackup();
+      expect(c.restoreBlocked, isTrue);
+      expect(c.importBackup(backup), isFalse);
+      await c.flush();
+      expect(repo.saveCalls, 0);
+      await c.onStorageReset();
       expect(c.importBackup(backup), isTrue);
+    });
+
+    test('восстановление из копии при повреждённых данных записывается и снимает предупреждение', () async {
+      final good = make();
+      await good.load();
+      good.updateWealth(netWorth: 777);
+      final backup = good.exportBackup();
+
+      final c = make(data: AppData.fromJson({...AppData.blank(now: now).toJson(), 'goals': 'не список'}, now: now));
+      await c.load();
+      expect((c.loadFailed, c.restoreBlocked), (true, false));
+      expect(c.importBackup(backup), isTrue);
+      await c.flush();
+      expect(repo.data!.netWorth, 777);
+      expect((c.loadFailed, c.storageProblem), (false, null));
+    });
+
+    test('восстановление после сбоя чтения: предупреждение уходит, только когда копия записана', () async {
+      final c = make(loadError: StateError('busy'));
+      await c.load();
+      final backup = (AppData.blank(now: now)..netWorth = 5).toJson();
+      expect(c.importBackup(jsonEncode(backup)), isTrue);
+      repo.failSaves = 1;
+      await c.flush();
+      expect(c.loadFailed, isTrue);
+      await c.flush();
+      expect((c.loadFailed, c.storageProblem, repo.data!.netWorth), (false, null, 5));
+    });
+
+    test('данные более новой версии копией не затираются', () async {
+      final c = make(loadError: const SchemaTooNewException(99));
+      await c.load();
+      expect(c.importBackup(jsonEncode(AppData.blank(now: now).toJson())), isFalse);
       await c.flush();
       expect(repo.saveCalls, 0);
     });

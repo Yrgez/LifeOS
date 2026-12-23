@@ -27,6 +27,11 @@ class MainActivity : FlutterFragmentActivity() {
                         window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                     }
                     result.success(null)
+                } else if (call.method == "setRecentsHidden") {
+                    // при включённой блокировке — без миниатюры в недавних (Android 13+); скриншоты не запрещаются
+                    val hidden = call.arguments as? Boolean ?: false
+                    if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!hidden)
+                    result.success(null)
                 } else {
                     result.notImplemented()
                 }

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 
 /// Чистая статистика журнала: без Flutter и без состояния — легко тестируется.
@@ -69,7 +70,8 @@ List<String> weekLabels(DateTime now, int weeks) {
   final monday = mondayOf(now);
   return List.generate(weeks, (i) {
     final d = DateTime(monday.year, monday.month, monday.day - 7 * (weeks - 1 - i));
-    return '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
+    final day = d.day.toString().padLeft(2, '0'), month = d.month.toString().padLeft(2, '0');
+    return isRussian ? '$day.$month' : '$month/$day';
   });
 }
 

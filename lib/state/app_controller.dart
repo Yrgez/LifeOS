@@ -77,6 +77,7 @@ class AppController extends ChangeNotifier {
     int maxTransactions = kMaxTransactions,
     int maxEvents = kMaxLifeEvents,
     this.saveDelay = const Duration(milliseconds: 400),
+    this.saveRetryDelays = const [Duration(seconds: 2), Duration(seconds: 10), Duration(minutes: 1)],
   })  : _clock = clock ?? DateTime.now,
         _random = random ?? Random(),
         _health = health,
@@ -99,15 +100,21 @@ class AppController extends ChangeNotifier {
   ChangeSet _pending = ChangeSet();
   final Duration saveDelay;
 
+  /// Паузы перед повтором неудавшегося сохранения; после последней — повтор с ней же, пока запись не пройдёт.
+  final List<Duration> saveRetryDelays;
+
   late AppData _d = _initialData(_clock());
   bool _loaded = false;
   bool _disposed = false;
   bool _loadFailed = false;
   bool _writesBlocked = false;
+  bool _restoreBlocked = false;
   bool _syncing = false;
   bool _reportedUnsaved = false;
   String? _healthMessage;
   Timer? _saveTimer;
+  Timer? _retryTimer;
+  int _saveFailures = 0; // неудачных сохранений подряд
 
   /// Производные данные (актуальные события, хроника, ресурсы, факт целей…) считаются один раз после изменения,
   /// а не при каждой перерисовке: экраны читают их много раз за кадр, а раз в минуту перерисовываются без изменений.
@@ -126,17 +133,27 @@ class AppController extends ChangeNotifier {
   /// true — последняя попытка чтения хранилища провалилась (UI показывает предупреждение).
   bool get loadFailed => _loadFailed;
 
+  /// Последнее сохранение не удалось: изменения пока только в памяти (повтор идёт сам).
+  bool get saveFailing => _saveFailures > 0;
+
   /// Почему изменения не сохраняются — для баннера: причина и что делать. null — всё в порядке.
-  String? get storageProblem => _loadFailed ? (_storageProblem ?? tr.storageUnavailableShort) : null;
+  String? get storageProblem =>
+      _loadFailed ? (_storageProblem ?? tr.storageUnavailableShort) : (saveFailing ? tr.saveFailing : null);
   String? _storageProblem;
 
-  /// Запрещает сохранение, если предварительная проверка целостности/миграции не завершилась.
-  /// Снимается только созданием нового контроллера после успешного восстановления при запуске.
+  /// Восстановить копию сейчас нельзя: состояние файла базы неизвестно (сбой смены шифрования) или её записала более
+  /// новая версия. Сначала — перезапуск, обновление или явный сброс хранилища; причина — в [storageProblem].
+  bool get restoreBlocked => _restoreBlocked;
+
+  /// Запрещает сохранение, если предварительная проверка целостности/миграции не завершилась или данные прочитаны не полностью.
+  /// Снимается новым запуском, сбросом хранилища, а при [restorable] — и восстановлением из копии (она заменяет всё).
   /// [problem] — объяснение для человека (баннер); [reason] — для журнала диагностики.
-  void blockWrites(String reason, {String? problem}) {
+  void blockWrites(String reason, {String? problem, bool restorable = false}) {
+    final keepProblem = _restoreBlocked && restorable; // уже есть причина серьёзнее: совет «восстановите копию» был бы неверным
     _writesBlocked = true;
+    _restoreBlocked = _restoreBlocked || !restorable;
     _loadFailed = true;
-    _storageProblem = problem ?? tr.storageCheckFailed;
+    if (!keepProblem) _storageProblem = problem ?? tr.storageCheckFailed;
     AppLog.e('storage', 'writes blocked: changes will not be saved', null, null, {'reason': reason});
     _notify();
   }
@@ -190,6 +207,9 @@ class AppController extends ChangeNotifier {
   /// Капитал: сумма последних остатков счетов; пока счетов нет — значение, указанное вручную.
   int get netWorth => _d.accounts.isEmpty ? _d.netWorth : _d.accounts.fold(0, (a, x) => a + x.latest.amount);
 
+  /// Известен ли капитал: есть счета, указано число или операция его изменила. Иначе 0 — не «ноль», а «не указан».
+  bool get netWorthKnown => _d.accounts.isNotEmpty || _d.netWorth != 0 || _d.transactions.any((t) => t.affectsNetWorth);
+
   /// Капитал, указанный вручную. При счетах он скрыт и не меняется операциями — после удаления последнего счёта
   /// капитал снова равен ему (интерфейс предупреждает об этом заранее).
   int get manualNetWorth => _d.netWorth;
@@ -232,10 +252,9 @@ class AppController extends ChangeNotifier {
     return [for (var i = n - 1; i >= 0; i--) _d.snapshots[dayKey(DateTime(t.year, t.month, t.day - i))]];
   }
 
-  // Ряды за 7 дней для мини-графиков. На графике «нет данных» рисуется нулём;
-  // сами снимки различают ноль и отсутствие данных.
-  List<double> get stepsWeekHistory => [for (final x in lastDaysSnapshots(7)) (x?.steps ?? 0).toDouble()];
-  List<double> get caloriesWeekHistory => [for (final x in lastDaysSnapshots(7)) (x?.activeCalories ?? 0).toDouble()];
+  // Ряды за 7 дней для мини-графиков; null — нет данных за день: линия прерывается, а не падает в ноль.
+  List<double?> get stepsWeekHistory => [for (final x in lastDaysSnapshots(7)) x?.steps?.toDouble()];
+  List<double?> get caloriesWeekHistory => [for (final x in lastDaysSnapshots(7)) x?.activeCalories?.toDouble()];
 
   /// Число узлов графа по дням: пропущенный день повторяет последнее известное значение
   /// (узлы между днями не исчезают), до первого известного — текущее число.
@@ -258,8 +277,18 @@ class AppController extends ChangeNotifier {
   int get proteinGoal => _d.proteinGoal;
   bool get onboardingDone => _d.onboardingDone;
 
-  /// Нет ни журнала, ни операций, ни целей, ни капитала — приложение «пустое».
-  bool get isBlank => _d.workoutSets.isEmpty && _d.transactions.isEmpty && _d.goals.isEmpty && netWorth == 0;
+  /// Человек ещё ничего не записал — только тогда можно предложить примеры: они заменяют все записи.
+  /// Новую коллекцию данных добавить сюда (сверяет `test/settings_test.dart`).
+  bool get isBlank =>
+      <Iterable<Object?>>[
+        _d.events, _d.processes, _d.tasks, _d.goals, _d.experiments, _d.checkIns, _d.workoutSets, _d.weights, //
+        _d.transactions, _d.recurring, _d.budgets.keys, _d.accounts, _d.bills, _d.categories, _d.importRules, _d.imports,
+        _d.salaryHistory, _d.graphNodes, _d.graphEdges,
+      ].every((x) => x.isEmpty) &&
+      _d.netWorth == 0 &&
+      _d.monthlyIncome == 0 &&
+      _d.monthlyExpense == 0 &&
+      _d.snapshots.values.every((s) => s.steps == null && s.activeCalories == null && s.protein == null && s.sleepMinutes == null);
 
   /// Денежные операции (по возрастанию времени). Менять только через методы контроллера.
   List<MoneyTx> get transactions => List.unmodifiable(_d.transactions);
@@ -278,7 +307,7 @@ class AppController extends ChangeNotifier {
   /// Подписи последних 7 дней, заканчивая сегодняшним.
   List<String> get weekLabels {
     final now = _clock();
-    return List.generate(7, (i) => dayNames[now.subtract(Duration(days: 6 - i)).weekday - 1]);
+    return List.generate(7, (i) => dayNames[daysBefore(now, 6 - i).weekday - 1]);
   }
 
   GraphNode? nodeById(String? id) {
@@ -289,7 +318,7 @@ class AppController extends ChangeNotifier {
     return null;
   }
 
-  List<double> metricSeries(String key) {
+  List<double?> metricSeries(String key) {
     switch (key) {
       case 'calories':
         return caloriesWeekHistory;
@@ -311,8 +340,9 @@ class AppController extends ChangeNotifier {
       final data = await _repo.load();
       if (data != null) {
         _d = data;
+        _syncRegistries();
         if (data.damaged.isNotEmpty) {
-          blockWrites('damaged data: ${data.damaged.take(5).join(', ')}', problem: tr.damagedProblem(_damagedLabel(data.damaged)));
+          blockWrites('damaged data: ${data.damaged.take(5).join(', ')}', problem: tr.damagedProblem(_damagedLabel(data.damaged)), restorable: true);
         }
       } else {
         _pending.markFull(); // в хранилище ничего нет: стартовые данные пишем целиком
@@ -321,6 +351,7 @@ class AppController extends ChangeNotifier {
       _loadFailed = _writesBlocked;
     } catch (e, st) {
       _loadFailed = true;
+      _restoreBlocked = _restoreBlocked || e is SchemaTooNewException;
       _storageProblem = e is SchemaTooNewException
           ? tr.storageTooNew
           : tr.storageUnavailable;
@@ -338,6 +369,7 @@ class AppController extends ChangeNotifier {
   /// С этого момента допустимо создать новую пустую базу и снова сохранять данные.
   Future<void> onStorageReset() async {
     _writesBlocked = false;
+    _restoreBlocked = false;
     _loadFailed = false;
     _loaded = false;
     _pending = ChangeSet();
@@ -380,9 +412,26 @@ class AppController extends ChangeNotifier {
       await _repo.save(_d, changes: changes);
     } catch (e, st) {
       // Что именно не записалось — неизвестно, а параллельные записи могли уйти раньше: безопаснее
-      // переписать журналы целиком при следующем сохранении.
+      // переписать журналы целиком при следующем сохранении. Повтор — сам, с паузой; человек видит предупреждение.
       _pending.markFull();
-      AppLog.e('storage', 'saving failed — the next save rewrites the logs in full', e, st, {'full': changes.full});
+      _saveFailures++;
+      final delay = saveRetryDelays[min(_saveFailures, saveRetryDelays.length) - 1];
+      AppLog.e('storage', 'saving failed — retrying with a full rewrite', e, st, {'full': changes.full, 'attempt': _saveFailures, 'retryIn': delay});
+      _retryTimer?.cancel();
+      if (!_disposed) _retryTimer = Timer(delay, () => unawaited(flush()));
+      _notify();
+      return;
+    }
+    if (_loadFailed) {
+      _loadFailed = false; // после сбоя чтения данные заменены копией и записаны — хранилище снова в порядке
+      AppLog.i('storage', 'storage works again: restored data saved');
+      _notify();
+    }
+    if (_saveFailures > 0) {
+      AppLog.i('storage', 'saving recovered', {'failedAttempts': _saveFailures});
+      _saveFailures = 0;
+      _retryTimer?.cancel();
+      _notify();
     }
   }
 
@@ -390,6 +439,7 @@ class AppController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _saveTimer?.cancel();
+    _retryTimer?.cancel();
     unawaited(flush());
     super.dispose();
   }
@@ -447,13 +497,19 @@ class AppController extends ChangeNotifier {
     _d.lastDay = dayKey(now);
   }
 
-  /// Подписи «системных» узлов графа и снимок текущего дня всегда отражают реальные цифры.
-  void _syncDerived() {
-    _derived.clear();
+  /// Общие справочники (валюта, язык, свои категории) — по данным. Сразу после замены [_d]: на них опираются и создание
+  /// повторяющихся операций, и тексты предупреждений о загрузке.
+  void _syncRegistries() {
     currentCurrency = currencyByCode(_d.currency) ?? currencies.first;
     setLanguage(_d.language);
     setCustomFinCategories([for (final x in _d.categories) customFinCategory(x.id, x.name, x.isIncome, x.icon)],
         archived: {for (final x in _d.categories) if (x.archivedAt != null) x.id});
+  }
+
+  /// Подписи «системных» узлов графа и снимок текущего дня всегда отражают реальные цифры.
+  void _syncDerived() {
+    _derived.clear();
+    _syncRegistries();
     for (final n in _d.graphNodes) {
       final r = n.ref;
       final title = r == null ? null : refTitle(r);
@@ -490,7 +546,7 @@ class AppController extends ChangeNotifier {
       ..steps = keep(_d.dailySteps, x.steps)
       ..activeCalories = keep(_d.activeCalories, x.activeCalories)
       ..protein = keep(_d.proteinGrams, x.protein)
-      ..netWorth = netWorth
+      ..netWorth = netWorthKnown ? netWorth : null
       ..graphNodes = _d.graphNodes.length;
     if (activitySource != null && (x.steps != null || x.activeCalories != null)) x.activitySource = activitySource;
     _putSnapshot(x, before);

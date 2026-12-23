@@ -31,11 +31,11 @@ void main() {
   late DateTime now;
   setUp(() => now = DateTime(2026, 11, 20, 12));
 
-  Future<AppController> boot(WidgetTester tester, {AppData Function(DateTime)? data, HealthDataSource? health}) async {
+  Future<AppController> boot(WidgetTester tester, {AppData Function(DateTime)? data, HealthDataSource? health, MemoryAppRepository? repo}) async {
     tester.view.physicalSize = const Size(420, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final c = AppController(MemoryAppRepository(),
+    final c = AppController(repo ?? MemoryAppRepository(),
         clock: () => now, saveDelay: Duration.zero, health: health, initialData: (n) => (data ?? (n) => AppData.defaults(now: n))(n)..onboardingDone = true); // знакомство пройдено
     await c.load();
     await tester.pumpWidget(CatennaApp(controller: c, security: SecurityService.disabled()));
@@ -531,6 +531,33 @@ void main() {
       expect(find.textContaining(edited.history.last.text), findsOneWidget); // журнал правок виден в диалоге
     });
 
+    testWidgets('сумма меньше единицы: диалог не закрывается и называет причину', (tester) async {
+      final c = await boot(tester, data: (n) => AppData.blank(now: n));
+      final reason = find.text('Не сохранено: проверьте поля. Сумма — не меньше 1 ₽, дробная часть округляется.');
+      await launch(tester, (ctx) => showTransactionDialog(ctx, c));
+      expect(reason, findsNothing);
+      await submit(tester, ['0,4'], tr.save);
+      expect(reason, findsOneWidget);
+      expect(c.transactions, isEmpty);
+      await submit(tester, ['0,5'], tr.save);
+      expect(reason, findsNothing);
+      expect(c.transactions.single.amount, 1);
+
+      await launch(tester, (ctx) => showBudgetDialog(ctx, c));
+      await submit(tester, ['5000'], tr.save);
+      await launch(tester, (ctx) => showBudgetDialog(ctx, c));
+      await submit(tester, ['0,4'], tr.save); // не «снять лимит»
+      expect(reason, findsOneWidget);
+      expect(c.budgets.values.single, 5000);
+      await submit(tester, ['0'], tr.save);
+      expect(c.budgets, isEmpty);
+
+      await launch(tester, (ctx) => showRecurringDialog(ctx, c));
+      await submit(tester, ['0,3'], tr.create);
+      expect(reason, findsOneWidget);
+      expect(c.recurring, isEmpty);
+    });
+
     testWidgets('лимит на категорию; регулярный платёж: создание, правка, удаление', (tester) async {
       final c = await boot(tester, data: (n) => AppData.blank(now: n));
       await launch(tester, (ctx) => showBudgetDialog(ctx, c));
@@ -626,5 +653,41 @@ void main() {
       await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text(tr.taskCancel)));
       expect(c.tasks.single.isOpen, isFalse);
     });
+  });
+
+  group('хранилище', () {
+    testWidgets('запись не удалась — предупреждение на экране, повтор сам; прошла — предупреждение исчезает', (tester) async {
+      final repo = MemoryAppRepository();
+      final c = await boot(tester, data: (n) => AppData.blank(now: n), repo: repo);
+      repo.failSaves = 1;
+      c.addTransaction(categoryId: 'food', amount: 40);
+      await c.flush();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('storage_banner')), findsOneWidget);
+      expect(find.text(tr.saveFailing), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 3)); // первый повтор — через 2 с
+      await tester.pump();
+      expect(find.byKey(const ValueKey('storage_banner')), findsNothing);
+      expect(repo.data!.transactions.single.amount, 40);
+    });
+  });
+
+  testWidgets('новичок: чего нет в данных, того нет и на экране', (tester) async {
+    final c = await boot(tester, data: (n) => AppData.blank(now: n));
+    expect(find.text('тренировок пока нет'), findsOneWidget); // а не «12 из 12 групп»
+    expect(c.snapshotFor(now)?.netWorth, isNull); // капитал не указан — в хронику не пишется
+    await tab(tester, 'tab_material');
+    expect(tester.widget<Text>(find.byKey(const ValueKey('net_worth'))).data, '—');
+    expect(find.textContaining('не указан'), findsOneWidget);
+    expect(find.textContaining('Норма сбережений'), findsNothing);
+
+    c.updateWealth(netWorth: 1000, income: 100, expense: 100);
+    c.logWorkout('chest', 60, 5);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const ValueKey('net_worth'))).data, contains('1'));
+    expect(find.textContaining('Норма сбережений'), findsOneWidget);
+    await tab(tester, 'tab_today');
+    expect(find.textContaining('11 из 12'), findsOneWidget);
   });
 }

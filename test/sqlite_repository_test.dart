@@ -274,6 +274,28 @@ void main() {
       expect(raw.single['body'], '{не json');
     });
 
+    test('восстановление из копии убирает повреждённые строки — после перезапуска всё цело', () async {
+      final d = rich();
+      await repoOn(db).save(d);
+      final backup = AppController(MemoryAppRepository(data: d));
+      await backup.load();
+      final raw = backup.exportBackup();
+      for (final body in ['{не json', '{"id": "broken"}']) {
+        await db.insert('docs', {'coll': 'goals', 'id': 'broken', 'pos': 99, 'body': body}, conflictAlgorithm: ConflictAlgorithm.replace);
+        final c = AppController(repoOn(db));
+        await c.load();
+        expect(c.loadFailed, isTrue, reason: body);
+        expect(c.importBackup(raw), isTrue);
+        await c.flush();
+        expect(c.loadFailed, isFalse);
+
+        final again = AppController(repoOn(db));
+        await again.load();
+        expect(again.loadFailed, isFalse, reason: body);
+        expect([for (final g in again.goals) g.id], [for (final g in d.goals) g.id]);
+      }
+    });
+
     test('база новее приложения: открытие отклоняется, файл не пересоздаётся', () async {
       final dir = Directory.systemTemp.createTempSync('catenna_db_test');
       addTearDown(() => dir.deleteSync(recursive: true));

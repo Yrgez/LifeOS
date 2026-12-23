@@ -13,12 +13,13 @@ import 'utils.dart';
 class ExperimentSide {
   final DateTime from; // начало периода
   final DateTime to; // конец периода (не включительно), обрезан сегодняшним днём
+  final bool skipsToday; // сегодняшний день входит в период, но ещё не кончился — войдёт в сравнение завтра
   final List<({String day, num value})> daily; // дни с данными — для дневных показателей
   final ResourceSummary? events; // для энергии и процесса
   final int daysWithEvents; // для процесса: в скольких днях были события
   final Map<int, int>? ratings; // для оценки дня: оценка → число дней (распределение, без среднего)
 
-  const ExperimentSide({required this.from, required this.to, this.daily = const [], this.events, this.daysWithEvents = 0, this.ratings});
+  const ExperimentSide({required this.from, required this.to, this.skipsToday = false, this.daily = const [], this.events, this.daysWithEvents = 0, this.ratings});
 
   int get ratedDays => ratings?.values.fold<int>(0, (a, b) => a + b) ?? 0;
 
@@ -60,10 +61,12 @@ ExperimentResult experimentResult(
   required DateTime now,
   Map<String, DayCheckIn> checkIns = const {},
 }) {
-  final tomorrow = DateTime(now.year, now.month, now.day + 1);
-  DateTime cap(DateTime t) => t.isAfter(tomorrow) ? tomorrow : t;
+  // шаги, белок и калории копятся весь день: неполный сегодняшний занизил бы медиану
+  final partial = ExperimentMetric.accumulates(x.metric);
+  final limit = DateTime(now.year, now.month, now.day + (partial ? 0 : 1));
   ExperimentSide side(DateTime from, DateTime to) {
-    to = cap(to);
+    final skipsToday = partial && to.isAfter(limit) && !from.isAfter(limit);
+    if (to.isAfter(limit)) to = limit;
     bool inside(DateTime t) => !t.isBefore(from) && t.isBefore(to);
     if (x.metric == ExperimentMetric.dayRating) {
       final r = <int, int>{};
@@ -92,7 +95,7 @@ ExperimentResult experimentResult(
         };
         if (v != null) out.add((day: dayKey(d), value: v));
       }
-      return ExperimentSide(from: from, to: to, daily: out);
+      return ExperimentSide(from: from, to: to, skipsToday: skipsToday, daily: out);
     }
     final evs = [
       for (final e in currentEvents)

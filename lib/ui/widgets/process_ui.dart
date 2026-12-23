@@ -16,8 +16,6 @@ import '../../l10n/l10n.dart';
 
 // ---------------- общий текст ресурсов ----------------
 
-String fmtMinutes(int m) => m < 60 ? tr.minutesValue(m) : tr.hoursMinutes(m ~/ 60, m % 60 == 0 ? '' : tr.minutesSuffix(m % 60));
-
 /// Строки сводки ресурсов: честно показывает, где значения не указаны.
 List<String> resourceLines(ResourceSummary s) {
   String part(int known, String value) => known == 0 ? tr.notSpecified : known == s.events ? value : tr.specifiedInParen(value, known, s.events);

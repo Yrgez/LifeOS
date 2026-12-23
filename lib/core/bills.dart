@@ -6,15 +6,17 @@ import '../l10n/l10n.dart';
 /// дальше сроки идут по повтору, оплаченные пропускаются.
 
 /// Ближайший неоплаченный срок; null — разовый счёт оплачен или счёт в архиве.
-DateTime? nextDue(Bill b) {
-  if (b.archivedAt != null) return null;
+DateTime? nextDue(Bill b) => unpaidDues(b).firstOrNull;
+
+/// Неоплаченные сроки счёта по порядку — лениво: у повторяющегося счёта их ряд не кончается.
+Iterable<DateTime> unpaidDues(Bill b) sync* {
+  if (b.archivedAt != null) return;
   final paid = {for (final p in b.payments) p.due};
   for (var n = 0; n < 5000; n++) {
     final d = b.dueAt(n);
-    if (!paid.contains(dayKey(d))) return d;
-    if (b.repeat == BillRepeat.none) return null;
+    if (!paid.contains(dayKey(d))) yield d;
+    if (b.repeat == BillRepeat.none) return;
   }
-  return null;
 }
 
 /// Дней до срока: 0 — сегодня, отрицательное — просрочен.

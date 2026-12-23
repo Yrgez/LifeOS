@@ -6,7 +6,15 @@ double clampD(double v, double lo, double hi) => v < lo ? lo : (v > hi ? hi : v)
 double? parseNum(String s) => double.tryParse(s.trim().replaceAll(',', '.').replaceAll(' ', ''));
 int? parseInt(String s) => int.tryParse(s.trim().replaceAll(' ', ''));
 double round1(double v) => (v * 10).round() / 10;
-String trimNum(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
+
+/// Число до десятых для показа и полей ввода, разделитель — по языку: «80», «80,5» / «80.5». Обратно читает [parseNum].
+String fmtDec(double v) {
+  final s = v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
+  return isRussian ? s.replaceAll('.', ',') : s;
+}
+
+/// «80,5 кг» / «80.5 kg».
+String fmtKg(double v) => tr.kgValue(fmtDec(round1(v)));
 
 /// Целое с разделителем тысяч по языку: «12 400» (неразрывный пробел) / «12,400».
 String fmtMoney(int v) {
@@ -66,6 +74,8 @@ DateTime? parseMonthYear(String s) {
 String dayMonth(DateTime d) => isRussian
     ? '${d.day} ${const ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'][d.month - 1]}'
     : '${_monthNamesEn[d.month - 1]} ${d.day}';
+/// Тот же час [n] дней назад по календарю: вычитание суток ошибается на день при переходе на летнее время.
+DateTime daysBefore(DateTime t, int n) => DateTime(t.year, t.month, t.day - n, t.hour, t.minute, t.second, t.millisecond, t.microsecond);
 String dayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 /// Формула 1RM: Бжицки до 10 повторов, Эпли дальше (Бжицки при больших повторах неточна).
@@ -75,8 +85,8 @@ double oneRM(double weight, int reps) {
   return weight * (1 + reps / 30.0);
 }
 
-/// Объём нагрузки для подписей: 850 → «850», 12 400 → «12.4 т» / «12.4 t».
-String fmtVolume(double v) => v >= 10000 ? '${(v / 1000).toStringAsFixed(1)} ${isRussian ? 'т' : 't'}' : fmtMoney(v.round());
+/// Объём нагрузки для подписей: 850 → «850», 12 400 → «12,4 т» / «12.4 t».
+String fmtVolume(double v) => v >= 10000 ? isRussian ? '${(v / 1000).toStringAsFixed(1).replaceAll('.', ',')} т' : '${(v / 1000).toStringAsFixed(1)} t' : fmtMoney(v.round());
 
 const _monthShortRu = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const _monthShortEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -106,6 +116,9 @@ DateTime? parseDate(String s) {
 
 /// «окт» / «Oct» для месяца 1..12.
 String monthShortName(int month) => (isRussian ? _monthShortRu : _monthShortEn)[month - 1];
+
+/// «45 мин», «1 ч 40 мин» / «45 min», «1 h 40 min».
+String fmtMinutes(int m) => m < 60 ? tr.minutesValue(m) : tr.hoursMinutes(m ~/ 60, m % 60 == 0 ? '' : tr.minutesSuffix(m % 60));
 
 /// «14:05»
 String fmtTime(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';

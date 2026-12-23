@@ -46,7 +46,7 @@ void main() {
       await c.load();
       final today = c.snapshotFor(now)!;
       expect(today.steps, isNull);
-      expect(today.netWorth, 0);
+      expect(today.netWorth, isNull); // капитал не указан — это не ноль
       c.updateHealth(steps: 5000);
       expect(c.snapshotFor(now)!.steps, 5000);
       expect(c.snapshotFor(now)!.activitySource, 'manual');
@@ -67,7 +67,7 @@ void main() {
       expect(c.snapshotFor(DateTime(2026, 11, 17)), isNull);
       expect(c.snapshotFor(now)!.steps, isNull); // новый день: шагов ещё нет
       expect(c.snapshotFor(now)!.netWorth, 100000);
-      expect(c.stepsWeekHistory, [0, 0, 0, 7000, 0, 0, 0]);
+      expect(c.stepsWeekHistory, [null, null, null, 7000, null, null, null]); // пропуск — не ноль шагов
     });
 
     test('история не ограничена неделей', () async {
@@ -181,6 +181,7 @@ void main() {
       final goalId = c1.goals.single.id;
       // «откат» к формату v4 / схеме 22: достижения в docs, без колонки правок операции
       await old.execute('ALTER TABLE money_tx DROP COLUMN hist');
+      await old.execute('ALTER TABLE money_tx DROP COLUMN import_key');
       await old.insert('docs', {
         'coll': 'achievements',
         'id': 'goal_done_$goalId',
@@ -205,7 +206,7 @@ void main() {
       expect(bench.note, contains('известен только месяц'));
       expect(await db.query('docs', where: "coll = 'achievements'"), isEmpty);
       expect((await db.query('kv', where: "k = 'schemaVersion'")).single['v'], '$kSchemaVersion');
-      expect((await db.rawQuery('PRAGMA table_info(money_tx)')).map((r) => r['name']), contains('hist'));
+      expect((await db.rawQuery('PRAGMA table_info(money_tx)')).map((r) => r['name']), containsAll(['hist', 'import_key']));
 
       c.updateTransaction(c.transactions.single.id, categoryId: 'food', amount: 450, at: c.transactions.single.at, affectsNetWorth: true);
       await c.flush();

@@ -393,6 +393,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     switch (out) {
       case AuthOutcome.success:
         showToast(context, value ? tr.lockEnabled : tr.lockDisabled);
+        // момент, когда человек выбрал приватность: блокировка закрывает экран, а не данные — предложить и шифрование
+        if (value && security.encryptionSupported && !security.encrypted) {
+          final ok = await confirmDialog(context, title: tr.encryptAlsoQ, message: tr.encryptAlsoMsg, confirmLabel: tr.encrypt);
+          AppLog.i('crypto', ok ? 'encryption accepted after enabling the lock' : 'encryption declined after enabling the lock');
+          if (ok && mounted) await _runEncryption(true);
+        }
       case AuthOutcome.notAvailable:
         showToast(context, lock.message ?? tr.setupBiometricsFirst);
       case AuthOutcome.lockedOut:
@@ -445,6 +451,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       danger: !value,
     );
     if (!ok || !mounted) return;
+    await _runEncryption(value);
+  }
+
+  Future<void> _runEncryption(bool value) async {
     final res = await runWithProgress(context, value ? tr.encrypting : tr.decrypting, () => security.setEncryption(value));
     if (!mounted) return;
     showToast(context, res.ok ? (value ? tr.dbEncrypted : tr.encryptionRemoved) : (res.message ?? tr.encChangeFailedShort));
