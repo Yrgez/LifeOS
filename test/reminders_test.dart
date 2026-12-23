@@ -37,14 +37,15 @@ void main() {
   final now = DateTime(2026, 11, 18, 12);
 
   group('расписание', () {
-    test('отметка дня: 7 вечеров вперёд, отмеченные дни пропускаются, прошедшее время — нет', () {
+    test('отметка дня: каждый вечер на два месяца вперёд, отмеченные дни пропускаются, прошедшее время — нет', () {
       final p = planReminders(
         now: now,
         prefs: const ReminderPrefs(checkIn: true),
         checkedDays: {'2026-11-18', '2026-11-20'},
         bills: const [],
       );
-      expect([for (final r in p) r.at.day], [19, 21, 22, 23, 24]);
+      expect([for (final r in p.take(5)) r.at.day], [19, 21, 22, 23, 24]);
+      expect((p.length, p.last.at), (reminderHorizonDays - 2, DateTime(2027, 1, 16, 21)));
       expect(p.every((r) => r.at.hour == 21 && r.kind == 'checkin'), isTrue);
       final late = planReminders(now: DateTime(2026, 11, 18, 22), prefs: const ReminderPrefs(checkIn: true), checkedDays: {}, bills: const []);
       expect(late.first.at, DateTime(2026, 11, 19, 21)); // сегодняшние 21:00 уже прошли
@@ -57,17 +58,23 @@ void main() {
         Bill(id: 'c', title: 'Страховка', amount: 9000, firstDue: '2027-03-01', repeat: BillRepeat.year, createdAt: now),
       ];
       final p = planReminders(now: DateTime(2026, 11, 18, 8), prefs: const ReminderPrefs(bills: true), checkedDays: {}, bills: bills);
-      expect([for (final r in p) '${r.at.day}.${r.at.hour} ${r.title}: ${r.body}'], [
+      expect([for (final r in p.where((r) => r.at.month == 11)) '${r.at.day}.${r.at.hour} ${r.title}: ${r.body}'], [
         '18.10 Аренда: Срок оплаты прошёл',
         '19.10 Интернет: Завтра срок оплаты · 650 ₽',
         '20.10 Интернет: Сегодня срок оплаты · 650 ₽',
       ]);
     });
 
+    test('счёт через три недели: напоминание стоит заранее, даже если приложение не открывать', () {
+      final b = Bill(id: 'a', title: 'Страховка', firstDue: '2026-12-09', repeat: BillRepeat.none, createdAt: now);
+      final p = planReminders(now: now, prefs: const ReminderPrefs(bills: true), checkedDays: {}, bills: [b]);
+      expect([for (final r in p) r.at], [DateTime(2026, 12, 8, 10), DateTime(2026, 12, 9, 10)]);
+    });
+
     test('неоплаченный прошлый срок не заслоняет следующий', () {
       final rent = Bill(id: 'r', title: 'Аренда', firstDue: '2026-10-20', repeat: BillRepeat.month, createdAt: now);
       final p = planReminders(now: DateTime(2026, 11, 18, 8), prefs: const ReminderPrefs(bills: true), checkedDays: {}, bills: [rent]);
-      expect([for (final r in p) '${r.at.day} ${r.body}'], ['18 Срок оплаты прошёл', '19 Завтра срок оплаты', '20 Сегодня срок оплаты']);
+      expect([for (final r in p.take(3)) '${r.at.day} ${r.body}'], ['18 Срок оплаты прошёл', '19 Завтра срок оплаты', '20 Сегодня срок оплаты']);
     });
 
     test('счета без подробностей (база зашифрована): ни названий, ни сумм; на один срок — одно напоминание с числом', () {
@@ -77,7 +84,7 @@ void main() {
         Bill(id: 'b', title: 'Аренда', firstDue: '2026-11-16', createdAt: now),
       ];
       final p = planReminders(now: DateTime(2026, 11, 18, 8), prefs: const ReminderPrefs(bills: true), checkedDays: {}, bills: bills, privateBills: true);
-      expect([for (final r in p) '${r.at.day}.${r.at.hour} ${r.title}: ${r.body}'], [
+      expect([for (final r in p.where((r) => r.at.month == 11)) '${r.at.day}.${r.at.hour} ${r.title}: ${r.body}'], [
         '18.10 Счёт просрочен: Подробности — в приложении',
         '19.10 2 счёта к оплате завтра: Подробности — в приложении',
         '20.10 2 счёта к оплате сегодня: Подробности — в приложении',
@@ -101,7 +108,7 @@ void main() {
 
     test('время кодируется туда-обратно; всё по возрастанию и с пределом', () {
       expect(ReminderTime.decode(const ReminderTime(7, 45).encoded).label, '07:45');
-      final many = [for (var i = 0; i < 40; i++) Bill(id: 'b$i', title: 'Счёт $i', firstDue: '2026-11-21', createdAt: now)];
+      final many = [for (var i = 0; i < 100; i++) Bill(id: 'b$i', title: 'Счёт $i', firstDue: '2026-11-21', createdAt: now)];
       final p = planReminders(now: now, prefs: const ReminderPrefs(checkIn: true, bills: true), checkedDays: {}, bills: many);
       expect(p.length, reminderMaxCount);
       for (var i = 1; i < p.length; i++) {
@@ -147,6 +154,9 @@ void main() {
       await r.update(const ReminderPrefs(checkIn: true, bills: true));
       expect(r.permitted, isFalse);
       expect(scheduler.scheduled, isEmpty);
+      expect(scheduler.settingsOpened, 0); // включение напоминания из приложения не уводит
+      expect(await r.requestPermission(), isFalse);
+      expect(scheduler.settingsOpened, 1); // а кнопка «Разрешить» — открывает настройки, если система не спрашивает
       scheduler.grantOnRequest = true;
       expect(await r.requestPermission(), isTrue);
       expect(scheduler.scheduled, isNotEmpty);

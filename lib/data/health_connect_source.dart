@@ -11,6 +11,11 @@ import 'health_source.dart';
 /// Читает шаги, активные калории и белок (из записей питания) из Health Connect
 /// (Samsung Health, Google Fit, часы и другие приложения пишут туда же).
 /// Если API плагина изменится в новой мажорной версии — правится только этот файл.
+///
+/// Особенности плагина на Android, на которых легко ошибиться (HealthPlugin.kt):
+/// - `sourceId` всегда пустой — приложение-источник называет только `sourceName` (имя пакета);
+/// - день без записей шагов приходит нулём, а не «нет данных»;
+/// - сбой чтения записей плагин глотает и отдаёт пустой список — от «записей нет» его не отличить.
 class HealthConnectSource implements HealthDataSource {
   /// [health] — для тестов (подделка плагина); в приложении — настоящий.
   HealthConnectSource({Health? health}) : _health = health ?? Health();
@@ -39,10 +44,17 @@ class HealthConnectSource implements HealthDataSource {
     _configured = true;
   }
 
+  Future<bool> _granted(List<HealthDataType> types) async =>
+      await _health.hasPermissions(types, permissions: [for (final _ in types) HealthDataAccess.READ]) ?? false;
+
+  /// Достаточно шагов или калорий: читается то, что человек разрешил.
   @override
   Future<bool> hasPermission() async {
     await _ensureConfigured();
-    return await _health.hasPermissions(_types, permissions: _access) ?? false;
+    for (final t in _types) {
+      if (await _granted([t])) return true;
+    }
+    return false;
   }
 
   @override
@@ -76,12 +88,18 @@ class HealthConnectSource implements HealthDataSource {
       for (var d = DateTime(from.year, from.month, from.day); !d.isAfter(to); d = DateTime(d.year, d.month, d.day + 1)) d,
     ];
 
+    var stepFailures = 0;
+
     // Запросы друг от друга не зависят — идут параллельно, а не по очереди.
     Future<Map<DateTime, double>> readKcal() async {
       // Калории — одним запросом на весь период, затем раскладываем по дням и приложениям. Приложения считают одну и ту же
       // активность каждое само: складывать их нельзя — берётся то, у которого за день записано больше.
       final byApp = <DateTime, Map<String, double>>{};
       try {
+        if (!await _granted(const [HealthDataType.ACTIVE_ENERGY_BURNED])) {
+          AppLog.i('health', 'active calories skipped: no permission');
+          return const {};
+        }
         var points = await _health.getHealthDataFromTypes(
           types: const [HealthDataType.ACTIVE_ENERGY_BURNED],
           startTime: days.first,
@@ -93,12 +111,12 @@ class HealthConnectSource implements HealthDataSource {
           if (v is NumericHealthValue) {
             final key = DateTime(p.dateFrom.year, p.dateFrom.month, p.dateFrom.day);
             final day = byApp[key] ??= {};
-            day[p.sourceId] = (day[p.sourceId] ?? 0) + v.numericValue.toDouble();
+            day[p.sourceName] = (day[p.sourceName] ?? 0) + v.numericValue.toDouble();
           }
         }
         // Диагностика: видно, отдаёт ли источник активные калории вообще.
         if (points.isEmpty) {
-          AppLog.w('health', 'no active calorie records — the source app (e.g. Samsung Health) does not share them with Health Connect',
+          AppLog.w('health', 'no active calorie records: no app shares them with Health Connect, or the plugin failed to read them (it hides the error)',
               {'days': days.length});
         } else {
           AppLog.i('health', 'active calories read', {'records': points.length, 'days': byApp.length, 'sources': points.map((p) => p.sourceName).toSet()});
@@ -113,7 +131,7 @@ class HealthConnectSource implements HealthDataSource {
       // Белок — сумма по записям питания за день. Читаем только если доступ выдан.
       final proteinByDay = <DateTime, double>{};
       try {
-        final granted = await _health.hasPermissions(_nutrition, permissions: _nutritionAccess) ?? false;
+        final granted = await _granted(_nutrition);
         if (!granted) AppLog.i('health', 'protein skipped: no nutrition permission');
         if (granted) {
           var meals = await _health.getHealthDataFromTypes(
@@ -145,17 +163,21 @@ class HealthConnectSource implements HealthDataSource {
       var sleepByDay = <DateTime, int>{};
       final weightByDay = <DateTime, ({DateTime at, double kg})>{};
       try {
-        final granted = await _health.hasPermissions(_body, permissions: _bodyAccess) ?? false;
-        if (!granted) AppLog.i('health', 'sleep and weight skipped: no permission');
-        if (granted) {
-          var sleeps = await _health.getHealthDataFromTypes(
+        // сон и вес разрешаются по отдельности: отказ в одном не отменяет другое
+        final sleepOk = await _granted(const [HealthDataType.SLEEP_SESSION]), weightOk = await _granted(const [HealthDataType.WEIGHT]);
+        if (!sleepOk || !weightOk) AppLog.i('health', 'sleep or weight skipped: no permission', {'sleep': sleepOk, 'weight': weightOk});
+        var sleeps = const <HealthDataPoint>[], ws = const <HealthDataPoint>[];
+        if (sleepOk) {
+          sleeps = await _health.getHealthDataFromTypes(
             types: const [HealthDataType.SLEEP_SESSION],
             startTime: days.first.subtract(const Duration(days: 1)), // ночь накануне первого дня
             endTime: now,
           );
           sleeps = _health.removeDuplicates(sleeps);
           sleepByDay = sleepByWakeDay([for (final p in sleeps) (from: p.dateFrom, to: p.dateTo)])..removeWhere((day, _) => day.isBefore(days.first));
-          var ws = await _health.getHealthDataFromTypes(types: const [HealthDataType.WEIGHT], startTime: days.first, endTime: now);
+        }
+        if (weightOk) {
+          ws = await _health.getHealthDataFromTypes(types: const [HealthDataType.WEIGHT], startTime: days.first, endTime: now);
           ws = _health.removeDuplicates(ws);
           for (final p in ws) {
             final v = p.value;
@@ -165,6 +187,8 @@ class HealthConnectSource implements HealthDataSource {
               if (prev == null || p.dateFrom.isAfter(prev.at)) weightByDay[key] = (at: p.dateFrom, kg: v.numericValue.toDouble());
             }
           }
+        }
+        if (sleepOk || weightOk) {
           AppLog.i('health', 'sleep and weight read', {'sleepSessions': sleeps.length, 'sleepDays': sleepByDay.length, 'weightRecords': ws.length});
         }
       } catch (e, st) {
@@ -173,23 +197,28 @@ class HealthConnectSource implements HealthDataSource {
       return (sleep: sleepByDay, weight: weightByDay);
     }
 
-    // Шаги — агрегат платформы (корректно объединяет источники) отдельно на каждый день.
+    // Шаги — агрегат платформы (корректно объединяет источники) отдельно на каждый день. Ноль — «записей нет»: запись
+    // шагов в Health Connect — не меньше одного шага. Нулём нельзя затирать введённое вручную.
     Future<int?> readSteps(DateTime d) async {
       final interval = stepsDayInterval(d); // полные сутки, иначе запись Samsung Health на весь день делится пропорционально
       try {
-        return await _health.getTotalStepsInInterval(interval.start, interval.end);
+        final n = await _health.getTotalStepsInInterval(interval.start, interval.end);
+        if (n == null) stepFailures++;
+        return n == 0 ? null : n;
       } catch (e, st) {
+        stepFailures++;
         AppLog.e('health', 'reading steps failed', e, st, {'day': '${d.year}-${d.month}-${d.day}'});
         return null;
       }
     }
 
     final kcalF = readKcal(), proteinF = readProtein(), bodyF = readBody();
-    final stepsF = Future.wait([for (final d in days) readSteps(d)]);
+    final stepsGranted = await _granted(const [HealthDataType.STEPS]);
+    if (!stepsGranted) AppLog.i('health', 'steps skipped: no permission');
+    final stepsF = Future.wait([for (final d in days) stepsGranted ? readSteps(d) : Future<int?>.value()]);
     final kcalByDay = await kcalF, proteinByDay = await proteinF, body = await bodyF, steps = await stepsF;
-    final missing = steps.where((x) => x == null).length;
-    AppLog.i('health', 'steps read', {'days': days.length, 'failedDays': missing});
-    if (kDebugMode) await _logStepsDiagnostics(days.last, now, steps.last);
+    if (stepsGranted) AppLog.i('health', 'steps read', {'days': days.length, 'daysWithoutRecords': steps.where((x) => x == null).length - stepFailures, 'failedDays': stepFailures});
+    if (kDebugMode && stepsGranted) await _logStepsDiagnostics(days.last, now, steps.last);
     return [
       for (final (i, d) in days.indexed)
         HealthDay(d,

@@ -60,10 +60,28 @@ void main() {
       expect(found, isEmpty);
     });
 
+    test('нативный код не отдаёт текст системной ошибки: в нём бывает путь к папке', () {
+      final native = [for (final d in ['packages', 'android/app/src']) ...Directory(d).listSync(recursive: true)]
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.java') || f.path.endsWith('.kt'));
+      expect(native.length, greaterThanOrEqualTo(6));
+      for (final f in native) {
+        expect(RegExp(r'\.error\([^;]*\be\.(?:toString|getMessage|message|localizedMessage)\b').hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
+      }
+    });
+
     test('у FormatException не пишется исходный фрагмент — это данные человека', () {
       const e = FormatException('Unexpected character', '{"note": "Zebulonqx diary"}', 3);
       expect(AppLog.describeError(e), 'FormatException: Unexpected character');
       expect(AppLog.describeError(StateError('x' * 400)).length, lessThanOrEqualTo(301));
+    });
+
+    test('пути к файлам человека скрыты, причина ошибки остаётся', () {
+      expect(AppLog.describeError(StateError('content://com.android.externalstorage.documents/tree/primary%3AZebulonqx/document/1')), 'Bad state: <path>');
+      expect(AppLog.describeError(StateError('/storage/emulated/0/Zebulonqx diary/a.csv: open failed: ENOENT')), 'Bad state: <path>: open failed: ENOENT');
+      expect(AppLog.describeError(const PathNotFoundException('/storage/emulated/0/My Zebulonqx/a.csv', OSError('No such file', 2))),
+          "PathNotFoundException: OS Error: No such file, errno = 2, path = '<path>'");
+      expect(AppLog.describeError(StateError('/data/user/0/io.github.yrgez.catenna/databases/catenna.db locked')), contains('catenna.db')); // своя база — не тайна
     });
   });
 

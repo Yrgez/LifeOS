@@ -298,7 +298,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _tile(Icons.folder_outlined, tr.backupFolder, b.folder == null ? tr.notChosen : (b.folderName ?? tr.chosen),
           onTap: () async {
         final ok = await b.chooseFolder();
-        if (ok && mounted && b.configured && b.lastAt == null) await _backupNow(b);
+        if (!mounted) return;
+        if (ok == null) showToast(context, tr.folderChoiceFailed);
+        if (ok == true && b.configured && b.lastAt == null) await _backupNow(b);
       }),
       _tile(Icons.password, tr.backupPasswordShort, b.hasPassword ? tr.passwordSet : tr.passwordNotSet,
           onTap: () async {

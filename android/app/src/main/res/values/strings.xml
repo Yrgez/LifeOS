@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Тексты нативного экрана пояснения (HealthRationaleActivity): английский — основной, русский — values-ru, по языку системы -->
+<resources>
+    <string name="health_rationale_title">Why Catenna reads Health Connect</string>
+    <string name="health_rationale_body">Catenna reads only what you allow: steps, active calories, protein, sleep and weight. It writes nothing to Health Connect.\n\nThis data fills in your day, the charts and the weight log.\n\nIt stays on this phone: the app has no internet access and sends nothing anywhere. It leaves the phone only in a backup or an export that you save yourself.\n\nYou can revoke access at any time in Health Connect.</string>
+</resources>

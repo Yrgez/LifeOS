@@ -7,8 +7,9 @@ abstract class ReminderScheduler {
   /// Уведомления разрешены системой.
   Future<bool> permitted();
 
-  /// Запрос разрешения (Android 13+); true — разрешено.
-  Future<bool> requestPermission();
+  /// Запрос разрешения (Android 13+); true — разрешено. [openSettings] — если система спросить не может
+  /// (Android 12 и раньше, отказ «навсегда»), открыть её настройки уведомлений.
+  Future<bool> requestPermission({bool openSettings = false});
 
   /// Заменяет всё расписание.
   Future<void> replaceAll(List<ReminderPlan> plans);
@@ -22,7 +23,7 @@ class UnsupportedReminderScheduler implements ReminderScheduler {
   @override
   Future<bool> permitted() async => false;
   @override
-  Future<bool> requestPermission() async => false;
+  Future<bool> requestPermission({bool openSettings = false}) async => false;
   @override
   Future<void> replaceAll(List<ReminderPlan> plans) async {}
 }
@@ -33,6 +34,7 @@ class MemoryReminderScheduler implements ReminderScheduler {
   bool grantOnRequest;
   List<ReminderPlan> scheduled = const [];
   int replaceCalls = 0;
+  int settingsOpened = 0;
   MemoryReminderScheduler({this.allowed = false, this.grantOnRequest = true});
 
   @override
@@ -40,7 +42,12 @@ class MemoryReminderScheduler implements ReminderScheduler {
   @override
   Future<bool> permitted() async => allowed;
   @override
-  Future<bool> requestPermission() async => allowed = allowed || grantOnRequest;
+  Future<bool> requestPermission({bool openSettings = false}) async {
+    allowed = allowed || grantOnRequest;
+    if (!allowed && openSettings) settingsOpened++;
+    return allowed;
+  }
+
   @override
   Future<void> replaceAll(List<ReminderPlan> plans) async {
     replaceCalls++;

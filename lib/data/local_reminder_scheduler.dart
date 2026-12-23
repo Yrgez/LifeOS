@@ -18,7 +18,7 @@ class LocalReminderScheduler implements ReminderScheduler {
   Future<bool> permitted() => LocalReminders.permitted();
 
   @override
-  Future<bool> requestPermission() => LocalReminders.requestPermission();
+  Future<bool> requestPermission({bool openSettings = false}) => LocalReminders.requestPermission(openSettings: openSettings);
 
   @override
   Future<void> replaceAll(List<ReminderPlan> plans) => LocalReminders.replaceAll([

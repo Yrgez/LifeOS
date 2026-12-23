@@ -1,6 +1,7 @@
 package dev.catenna.backup_folder;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -10,6 +11,8 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.DocumentsContract;
+import android.system.ErrnoException;
+import android.system.OsConstants;
 
 import androidx.annotation.NonNull;
 
@@ -29,7 +32,7 @@ import io.flutter.plugin.common.MethodChannel;
 import io.flutter.plugin.common.PluginRegistry;
 
 /**
- * Папка для резервных копий через Storage Access Framework: выбор папки с постоянным доступом,
+ * Папка для резервных копий через Storage Access Framework: выбор папки с постоянным доступом (и отказ от него),
  * запись, перечисление и удаление файлов только в ней. Файловые операции — не в главном потоке.
  */
 public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
@@ -93,6 +96,10 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
             case "hasAccess":
                 result.success(hasAccess(Uri.parse((String) call.argument("folder"))));
                 return;
+            case "releaseFolder":
+                releaseFolder(Uri.parse((String) call.argument("folder")));
+                result.success(null);
+                return;
             case "folderName":
                 background(result, () -> folderName(Uri.parse((String) call.argument("folder"))));
                 return;
@@ -126,7 +133,7 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
                 Object value = work.run();
                 main.post(() -> result.success(value));
             } catch (Exception e) {
-                main.post(() -> result.error("io", e.toString(), null));
+                main.post(() -> result.error("io", describe(e), null));
             }
         });
     }
@@ -145,7 +152,12 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        activity.startActivityForResult(intent, PICK_FOLDER);
+        try {
+            activity.startActivityForResult(intent, PICK_FOLDER);
+        } catch (ActivityNotFoundException e) {
+            pendingPick = null; // иначе следующий выбор навсегда отвечал бы «уже открыто»
+            result.error("no_picker", "No system folder picker", null);
+        }
     }
 
     /** «Сохранить как»: системный диалог создания файла — человек сам выбирает место и имя. */
@@ -165,7 +177,13 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(mime == null ? "application/octet-stream" : mime);
         intent.putExtra(Intent.EXTRA_TITLE, name);
-        activity.startActivityForResult(intent, SAVE_AS);
+        try {
+            activity.startActivityForResult(intent, SAVE_AS);
+        } catch (ActivityNotFoundException e) {
+            pendingSave = null;
+            pendingSaveBytes = null;
+            result.error("no_picker", "No system save dialog", null);
+        }
     }
 
     private boolean onSaveAsResult(int resultCode, Intent data) {
@@ -182,7 +200,7 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
         background(result, () -> {
             ContentResolver r = context.getContentResolver();
             try (OutputStream out = r.openOutputStream(doc, "w")) {
-                if (out == null) throw new IllegalStateException("File is not writable");
+                if (out == null) throw new FolderException("File is not writable");
                 out.write(bytes);
                 out.flush();
             } catch (Exception e) {
@@ -215,7 +233,7 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
                     Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
             result.success(tree.toString());
         } catch (Exception e) {
-            result.error("permission", e.toString(), null);
+            result.error("permission", describe(e), null);
         }
         return true;
     }
@@ -225,6 +243,30 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
             if (p.getUri().equals(tree) && p.isWritePermission() && p.isReadPermission()) return true;
         }
         return false;
+    }
+
+    /** Отказ с нашим текстом — в нём нет ни пути, ни имени папки. */
+    private static final class FolderException extends Exception {
+        FolderException(String message) {
+            super(message);
+        }
+    }
+
+    /** Вид ошибки и код системы («IOException ENOSPC»), но не её текст: в нём бывает путь к папке, а он попал бы в журнал диагностики. */
+    private static String describe(Exception e) {
+        if (e instanceof FolderException) return e.getMessage();
+        String kind = e.getClass().getSimpleName();
+        return e.getCause() instanceof ErrnoException ? kind + " " + OsConstants.errnoName(((ErrnoException) e.getCause()).errno) : kind;
+    }
+
+    /** Отдаёт постоянный доступ к папке: приложение её забыло или выбрана другая. */
+    private void releaseFolder(Uri tree) {
+        try {
+            context.getContentResolver().releasePersistableUriPermission(tree,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        } catch (SecurityException ignored) {
+            // доступа уже нет — его отозвали раньше
+        }
     }
 
     private Uri folderDoc(Uri tree) {
@@ -242,9 +284,9 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
     private String writeFile(Uri tree, String name, byte[] bytes, String mime) throws Exception {
         ContentResolver r = context.getContentResolver();
         Uri doc = DocumentsContract.createDocument(r, folderDoc(tree), mime == null ? "application/octet-stream" : mime, name);
-        if (doc == null) throw new IllegalStateException("The folder refused to create the file");
+        if (doc == null) throw new FolderException("The folder refused to create the file");
         try (OutputStream out = r.openOutputStream(doc, "w")) {
-            if (out == null) throw new IllegalStateException("File is not writable");
+            if (out == null) throw new FolderException("File is not writable");
             out.write(bytes);
             out.flush();
         } catch (Exception e) {

@@ -4,29 +4,38 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Расписание напоминаний: хранится в SharedPreferences плагина, чтобы его можно было восстановить после
- * перезагрузки, и ставится будильниками AlarmManager (setAndAllowWhileIdle — без разрешения на точные будильники).
+ * Расписание напоминаний: хранится в SharedPreferences плагина, в системе стоит один будильник — на ближайшее
+ * (AlarmManager.setAndAllowWhileIdle — без разрешения на точные будильники). Сработал он, телефон перезагрузили или
+ * сменился часовой пояс — действие одно, {@link #tick}: показать наступившее и поставить следующий.
+ *
+ * Время — местное («21:00»), а не миг: после перелёта напоминание придёт в 21:00 по новому поясу.
  */
 final class ReminderStore {
     private static final String PREFS = "catenna_local_reminders";
     private static final String KEY = "items";
 
+    /** Опоздавшее (телефон был выключен или спал) показывается в тот же день или не позже этого срока: «сегодня срок оплаты» назавтра — неправда. */
+    private static final Duration MAX_DELAY = Duration.ofHours(2);
+
     static final class Item {
         final int id;
-        final long at;
+        final LocalDateTime at;
         final String title;
         final String body;
 
-        Item(int id, long at, String title, String body) {
+        Item(int id, LocalDateTime at, String title, String body) {
             this.id = id;
             this.at = at;
             this.title = title;
@@ -37,14 +46,14 @@ final class ReminderStore {
     private ReminderStore() {
     }
 
-    static List<Item> load(Context context) {
+    private static List<Item> load(Context context) {
         List<Item> out = new ArrayList<>();
         String raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]");
         try {
             JSONArray a = new JSONArray(raw);
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
-                out.add(new Item(o.getInt("id"), o.getLong("at"), o.getString("title"), o.getString("body")));
+                out.add(new Item(o.getInt("id"), LocalDateTime.parse(o.getString("at")), o.getString("title"), o.getString("body")));
             }
         } catch (Exception ignored) {
             // повреждённое расписание просто не восстанавливается — приложение поставит новое при открытии
@@ -56,60 +65,56 @@ final class ReminderStore {
         JSONArray a = new JSONArray();
         try {
             for (Item it : items) {
-                JSONObject o = new JSONObject();
-                o.put("id", it.id);
-                o.put("at", it.at);
-                o.put("title", it.title);
-                o.put("body", it.body);
-                a.put(o);
+                a.put(new JSONObject().put("id", it.id).put("at", it.at.toString()).put("title", it.title).put("body", it.body));
             }
-        } catch (Exception ignored) {
+        } catch (JSONException e) {
+            throw new IllegalStateException(e); // строки и числа JSON принимает всегда
         }
-        SharedPreferences.Editor e = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
-        e.putString(KEY, a.toString());
-        e.apply();
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, a.toString()).apply();
     }
 
-    private static PendingIntent intentFor(Context context, Item it) {
-        Intent i = new Intent(context, ReminderReceiver.class);
-        i.putExtra(ReminderReceiver.EXTRA_ID, it.id);
-        i.putExtra(ReminderReceiver.EXTRA_TITLE, it.title);
-        i.putExtra(ReminderReceiver.EXTRA_BODY, it.body);
-        return PendingIntent.getBroadcast(context, it.id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    static boolean timely(LocalDateTime at, LocalDateTime now) {
+        return at.toLocalDate().equals(now.toLocalDate()) || Duration.between(at, now).compareTo(MAX_DELAY) <= 0;
     }
 
-    private static void arm(Context context, AlarmManager am, Item it) {
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, it.at, intentFor(context, it));
-    }
-
-    /** Отменяет прежнее расписание и ставит новое (только будущие напоминания). */
-    static void replaceAll(Context context, List<Item> items) {
+    private static void armNext(Context context, List<Item> items) {
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        for (Item old : load(context)) {
-            am.cancel(intentFor(context, old));
+        PendingIntent alarm = PendingIntent.getBroadcast(context, 0, new Intent(context, ReminderReceiver.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        LocalDateTime next = null;
+        for (Item it : items) {
+            if (next == null || it.at.isBefore(next)) next = it.at;
         }
-        long now = System.currentTimeMillis();
+        if (next == null) {
+            am.cancel(alarm);
+        } else {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), alarm);
+        }
+    }
+
+    /** Заменяет расписание новым (только будущие напоминания). */
+    static void replaceAll(Context context, List<Item> items) {
+        LocalDateTime now = LocalDateTime.now();
         List<Item> future = new ArrayList<>();
         for (Item it : items) {
-            if (it.at > now) {
-                future.add(it);
-                arm(context, am, it);
-            }
+            if (it.at.isAfter(now)) future.add(it);
         }
         save(context, future);
+        armNext(context, future);
     }
 
-    /** После перезагрузки будильники пропадают — ставим их заново из сохранённого расписания. */
-    static void restore(Context context) {
-        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        long now = System.currentTimeMillis();
-        List<Item> future = new ArrayList<>();
+    /** Показывает наступившее, остальное оставляет и ставит будильник на ближайшее. */
+    static void tick(Context context) {
+        LocalDateTime now = LocalDateTime.now();
+        List<Item> left = new ArrayList<>();
         for (Item it : load(context)) {
-            if (it.at > now) {
-                future.add(it);
-                arm(context, am, it);
+            if (it.at.isAfter(now)) {
+                left.add(it);
+            } else if (timely(it.at, now)) {
+                ReminderReceiver.show(context, it);
             }
         }
-        save(context, future);
+        save(context, left);
+        armNext(context, left);
     }
 }

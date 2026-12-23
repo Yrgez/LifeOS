@@ -53,7 +53,11 @@
 - Material-виджеты — `package:material_ui/material_ui.dart`, не устаревший `package:flutter/material.dart`.
 - Плагины — только за интерфейсами (`AppRepository`, `HealthDataSource`, `FileSource`, `BackupStorage`, `ReminderScheduler`, файлы `*_authenticator`, `secure_key_store`, `sqlcipher_opener`).
   Адаптер принимает объект плагина в конструкторе (по умолчанию — настоящий) и проверяется на подделке
-  (`test/platform_adapters_test.dart`; каналы своих плагинов — с именами методов и аргументов из Java).
+  (`test/platform_adapters_test.dart`; каналы своих плагинов — с именами методов и аргументов из Java). Подделка повторяет
+  плагин, а не ожидания: Health Connect отдаёт пустой `sourceId` и ноль шагов вместо «нет записей». Ошибка из нативного кода —
+  только её вид, без `toString()`/`getMessage()`: в тексте бывает путь к папке человека.
+- `MainActivity` открывается только значком. Любой другой вход (пояснение Health Connect) — отдельным экраном без Flutter:
+  вторая копия приложения над той же базой затирает правки первой.
 - Смена формата JSON → поднять `kSchemaVersion` (`lib/data/app_data.dart`) и перевести старое в `AppData.fromJson`
   (база перепишется целиком при загрузке). Смена таблиц → поднять `kDbVersion` и добавить шаг
   в `onUpgradeSchema` (`lib/data/sqlite_app_repository.dart`). День (срок, начало периода) хранить днём `yyyy-MM-dd`,
@@ -106,7 +110,8 @@ flutter pub get && flutter analyze --no-fatal-infos && flutter test
 Тесты SQLite используют `sqflite_common_ffi` и системную `libsqlite3`. CI: `.github/workflows/ci.yml`.
 Анализатор строгий (`strict-casts`, `strict-inference`, `strict-raw-types` и правила в `analysis_options.yaml`) — без замечаний.
 На настоящем Android (SQLCipher, Keystore, нативные каналы, запуск `main()`) — `flutter test integration_test` на устройстве
-или эмуляторе; в CI это задание «Тесты на Android (эмулятор)». Сценарии экранов — `test/ui_flows_test.dart`.
+или эмуляторе; в CI это задание «Тесты на Android (эмулятор)», отладочная сборка, Android 14. Сам release APK (R8) CI
+запускает на Android 12 — `.github/scripts/release_smoke.sh`. Сценарии экранов — `test/ui_flows_test.dart`.
 В облачной сессии Flutter заранее не установлен — поставить ту же версию, что в CI, до любой проверки:
 ```
 git clone -q --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git /opt/flutter

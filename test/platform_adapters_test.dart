@@ -59,6 +59,7 @@ void main() {
       final list = await s.list('f');
       expect((list.single.id, list.single.name), ('doc-1', 'catenna-backup-2026-11-20-1200.catenna'));
       await s.delete('f', 'doc-1');
+      await s.release('f');
       expect(await s.saveAs('events.csv', bytes, 'text/csv'), isTrue);
 
       final src = java(javaPath);
@@ -68,7 +69,7 @@ void main() {
           expect(src, contains('argument("$k")'), reason: '${c.method}: Java не читает аргумент $k');
         }
       }
-      expect([for (final c in calls) c.method], ['pickFolder', 'hasAccess', 'folderName', 'writeFile', 'listFiles', 'deleteFile', 'saveAs']);
+      expect([for (final c in calls) c.method], ['pickFolder', 'hasAccess', 'folderName', 'writeFile', 'listFiles', 'deleteFile', 'releaseFolder', 'saveAs']);
       // ключи ответа listFiles — те, что кладёт Java
       for (final k in ['id', 'name', 'modified', 'size']) {
         expect(src, contains('put("$k"'));
@@ -90,7 +91,7 @@ void main() {
       const s = LocalReminderScheduler();
       expect(s.supported, isTrue);
       expect(await s.permitted(), isTrue);
-      expect(await s.requestPermission(), isTrue);
+      expect(await s.requestPermission(openSettings: true), isTrue);
       final at = DateTime(2026, 11, 20, 21);
       await s.replaceAll([ReminderPlan(at, 'Catenna', 'How was the day?', 'checkin'), ReminderPlan(at.add(const Duration(days: 1)), 'T', 'B', 'bill')]);
       final items = ((calls.last.arguments as Map<Object?, Object?>)['items']! as List<Object?>).cast<Map<Object?, Object?>>();
@@ -101,7 +102,7 @@ void main() {
       for (final c in calls) {
         expect(src, contains('case "${c.method}"'));
       }
-      expect(src, contains('argument("items")'));
+      expect(src, allOf(contains('argument("items")'), contains('argument("openSettings")')));
       for (final k in items.first.keys) {
         expect(src, contains('m.get("$k")'));
       }
@@ -153,19 +154,28 @@ void main() {
 
   group('Health Connect: разбор записей', () {
     final day = DateTime(2026, 11, 18);
-    HealthDataPoint point(HealthDataType type, HealthValue v, DateTime from, DateTime to, {String source = 'Samsung Health'}) => HealthDataPoint(
-          uuid: '${type.name}-${from.microsecondsSinceEpoch}-$source',
-          value: v,
-          type: type,
-          unit: HealthDataUnit.NO_UNIT,
-          dateFrom: from,
-          dateTo: to,
-          sourcePlatform: HealthPlatformType.googleHealthConnect,
-          sourceDeviceId: 'd',
-          sourceId: source,
-          sourceName: source,
-        );
+    // Поля — как их кладёт HealthPlugin.kt: source_id всегда пустой, источник называет только source_name.
+    // Разбор — настоящий, плагина: выдуманная точка (с заполненным sourceId) однажды скрыла ошибку в расчёте калорий.
+    HealthDataPoint point(HealthDataType type, HealthValue v, DateTime from, DateTime to, {String source = 'com.sec.android.app.shealth'}) =>
+        HealthDataPoint.fromHealthDataPoint(type, {
+          'uuid': '${type.name}-${from.microsecondsSinceEpoch}-$source',
+          if (v is NumericHealthValue) 'value': v.numericValue,
+          if (v is NutritionHealthValue) 'protein': v.protein,
+          'date_from': from.millisecondsSinceEpoch,
+          'date_to': to.millisecondsSinceEpoch,
+          'source_id': '',
+          'source_name': source,
+          'recording_method': 1,
+        });
     NumericHealthValue n(num v) => NumericHealthValue(numericValue: v);
+
+    test('поля источника — как в установленной версии плагина', () {
+      final config = File('.dart_tool/package_config.json').readAsStringSync();
+      final root = RegExp(r'"rootUri":\s*"(file://[^"]*/health-[\d.]+)"').firstMatch(config)!.group(1)!;
+      final kt = File.fromUri(Uri.parse('$root/android/src/main/kotlin/cachet/plugins/health/HealthPlugin.kt')).readAsStringSync();
+      expect(RegExp(r'"source_id" to (?!"")').hasMatch(kt), isFalse, reason: 'плагин стал заполнять source_id — пересмотреть HealthConnectSource');
+      expect(kt, contains('response[StepsRecord.COUNT_TOTAL] ?: 0L')); // «нет записей» → 0
+    });
 
     test('калории и белок — сумма за день, сон — к дню пробуждения, вес — последний замер дня, шаги — агрегат по дням', () async {
       final kcal1 = point(HealthDataType.ACTIVE_ENERGY_BURNED, n(200), day.add(const Duration(hours: 9)), day.add(const Duration(hours: 10)));
@@ -229,9 +239,43 @@ void main() {
       expect(days.single.protein, isNull);
       expect(AppLog.export(), allOf(contains('reading steps failed'), contains('protein skipped: no nutrition permission'), contains('no active calorie records')));
 
-      h.grantFirst = false;
+      h.only = const {};
       expect(await HealthConnectSource(health: h).requestPermission(), isFalse);
       expect(h.requested, hasLength(1)); // без основного доступа необязательные не спрашиваются
+    });
+
+    test('день без записей шагов плагин отдаёт нулём — для приложения это «нет данных»', () async {
+      AppLog.reset();
+      final h = _FakeHealth(granted: true, steps: {day: 3000}, points: {});
+      final days = await HealthConnectSource(health: h).readDays(day, day.add(const Duration(days: 1)));
+      expect([for (final d in days) d.steps], [3000, null]);
+      expect(AppLog.export(), allOf(contains('daysWithoutRecords=1'), contains('failedDays=0')));
+    });
+
+    test('разрешена только часть: подключается и читает разрешённое', () async {
+      final kcal = point(HealthDataType.ACTIVE_ENERGY_BURNED, n(300), day.add(const Duration(hours: 9)), day.add(const Duration(hours: 10)));
+      final sleep = point(HealthDataType.SLEEP_SESSION, n(420), day.subtract(const Duration(hours: 1)), day.add(const Duration(hours: 6)));
+      final weight = point(HealthDataType.WEIGHT, n(72), day.add(const Duration(hours: 7)), day.add(const Duration(hours: 7)));
+      Future<(int?, int?, int?, double?)> read(Set<HealthDataType> only) async {
+        AppLog.reset();
+        final src = HealthConnectSource(
+            health: _FakeHealth(granted: true, only: only, steps: {day: 5000}, points: {
+          HealthDataType.ACTIVE_ENERGY_BURNED: [kcal],
+          HealthDataType.SLEEP_SESSION: [sleep],
+          HealthDataType.WEIGHT: [weight],
+        }));
+        expect(await src.requestPermission(), isTrue);
+        expect(await src.hasPermission(), isTrue);
+        final d = (await src.readDays(day, day)).single;
+        expect(AppLog.errors, 0);
+        return (d.steps, d.activeCalories, d.sleepMinutes, d.weight?.kg);
+      }
+
+      expect(await read({HealthDataType.STEPS}), (5000, null, null, null));
+      expect(AppLog.export(), contains('active calories skipped: no permission'));
+      expect(await read({HealthDataType.ACTIVE_ENERGY_BURNED, HealthDataType.SLEEP_SESSION}), (null, 300, 420, null));
+      expect(AppLog.export(), contains('steps skipped: no permission'));
+      expect(await read({HealthDataType.STEPS, HealthDataType.WEIGHT}), (5000, null, null, 72.0));
     });
   });
 }
@@ -255,26 +299,28 @@ class _FakeLocalAuth implements LocalAuthentication {
 }
 
 class _FakeHealth implements Health {
-  _FakeHealth({required this.granted, required this.steps, required this.points, this.failSteps = false});
+  _FakeHealth({required this.granted, required this.steps, required this.points, this.failSteps = false, this.only});
 
-  bool granted;
-  bool grantFirst = true;
+  final bool granted; // питание, сон и вес
+  Set<HealthDataType>? only; // разрешено ровно это; null — шаги и калории, остальное по [granted]
   final Map<DateTime, int> steps;
   final Map<HealthDataType, List<HealthDataPoint>> points;
   final bool failSteps;
   final requested = <List<HealthDataType>>[];
 
+  bool _allowed(HealthDataType t) => only?.contains(t) ?? (granted || t == HealthDataType.STEPS || t == HealthDataType.ACTIVE_ENERGY_BURNED);
+
   @override
   Future<void> configure() async {}
 
   @override
-  Future<bool?> hasPermissions(List<HealthDataType> types, {List<HealthDataAccess>? permissions}) async =>
-      types.contains(HealthDataType.STEPS) ? grantFirst : granted;
+  Future<bool?> hasPermissions(List<HealthDataType> types, {List<HealthDataAccess>? permissions}) async => types.every(_allowed);
 
+  // как плагин: выдано хоть что-то из запрошенного — true
   @override
   Future<bool> requestAuthorization(List<HealthDataType> types, {List<HealthDataAccess>? permissions}) async {
     requested.add(types);
-    return types.contains(HealthDataType.STEPS) ? grantFirst : granted;
+    return types.any(_allowed);
   }
 
   @override
@@ -291,7 +337,7 @@ class _FakeHealth implements Health {
   @override
   Future<int?> getTotalStepsInInterval(DateTime startTime, DateTime endTime, {bool includeManualEntry = true}) async {
     if (failSteps) throw PlatformException(code: 'HC_UNAVAILABLE');
-    return steps[DateTime(startTime.year, startTime.month, startTime.day)];
+    return steps[DateTime(startTime.year, startTime.month, startTime.day)] ?? 0; // как плагин: нет записей — 0
   }
 
   @override

@@ -9,7 +9,7 @@ import 'utils.dart';
 
 const backupFilePrefix = 'catenna-backup-';
 const backupFileExtension = '.catenna';
-final _nameRe = RegExp(r'^catenna-backup-(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(?:-\d+)?\.catenna$');
+final _nameRe = RegExp(r'^catenna-backup-(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(?:-(\d+))?\.catenna$');
 
 /// Варианты частоты автокопии, дней.
 const backupIntervalOptions = [1, 7, 30];
@@ -47,6 +47,11 @@ int? daysSinceBackup(DateTime? last, DateTime now) {
 
 /// Какие из [names] удалить, чтобы осталось [keep] самых новых своих копий. Чужие файлы — никогда.
 List<String> backupsToDelete(Iterable<String> names, {int keep = backupKeepCount}) {
-  final ours = [for (final n in names) if (backupTimeOf(n) != null) n]..sort((a, b) => b.compareTo(a));
+  int seq(String n) => int.parse(_nameRe.firstMatch(n)![6] ?? '1'); // «…-1200-2» сделана позже «…-1200»
+  final ours = [for (final n in names) if (backupTimeOf(n) != null) n]
+    ..sort((a, b) {
+      final byTime = backupTimeOf(b)!.compareTo(backupTimeOf(a)!);
+      return byTime != 0 ? byTime : seq(b).compareTo(seq(a));
+    });
   return ours.length <= keep ? const [] : ours.sublist(keep);
 }

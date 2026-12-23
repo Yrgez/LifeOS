@@ -91,7 +91,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get allowNotificationsHint =>
-      'Разрешите их — или в настройках Android для Catenna';
+      'Если Android не спросит сам, откроются его настройки уведомлений для Catenna';
 
   @override
   String get almostDone => 'Почти готово';
@@ -202,7 +202,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String autoBackupIntro(Object? p0) {
-    return 'Данные хранятся только на телефоне. Автокопия раз в выбранный срок кладёт зашифрованную копию в папку, которую вы укажете — например, в Google Drive. Хранятся последние $p0 копий.';
+    return 'Данные хранятся только на телефоне. Автокопия раз в выбранный срок кладёт зашифрованную копию в папку, которую вы укажете. Облачная подойдёт, если её показывает системный выбор папки. Хранятся последние $p0 копий.';
   }
 
   @override
@@ -1818,6 +1818,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String firstNShown(Object? p0) {
     return ' (показаны первые $p0)';
   }
+
+  @override
+  String get folderChoiceFailed =>
+      'Не удалось выбрать папку. Причина — в журнале диагностики';
 
   @override
   String get forDate => 'На дату…';

@@ -43,18 +43,22 @@ class MainActivity : FlutterFragmentActivity()
     <package android:name="com.google.android.apps.healthdata" />
 </queries>
 ```
-Экран с пояснением разрешений (внутри `<activity android:name=".MainActivity" ...>`):
+Экран с пояснением разрешений — отдельный, без Flutter (`HealthRationaleActivity.kt`, тексты — `res/values*/strings.xml`).
+Отдавать эту ссылку `MainActivity` нельзя: Health Connect запустил бы поверх себя вторую копию приложения над той же базой,
+и правки в двух окнах затирали бы друг друга.
 ```xml
-<intent-filter>
-    <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
-</intent-filter>
+<activity android:name=".HealthRationaleActivity" android:exported="true" android:theme="@style/NormalTheme">
+    <intent-filter>
+        <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+    </intent-filter>
+</activity>
 ```
 Для Android 14+ (просмотр использования разрешений) рядом с `<activity>`:
 ```xml
 <activity-alias
     android:name="ViewPermissionUsageActivity"
     android:exported="true"
-    android:targetActivity=".MainActivity"
+    android:targetActivity=".HealthRationaleActivity"
     android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
     <intent-filter>
         <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
@@ -68,7 +72,7 @@ class MainActivity : FlutterFragmentActivity()
    встроено с Android 14). Запускайте на **реальном устройстве**.
 2. «Сегодня» → плитка шагов → карточка «Здоровье и активность» → ⟳ (или Настройки → Health Connect → «Подключить»)
    → системные запросы разрешений → «Разрешить». Запросов три: шаги и калории; питание (белок); сон и вес.
-   Отказ в питании, сне или весе не мешает шагам и калориям.
+   Читается то, что разрешено: достаточно шагов или калорий, отказ в остальном не мешает.
 3. Если данных нет, откройте Health Connect → «Доступ приложений» и убедитесь, что Samsung Health/другое
    приложение записывает данные, а Catenna имеет доступ к шагам, калориям, питанию, сну и весу.
    Что именно пришло, видно в журнале диагностики (Настройки → «Журнал диагностики», область `[health]`).
@@ -83,7 +87,10 @@ class MainActivity : FlutterFragmentActivity()
 - Сон: сеансы относятся ко дню пробуждения и записываются в снимок дня; ночь, записанная и часами, и телефоном, считается
   один раз (объединение отрезков). Вес: последний замер дня с его настоящим временем — запись с источником Health Connect
   (ручные замеры не трогаются, видны оба); удалённый вами замер синхронизация не возвращает.
-- Обновляет «сегодня» и недельные графики. Если источник не вернул значение за день — старое не затирается.
+- Обновляет «сегодня» и недельные графики. Если источник не вернул значение за день — старое не затирается. Ноль шагов от
+  плагина значит «записей нет» (запись в Health Connect — не меньше одного шага) и тоже ничего не затирает.
+- Приложение-источник плагин называет в `sourceName`; `sourceId` на Android всегда пустой. Сбой чтения записей (калории, сон,
+  вес, белок) плагин скрывает и отдаёт пустой список — в журнале это честно названо «записей нет или не прочитались».
 - Автосинхронизация при запуске и возврате в приложение, не чаще раза в 2 минуты. «Отключить» выключает её
   (разрешение в системе остаётся — отозвать его можно в Health Connect).
 - iOS (HealthKit) сознательно не подключён: чтение разрешений там скрыто системой и требует отдельной логики.

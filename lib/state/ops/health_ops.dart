@@ -69,7 +69,7 @@ extension HealthOps on AppController {
             if (d.activeCalories != null) _d.activeCalories = d.activeCalories!;
             final p = d.protein;
             if (p != null && p > 0) _d.proteinGrams = p;
-            _touchToday(activitySource: 'health');
+            _touchToday(activitySource: d.steps != null || d.activeCalories != null ? 'health' : null); // иначе числа — прежние, ручные
             if (d.sleepMinutes != null) _recordPastActivity(d.day, sleep: d.sleepMinutes);
           }
           if (d.weight case final w?) _recordHealthWeight(w.at, w.kg);
