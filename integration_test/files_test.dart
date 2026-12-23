@@ -55,6 +55,7 @@ void main() {
     expect(await save(name, long, ['tap Save']), isTrue);
     expect(await open(name), long);
     // приложение открывают уведомлением поверх окна сохранения: окно остаётся, второго приложения над той же базой нет
+    // (Android 12; на Android 14 второй экран не создаёт сама система)
     expect(await save('other.catenna', short, ['relaunch', 'tap $name', 'tap Save', 'tap OK']), isTrue);
     expect(await open(name), short);
     await expectLater(open(name, maxBytes: 2), throwsA(isA<FileTooLargeException>()));

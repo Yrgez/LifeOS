@@ -127,7 +127,7 @@ Java своих плагинов — `packages/*/android/src/test` (Robolectric)
 `./gradlew :backup_folder:testDebugUnitTest :local_reminders:testDebugUnitTest` (нужен Android SDK; новый плагин — в `ci.yml`).
 На настоящем Android (SQLCipher, Keystore, нативные каналы, системные окна файлов, запуск `main()`) —
 `bash .github/scripts/device_tests.sh` на эмуляторе: в чужих окнах нажимает `device_hands.py` по командам теста; в CI это задание
-«Тесты на Android (эмулятор)», отладочная сборка, Android 14. Сам release APK (R8) CI запускает на Android 12 —
+«Тесты на Android (эмулятор)», отладочная сборка, Android 12 и 14. Сам release APK (R8) CI запускает на Android 12 —
 `.github/scripts/release_smoke.sh`. Сценарии экранов — `test/ui_flows_test.dart`.
 В облачной сессии Flutter заранее не установлен — поставить ту же версию, что в CI, до любой проверки:
 ```

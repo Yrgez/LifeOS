@@ -5,7 +5,7 @@
   @device tap <текст>   нажать доступный элемент с таким текстом (без учёта регистра), до минуты ждать его появления
   @device cancel        «Назад», пока окно выбора не закроется
   @device relaunch      запустить приложение поверх открытого окна, как это делает нажатие на уведомление
-Не получилось — выход с ошибкой: её видит device_tests.sh, даже если сам тест этого не заметил.
+Не получилось — выход с ошибкой: device_tests.sh сразу останавливает тесты.
 """
 import re
 import subprocess
@@ -71,8 +71,9 @@ def relaunch():
     wait_picker()
     started = adb("shell", "am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", PKG, "-n", f"{PKG}/.MainActivity")
     print(started, flush=True)
-    if "Warning" in started:  # система обошлась без второго экрана — проверять было бы нечего
-        sys.exit("второй экран не создавался")
+    # Android 14 приравнивает уведомление к значку и второго экрана не создаёт, Android 12 — создаёт
+    if "Warning" in started and int(adb("shell", "getprop", "ro.build.version.sdk")) <= 31:
+        sys.exit("второй экран не создавался — проверять было нечего")
     time.sleep(3)
     screens = [line.strip() for line in adb("shell", "dumpsys", "activity", "activities").splitlines() if re.search(rf"\* Hist .*{re.escape(PKG)}/\.MainActivity", line)]
     print(screens, flush=True)

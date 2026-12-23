@@ -53,10 +53,14 @@ jobs:
           if-no-files-found: ignore
 
   device:
-    name: Тесты на Android (эмулятор)
+    name: Тесты на Android (эмулятор, API ${{ matrix.api-level }})
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [31, 34] # Android 12 — Galaxy S10; второй экран поверх системного окна создаёт только он
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
@@ -76,6 +80,7 @@ jobs:
 
       # Java-код своих плагинов на Robolectric: сорванная запись, смерть процесса под системным окном, пропущенные напоминания
       - name: Тесты своих плагинов
+        if: matrix.api-level == 34 # от эмулятора не зависят — одного раза достаточно
         run: |
           flutter build apk --config-only --debug # создаёт android/gradlew
           cd android && ./gradlew :backup_folder:testDebugUnitTest :local_reminders:testDebugUnitTest
@@ -91,7 +96,7 @@ jobs:
       - name: Интеграционные тесты
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api-level }}
           arch: x86_64
           target: google_apis
           disable-animations: true
