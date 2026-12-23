@@ -22,9 +22,9 @@ fail() {
   exit 1
 }
 
-# wait_for <что ждём> <команда> — до минуты
+# wait_for <что ждём> <команда> — до минуты (tries — число попыток, если нужно дольше)
 wait_for() {
-  for _ in $(seq 60); do
+  for _ in $(seq "${tries:-60}"); do
     if "${@:2}"; then echo "ok: $1"; return; fi
     sleep 1
   done
@@ -59,27 +59,58 @@ adb shell am start -W -n "$handlers"
 wait_for 'пояснение открыто' resumed HealthRationaleActivity
 no_errors
 
+# schedule <JSON> — расписание напоминаний в хранилище плагина и «телефон включили»
+schedule() {
+  adb shell am force-stop "$pkg"
+  cat > prefs.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map><string name="items">$1</string></map>
+XML
+  adb shell mkdir -p "$data/shared_prefs"
+  adb push prefs.xml "$data/shared_prefs/catenna_local_reminders.xml"
+  adb shell "chown -R $owner $data/shared_prefs && chmod 660 $data/shared_prefs/catenna_local_reminders.xml && restorecon -R $data/shared_prefs"
+  adb shell am broadcast --include-stopped-packages -a android.intent.action.BOOT_COMPLETED -n "$receiver"
+}
+owner=$(adb shell stat -c %u:%g "$data" | tr -d '\r')
+
 echo '== Напоминания: пропущенное показать, следующее поставить, после смены пояса — то же местное время'
-adb shell am force-stop "$pkg"
 today=$(adb shell date +%F | tr -d '\r')
 later=$(date -d "$today +3 days" +%F)
-cat > prefs.xml <<XML
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map><string name="items">[{"id":1,"at":"${today}T00:00","title":"Smoke missed","body":"b"},{"id":2,"at":"${later}T21:00","title":"Smoke later","body":"b"}]</string></map>
-XML
-owner=$(adb shell stat -c %u:%g "$data" | tr -d '\r')
-adb shell mkdir -p "$data/shared_prefs"
-adb push prefs.xml "$data/shared_prefs/catenna_local_reminders.xml"
-adb shell "chown -R $owner $data/shared_prefs && chmod 660 $data/shared_prefs/catenna_local_reminders.xml && restorecon -R $data/shared_prefs"
-adb shell am broadcast --include-stopped-packages -a android.intent.action.BOOT_COMPLETED -n "$receiver"
+schedule "[{\"id\":1,\"at\":\"${today}T00:00\",\"title\":\"Smoke missed\",\"body\":\"b\"},{\"id\":2,\"at\":\"${later}T21:00\",\"title\":\"Smoke later\",\"body\":\"b\"}]"
 wait_for 'пропущенное сегодня показано' notified 'Smoke missed'
 wait_for 'следующее — в 21:00 по местному' alarm_is "$(date -u -d "$later 17:00" +%s)000"
 adb shell cmd alarm set-timezone Asia/Tokyo # UTC+9; сообщение о смене пояса рассылает сама система
 wait_for 'после смены пояса — 21:00 по новому' alarm_is "$(date -u -d "$later 12:00" +%s)000"
 if notified 'Smoke later'; then fail 'будущее напоминание показано раньше срока'; fi
 
-echo '== Повторный запуск над той же базой'
+echo '== Режим сна (Doze): телефон лежит без зарядки с погашенным экраном — напоминание всё равно приходит'
+adb shell dumpsys deviceidle enable
+adb shell dumpsys battery unplug
+adb shell input keyevent KEYCODE_SLEEP
+now=$(adb shell date +%s | tr -d '\r')
+schedule "[{\"id\":3,\"at\":\"$(TZ=Asia/Tokyo date -d "@$((now + 60))" +%FT%T)\",\"title\":\"Smoke doze\",\"body\":\"b\"}]"
+wait_for 'будильник поставлен' alarm_is "$((now + 60))000"
+adb shell dumpsys deviceidle force-idle
+idle() { [ "$(adb shell dumpsys deviceidle get deep | tr -d '\r')" = IDLE ]; }
+wait_for 'телефон спит' idle
+came_asleep() {
+  local asleep=1
+  idle || asleep=0
+  if notified 'Smoke doze'; then return 0; fi
+  [ $asleep = 1 ] || fail 'телефон проснулся раньше напоминания — проверка ничего не доказала'
+  return 1
+}
+tries=240 wait_for 'напоминание пришло во сне' came_asleep
+echo "с опозданием не больше чем на $(($(adb shell date +%s | tr -d '\r') - now - 60)) с"
+adb shell dumpsys deviceidle unforce
+adb shell dumpsys battery reset
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+
+echo '== Повторный запуск над той же базой; открытое пояснение Health Connect приложению не мешает'
+adb shell am start -W -n "$pkg/.HealthRationaleActivity"
 adb shell am start -W -n "$pkg/.MainActivity"
 wait_for 'приложение запустилось снова' started 2
+wait_for 'и осталось на экране' resumed MainActivity
 no_errors
 echo 'Release APK на Android 12: всё в порядке'

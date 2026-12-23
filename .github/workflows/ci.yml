@@ -74,6 +74,12 @@ jobs:
 
       - run: flutter pub get
 
+      # Java-код своих плагинов на Robolectric: сорванная запись, смерть процесса под системным окном, пропущенные напоминания
+      - name: Тесты своих плагинов
+        run: |
+          flutter build apk --config-only --debug # создаёт android/gradlew
+          cd android && ./gradlew :backup_folder:testDebugUnitTest :local_reminders:testDebugUnitTest
+
       # аппаратное ускорение эмулятора на раннерах GitHub
       - name: KVM
         run: |
@@ -90,7 +96,7 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: flutter test integration_test --reporter expanded
+          script: bash .github/scripts/device_tests.sh
 
   build-android:
     name: Сборка APK

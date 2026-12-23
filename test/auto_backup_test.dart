@@ -327,6 +327,11 @@ void main() {
       await tester.tap(find.text(tr.backupFolder));
       await tester.pumpAndSettle();
       expect(backup.folder, isNotNull);
+      auth.nextOutcome = AuthOutcome.cancelled; // и отключает копии — тоже
+      await tester.tap(find.text(tr.disableAutoBackup));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(backup.folder, isNotNull);
       await tester.pumpWidget(const SizedBox());
       c.dispose();
     });
@@ -403,6 +408,58 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       c.dispose();
     });
+    testWidgets('данные не прочитаны — выгрузки нет; повреждены — только с согласия и под именем неполной копии', (tester) async {
+      tester.view.physicalSize = const Size(800, 3200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final damaged = AppData.fromJson({...AppData.blank(now: now).toJson(), 'goals': 'не список'}, now: now);
+      for (final (repo, readable) in [(MemoryAppRepository(loadError: StateError('io')), false), (MemoryAppRepository(data: damaged), true)]) {
+        final c = AppController(repo, clock: () => now, saveDelay: const Duration(days: 1), initialData: (n) => AppData.blank(now: n));
+        await c.load();
+        final storage = MemoryBackupStorage();
+        final backup = AutoBackup(controller: c, storage: storage, keys: MemoryKeyStore(), cipher: fastCipher, prefs: prefs, clock: () => now);
+        await backup.init();
+        final security = SecurityService(lock: AppLock(authenticator: FakeAuthenticator(available: false), settings: SecuritySettings()), backupCipher: fastCipher, backup: backup);
+        await tester.pumpWidget(MaterialApp(home: SettingsScreen(key: UniqueKey(), controller: c, security: security)));
+        await tester.pumpAndSettle();
+        Future<void> tap(String text) async {
+          await tester.tap(find.text(text).last);
+          await tester.pumpAndSettle();
+        }
+
+        for (final what in [tr.backupExport, tr.exportEvents]) {
+          await tap(what);
+          if (readable) {
+            expect(find.text(tr.exportPartialMsg), findsOneWidget);
+            await tap(tr.cancel);
+          } else {
+            expect(find.text(tr.exportNotRead), findsOneWidget);
+          }
+          expect(find.byType(AlertDialog), findsNothing, reason: what);
+          expect(storage.savedAs, isEmpty, reason: what);
+        }
+        if (readable) {
+          await tap(tr.backupExport);
+          await tap(tr.exportPartialAction);
+          await tester.enterText(find.widgetWithText(TextField, tr.password), 'надёжный пароль 1');
+          await tester.enterText(find.widgetWithText(TextField, tr.repeatPassword), 'надёжный пароль 1');
+          await tester.runAsync(() async {
+            await tester.tap(find.text(tr.exportAction));
+            await tester.pump();
+            await Future<void>.delayed(const Duration(milliseconds: 500));
+          });
+          await tester.pumpAndSettle();
+          expect(storage.savedAs.keys.single, startsWith('catenna-partial-'));
+          expect(backupTimeOf(storage.savedAs.keys.single), isNull); // очистка старых копий её не считает
+        }
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+        c.dispose();
+      }
+    });
+
     testWidgets('ручная копия: по умолчанию — файлом (не через буфер), в буфер — с пометкой «конфиденциально»', (tester) async {
       tester.view.physicalSize = const Size(360, 2400);
       tester.view.devicePixelRatio = 1;

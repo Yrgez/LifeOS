@@ -120,7 +120,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _exportData(String what, String Function() text, String fileName) async {
-    if (await _confirmed(tr.lockConfirmExport)) await _export(what, text(), fileName);
+    if (!await _confirmed(tr.lockConfirmExport) || !mounted) return;
+    if (await confirmExportable(context, c)) await _export(what, text(), fileName);
   }
 
   Future<void> _editStepsGoal() async {
@@ -266,6 +267,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _backupDisable(AutoBackup b) async {
+    if (!await _confirmed(tr.lockConfirmProtection) || !mounted) return;
     final ok = await confirmDialog(context,
         title: tr.disableAutoBackupQ,
         message: tr.disableAutoBackupMsg,
@@ -276,7 +278,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   List<Widget> _backupTiles(AutoBackup? b) {
     final restore = _tile(Icons.settings_backup_restore, tr.restoreFromFile, tr.restoreFromFileHint,
-        onTap: () => restoreFromFile(context, c, cipher: security.backupCipher));
+        onTap: () async {
+      if (await _confirmed(tr.lockConfirmReplace) && mounted) await restoreFromFile(context, c, cipher: security.backupCipher);
+    });
     if (b == null || !b.supported) return [restore];
     final now = c.now;
     final days = daysSinceBackup(b.lastAt, now);
@@ -334,6 +338,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _loadDemo() async {
+    if (!await _confirmed(tr.lockConfirmReplace) || !mounted) return;
     final ok = await confirmDialog(
       context,
       title: tr.loadSampleDataQ,
@@ -347,6 +352,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _reset() async {
+    if (!await _confirmed(tr.lockConfirmReplace) || !mounted) return;
     final r = await showFormDialog(
       context,
       title: tr.resetAllData,
@@ -457,7 +463,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (r == null || !mounted) return;
     final sec = int.parse(r['t']!);
     if (sec > lock.timeoutSec && !await _confirmed(tr.lockConfirmProtection)) return; // позже — значит слабее
-    await lock.setTimeout(sec);
+    if (!await lock.setTimeout(sec) && mounted) showToast(context, tr.lockNotSaved);
+  }
+
+  Future<void> _toggleScreenProtection(bool value) async {
+    if (!await lock.setScreenProtection(value) && mounted) showToast(context, tr.lockNotSaved);
   }
 
   Future<void> _toggleEncryption(bool value) async {
@@ -482,6 +492,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _resetStorage() async {
+    if (!await _confirmed(tr.lockConfirmReplace) || !mounted) return;
     final r = await showFormDialog(
       context,
       title: tr.resetStorage,
@@ -559,7 +570,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             tr.hideContent,
             tr.hideContentHint,
             lock.screenProtection,
-            lock.setScreenProtection,
+            _toggleScreenProtection,
           ),
           if (security.encryptionSupported)
             _switchTile(
@@ -609,7 +620,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             if (!await _confirmed(tr.lockConfirmExport) || !mounted) return;
             await exportBackup(context, c, cipher: security.backupCipher, storage: security.backup?.storage);
           }),
-          _tile(Icons.download, tr.copyFromClipboard, tr.copyFromClipboardHint, onTap: () => importBackupDialog(context, c, cipher: security.backupCipher)),
+          _tile(Icons.download, tr.copyFromClipboard, tr.copyFromClipboardHint, onTap: () async {
+            if (await _confirmed(tr.lockConfirmReplace) && mounted) await importBackupDialog(context, c, cipher: security.backupCipher);
+          }),
           _tile(Icons.auto_awesome, tr.loadSampleData, tr.loadSampleDataHint, onTap: _loadDemo),
           _tile(Icons.delete_forever, tr.resetAllData, tr.startFromScratch, danger: true, onTap: _reset),
         ]),

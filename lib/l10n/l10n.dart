@@ -3,7 +3,7 @@ import 'dart:ui' show Locale;
 
 import 'app_localizations.dart';
 
-export 'app_localizations.dart' show AppLocalizations;
+export 'app_localizations.dart' show AppLocalizations, lookupAppLocalizations;
 
 // Язык интерфейса. Тексты — в lib/l10n/app_en.arb (шаблон, основной язык) и app_ru.arb; классы создаёт gen-l10n.
 // Текущий язык — глобальный, как валюта: тексты нужны и ядру (хроника, экспорт, обзор), где нет BuildContext.

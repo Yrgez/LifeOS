@@ -21,6 +21,20 @@ import '../../l10n/l10n.dart';
 /// Предел файла копии: десятилетия журналов — единицы мегабайт; больше — точно не наша копия.
 const maxBackupFileBytes = 100 * 1024 * 1024;
 
+/// Можно ли выгружать данные: непрочитанные — нет (файл вышел бы пустым, а выглядел бы как копия); если часть записей
+/// повреждена — только когда человек знает, что в файле их не будет.
+Future<bool> confirmExportable(BuildContext context, AppController c) async {
+  if (!c.loaded) {
+    AppLog.w('backup', 'export refused: data was not read');
+    showToast(context, tr.exportNotRead);
+    return false;
+  }
+  if (!c.dataDamaged) return true;
+  final ok = await confirmDialog(context, title: tr.exportPartialQ, message: tr.exportPartialMsg, confirmLabel: tr.exportPartialAction);
+  AppLog.w('backup', ok ? 'exporting partially read data: confirmed' : 'exporting partially read data: declined');
+  return ok;
+}
+
 /// Резервная копия: экспорт файлом через системное «Сохранить как» (по умолчанию, где оно есть) или в буфер обмена,
 /// по желанию — с шифрованием паролем. Зашифрованная копия — JSON-контейнер AES-256-GCM; без пароля её не прочитать,
 /// а пароль не восстановить. Файл не проходит через буфер обмена: его не сохранит история клавиатуры.
@@ -30,6 +44,7 @@ Future<void> exportBackup(
   BackupCipher cipher = const BackupCipher(useIsolate: true),
   BackupStorage? storage,
 }) async {
+  if (!await confirmExportable(context, c) || !context.mounted) return;
   final canSave = storage != null && storage is! UnsupportedBackupStorage;
   final r = await showFormDialog(
     context,
@@ -62,7 +77,8 @@ Future<void> exportBackup(
     if (!context.mounted) return;
   }
   if (canSave && r['dest'] != 'clip') {
-    final name = backupFileName(c.now);
+    // неполная копия — под другим именем: полную она не вытеснит из хранимых и через год за полную не сойдёт
+    final name = c.dataDamaged ? backupFileName(c.now).replaceFirst('-backup-', '-partial-') : backupFileName(c.now);
     String message;
     try {
       if (!await storage.saveAs(name, utf8.encode(text), 'application/octet-stream')) {

@@ -2,7 +2,6 @@ package dev.catenna.backup_folder;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.UriPermission;
@@ -45,6 +44,8 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
     private static final int PICK_FOLDER = 0x4C05;
     private static final int SAVE_AS = 0x4C07;
     private static final int OPEN_FILE = 0x4C09;
+    /** Прежнее содержимое файла держится в памяти до конца записи только такого размера (копия за десятилетия — единицы мегабайт). */
+    private static final int KEPT_BYTES = 16 * 1024 * 1024;
 
     private MethodChannel channel;
     private Context context;
@@ -205,29 +206,64 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
         byte[] bytes = pendingSaveBytes;
         pendingSave = null;
         pendingSaveBytes = null;
-        if (result == null) return true;
-        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null || bytes == null) {
+        Uri doc = resultCode != Activity.RESULT_OK || data == null ? null : data.getData();
+        if (result == null || bytes == null) {
+            // система закрыла приложение, пока был открыт диалог: писать нечего, а созданный диалогом пустой файл выглядел бы копией
+            if (doc != null) io.execute(() -> deleteIfEmpty(doc));
+            return true;
+        }
+        if (doc == null) {
             result.success(false); // отменено
             return true;
         }
-        Uri doc = data.getData();
         background(result, () -> {
-            ContentResolver r = context.getContentResolver();
-            try (OutputStream out = r.openOutputStream(doc, "w")) {
-                if (out == null) throw new FolderException("File is not writable");
-                out.write(bytes);
-                out.flush();
+            byte[] was = readOrNull(doc, KEPT_BYTES);
+            try {
+                write(doc, bytes);
             } catch (Exception e) {
-                // недописанный файл не оставляем
-                try {
-                    DocumentsContract.deleteDocument(r, doc);
-                } catch (Exception ignored) {
+                // недописанный новый файл не оставляем; в прежний, который человек решил заменить, возвращаем его содержимое
+                if (was != null && was.length == 0) {
+                    delete(doc);
+                } else if (was != null) {
+                    try {
+                        write(doc, was);
+                    } catch (Exception ignored) {
+                    }
                 }
                 throw e;
             }
             return true;
         });
         return true;
+    }
+
+    private void write(Uri doc, byte[] bytes) throws Exception {
+        // «t» — обрезать: без него с Android 10 от более длинного прежнего файла остаётся хвост, и копия не открывается
+        try (OutputStream out = context.getContentResolver().openOutputStream(doc, "wt")) {
+            if (out == null) throw new FolderException("File is not writable");
+            out.write(bytes);
+            out.flush();
+        }
+    }
+
+    /** null — файл не читается или больше предела. */
+    private byte[] readOrNull(Uri doc, int maxBytes) {
+        try {
+            return read(doc, maxBytes);
+        } catch (Exception | OutOfMemoryError e) {
+            return null;
+        }
+    }
+
+    private void deleteIfEmpty(Uri doc) {
+        if (readOrNull(doc, 0) != null) delete(doc); // больше нуля байт не прочитать — значит, пуст
+    }
+
+    private void delete(Uri doc) {
+        try {
+            DocumentsContract.deleteDocument(context.getContentResolver(), doc);
+        } catch (Exception ignored) {
+        }
     }
 
     /** Выбор одного файла для чтения. Тип не ограничен: на части телефонов фильтр по типу прячет нужные CSV. */
@@ -268,15 +304,22 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
         return true;
     }
 
-    /** Имя и содержимое файла. Больше предела не читается: размер источник может и не назвать, поэтому считаются сами байты. */
+    /** Имя и содержимое файла. */
     private Map<String, Object> readFile(Uri doc, int maxBytes) throws Exception {
-        ContentResolver r = context.getContentResolver();
         String name = null;
-        try (Cursor c = r.query(doc, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+        try (Cursor c = context.getContentResolver().query(doc, new String[]{OpenableColumns.DISPLAY_NAME}, null, null)) {
             if (c != null && c.moveToFirst()) name = c.getString(0);
         }
+        Map<String, Object> out = new HashMap<>();
+        out.put("bytes", read(doc, maxBytes));
+        out.put("name", name == null ? "" : name);
+        return out;
+    }
+
+    /** Содержимое файла. Больше предела не читается: размер источник может и не назвать, поэтому считаются сами байты. */
+    private byte[] read(Uri doc, int maxBytes) throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (InputStream in = r.openInputStream(doc)) {
+        try (InputStream in = context.getContentResolver().openInputStream(doc)) {
             if (in == null) throw new FolderException("File is not readable");
             byte[] chunk = new byte[64 * 1024];
             for (int n = in.read(chunk); n >= 0; n = in.read(chunk)) {
@@ -284,10 +327,7 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
                 bytes.write(chunk, 0, n);
             }
         }
-        Map<String, Object> out = new HashMap<>();
-        out.put("name", name == null ? "" : name);
-        out.put("bytes", bytes.toByteArray());
-        return out;
+        return bytes.toByteArray();
     }
 
     /**
@@ -369,26 +409,19 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
 
     private String folderName(Uri tree) {
         String[] cols = {DocumentsContract.Document.COLUMN_DISPLAY_NAME};
-        try (Cursor c = context.getContentResolver().query(folderDoc(tree), cols, null, null, null)) {
+        try (Cursor c = context.getContentResolver().query(folderDoc(tree), cols, null, null)) {
             if (c != null && c.moveToFirst()) return c.getString(0);
         }
         return null;
     }
 
     private String writeFile(Uri tree, String name, byte[] bytes, String mime) throws Exception {
-        ContentResolver r = context.getContentResolver();
-        Uri doc = DocumentsContract.createDocument(r, folderDoc(tree), mime == null ? "application/octet-stream" : mime, name);
+        Uri doc = DocumentsContract.createDocument(context.getContentResolver(), folderDoc(tree), mime == null ? "application/octet-stream" : mime, name);
         if (doc == null) throw new FolderException("The folder refused to create the file");
-        try (OutputStream out = r.openOutputStream(doc, "w")) {
-            if (out == null) throw new FolderException("File is not writable");
-            out.write(bytes);
-            out.flush();
+        try {
+            write(doc, bytes);
         } catch (Exception e) {
-            // недописанный файл не оставляем — его нельзя было бы восстановить
-            try {
-                DocumentsContract.deleteDocument(r, doc);
-            } catch (Exception ignored) {
-            }
+            delete(doc); // недописанный файл не оставляем — его нельзя было бы восстановить
             throw e;
         }
         return DocumentsContract.getDocumentId(doc);
@@ -404,7 +437,7 @@ public class BackupFolderPlugin implements FlutterPlugin, MethodChannel.MethodCa
                 DocumentsContract.Document.COLUMN_MIME_TYPE,
         };
         List<Map<String, Object>> out = new ArrayList<>();
-        try (Cursor c = context.getContentResolver().query(children, cols, null, null, null)) {
+        try (Cursor c = context.getContentResolver().query(children, cols, null, null)) {
             while (c != null && c.moveToNext()) {
                 if (DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(4))) continue;
                 Map<String, Object> m = new HashMap<>();

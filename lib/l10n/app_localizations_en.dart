@@ -1584,6 +1584,27 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get exportNotRead =>
+      'Your data was not read, so the file would be empty. Restart the app.';
+
+  @override
+  String get exportPartialAction => 'Save the incomplete file';
+
+  @override
+  String get exportPartialMsg =>
+      'Some records are damaged and will not be in the file. Keep your earlier full backups.';
+
+  @override
+  String get exportPartialQ => 'Your data was read only in part';
+
+  @override
+  String get lockConfirmReplace => 'Confirm to replace or erase your data';
+
+  @override
+  String get lockNotSaved =>
+      'The setting was not saved. Check the free space and try again.';
+
+  @override
   String progressionLine(Object? p0, Object? p1, Object? p2, Object? p3) {
     return '$p0 → $p1: $p2 → $p3';
   }

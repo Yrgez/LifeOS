@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:catenna/core/currency.dart';
 import 'package:catenna/core/statement_import.dart';
+import 'package:catenna/core/utils.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/data/sqlite_app_repository.dart';
@@ -176,6 +177,13 @@ void main() {
       expect([for (final r in p.rejected) r.line], [6, 7]);
       expect(p.rejected.first.reason, contains('дата'));
       expect(p.rejected.last.reason, contains('сумма'));
+    });
+
+    test('строка с датой из будущего отвергается с причиной; завтрашняя — нет: пояс банка бывает впереди', () {
+      String row(int shift) => dayKey(DateTime(now.year, now.month, now.day + shift));
+      final p = parseStatement('Дата,Описание,Сумма\n${row(0)},Кофе,-100\n${row(1)},Ночной поезд,-200\n${row(3)},Опечатка в годе,-300', const ColumnMapping(date: 0, amount: 2, note: 1), now: now);
+      expect([for (final r in p.rows) r.note], ['Кофе', 'Ночной поезд']);
+      expect([for (final r in p.rejected) (r.line, r.code)], [(4, 'future')]);
     });
 
     test('отдельные колонки «приход» и «расход»', () {

@@ -1148,6 +1148,12 @@
       }
     }
   },
+  "exportNotRead": "Your data was not read, so the file would be empty. Restart the app.",
+  "exportPartialAction": "Save the incomplete file",
+  "exportPartialMsg": "Some records are damaged and will not be in the file. Keep your earlier full backups.",
+  "exportPartialQ": "Your data was read only in part",
+  "lockConfirmReplace": "Confirm to replace or erase your data",
+  "lockNotSaved": "The setting was not saved. Check the free space and try again.",
   "progressionLine": "{p0} → {p1}: {p2} → {p3}",
   "@progressionLine": {
     "placeholders": {

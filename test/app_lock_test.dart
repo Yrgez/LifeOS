@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:catenna/l10n/l10n.dart';
 import 'package:catenna/security/app_lock.dart';
 import 'package:catenna/security/biometric_authenticator.dart';
 import 'package:catenna/security/device_uptime.dart';
@@ -343,5 +344,32 @@ void main() {
       expect(s.screenProtection, isFalse);
       expect(s.lockTimeoutSec, 30);
     });
+
+    test('не прочитались — блокировка считается включённой; не записались — остаётся прежнее, и это сказано', () async {
+      final s = await SecuritySettings.load(_BrokenPrefs());
+      expect(s.lockEnabled, isTrue);
+      final l = AppLock(authenticator: auth, settings: s, screen: screen)..start();
+      expect(l.locked, isTrue);
+      expect(await l.unlock(), AuthOutcome.success);
+
+      expect(await l.setEnabled(false), AuthOutcome.notAvailable);
+      expect((l.enabled, l.message), (true, tr.lockNotSaved));
+      expect(await l.setTimeout(300), isFalse);
+      expect(l.timeoutSec, 30);
+      expect(await l.setScreenProtection(true), isFalse);
+      expect((l.screenProtection, screen.secure), (false, false));
+    });
   });
+}
+
+/// Хранилище настроек, которое не читается и не пишется.
+class _BrokenPrefs implements SharedPreferences {
+  @override
+  int? getInt(String key) => throw StateError('broken');
+  @override
+  Future<bool> setBool(String key, bool value) async => false;
+  @override
+  Future<bool> setInt(String key, int value) async => false;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }

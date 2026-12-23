@@ -174,6 +174,36 @@ void main() {
       expect(c.proteinGrams, 120);
     });
 
+    test('белок прошлого дня дополняется, как и шаги: ужин записали после последнего открытия приложения', () async {
+      final yesterday = DateTime(2026, 10, 23);
+      src.data = {yesterday: HealthDay(yesterday, steps: 9000, protein: 135), DateTime(2026, 10, 22): HealthDay(DateTime(2026, 10, 22), protein: 0)};
+      now = DateTime(2026, 10, 22, 14);
+      final c = make();
+      await c.load();
+      c.updateHealth(protein: 70);
+      now = DateTime(2026, 10, 23, 14);
+      c.updateHealth(protein: 60);
+      now = DateTime(2026, 10, 24, 9);
+      await c.connectHealth();
+      expect((c.snapshotFor(yesterday)!.protein, c.snapshotFor(yesterday)!.steps), (135, 9000));
+      expect(c.snapshotFor(DateTime(2026, 10, 22))!.protein, 70); // ноль источника — «нет записей», введённое остаётся
+      expect(c.snapshotFor(now)!.protein, isNull);
+    });
+
+    test('полночь во время чтения: прочитанное остаётся за своим днём', () async {
+      final day = DateTime(2026, 10, 24);
+      src.data = {day: HealthDay(day, steps: 9000, activeCalories: 400, protein: 90, sleepMinutes: 450)};
+      final c = make(data: AppData.blank(now: now));
+      await c.load();
+      now = DateTime(2026, 10, 24, 23, 59, 59);
+      final sync = c.connectHealth();
+      now = DateTime(2026, 10, 25, 0, 0, 3);
+      await sync;
+      final x = c.snapshotFor(day)!;
+      expect((x.steps, x.activeCalories, x.protein, x.sleepMinutes), (9000, 400, 90, 450));
+      expect((c.dailySteps, c.activeCalories, c.proteinGrams), (null, null, null)); // за новый день данных ещё нет
+    });
+
     test('нулевой белок из источника не затирает ручной ввод', () async {
       src.data = {
         DateTime(2026, 10, 24): HealthDay(DateTime(2026, 10, 24), steps: 5000, protein: 0),

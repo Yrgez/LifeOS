@@ -35,6 +35,16 @@ android {
     }
 
     defaultConfig {
-        minSdk = 24
+        minSdk = 26
     }
+
+    // тесты плагина: `cd android && ./gradlew :backup_folder:testDebugUnitTest`
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16.1")
 }

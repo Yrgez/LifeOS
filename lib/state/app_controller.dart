@@ -133,6 +133,9 @@ class AppController extends ChangeNotifier {
   /// true — последняя попытка чтения хранилища провалилась (UI показывает предупреждение).
   bool get loadFailed => _loadFailed;
 
+  /// Часть записей повреждена и не прочитана: на экранах и в выгрузке их нет.
+  bool get dataDamaged => _d.damaged.isNotEmpty;
+
   /// Последнее сохранение не удалось: изменения пока только в памяти (повтор идёт сам).
   bool get saveFailing => _saveFailures > 0;
 
@@ -535,14 +538,15 @@ class AppController extends ChangeNotifier {
   }
 
   /// Данные источника за прошедший день (Health Connect): дополняют снимок того дня.
-  void _recordPastActivity(DateTime day, {int? steps, int? calories, int? sleep}) {
-    if (steps == null && calories == null && sleep == null) return;
+  void _recordPastActivity(DateTime day, {int? steps, int? calories, int? protein, int? sleep}) {
+    if (steps == null && calories == null && protein == null && sleep == null) return;
     final key = dayKey(day);
     final existing = _d.snapshots[key];
     final x = existing ?? DaySnapshot(day: key);
     final before = existing?.signature;
     if (steps != null) x.steps = steps;
     if (calories != null) x.activeCalories = calories;
+    if (protein != null) x.protein = protein;
     if (sleep != null) x.sleepMinutes = sleep;
     if (steps != null || calories != null) x.activitySource = 'health';
     _putSnapshot(x, before);
