@@ -2,6 +2,8 @@
 # Интеграционные тесты на эмуляторе или телефоне с английским языком системы. Системные окна нажимает device_hands.py.
 set -euo pipefail
 
+# «Загрузился» система говорит раньше, чем подключит общую память: папка, созданная до этого, ей не принадлежит, и файл в ней не создать
+timeout 120 bash -c 'until adb shell sm list-volumes emulated | grep -q " mounted"; do sleep 1; done' || { echo '::error::общая память не подключилась'; exit 1; }
 adb shell mkdir -p /sdcard/CatennaTest
 python3 .github/scripts/device_hands.py &
 hands=$!
