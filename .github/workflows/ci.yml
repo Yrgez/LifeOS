@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           # версия закреплена: сборка для Android отключает Impeller (AndroidManifest.xml), а в новых версиях Flutter
@@ -80,7 +80,7 @@ jobs:
           cache: maven
           cache-dependency-path: packages/*/android/build.gradle.kts
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           flutter-version: 3.50.1
@@ -111,7 +111,7 @@ jobs:
           java-version: '21'
           cache: gradle # зависимости — из кэша: отказ Maven Central (429) не роняет проверку; сборка выпуска кэшу не доверяет
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           flutter-version: 3.50.1
@@ -155,7 +155,7 @@ jobs:
           java-version: '21'
           cache: gradle # зависимости — из кэша: отказ Maven Central (429) не роняет проверку; сборка выпуска кэшу не доверяет
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           # версия закреплена: сборка для Android отключает Impeller (AndroidManifest.xml), а в новых версиях Flutter
