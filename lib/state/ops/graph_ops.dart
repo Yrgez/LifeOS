@@ -114,7 +114,7 @@ extension GraphOps on AppController {
   /// Собирает граф из того, что уже есть в жизни: узел на каждый процесс (кроме прекращённых) и цель,
   /// связь «процесс → цель», если процесс указан для цели. Уже нарисованное не трогает, дубликатов не создаёт.
   ({int nodes, int edges}) graphFromEntities() {
-    final before = _d.graphNodes.length;
+    final before = _d.graphNodes.toSet();
     for (final p in _d.processes) {
       if (p.status != ProcessStatus.stopped) addNodeFor(NodeRef(NodeRef.process, p.id));
     }
@@ -130,7 +130,9 @@ extension GraphOps on AppController {
         if (to != null && addEdge(from.id, to.id, kind: EdgeKind.supports)) edges++;
       }
     }
-    return (nodes: _d.graphNodes.length - before, edges: edges);
+    final added = [for (final n in _d.graphNodes) if (!before.contains(n)) n];
+    if (added.isNotEmpty) _commit(() => _layoutInCircle(added)); // новые — сразу по кругу, а не кучей; расставленное человеком не трогаем
+    return (nodes: added.length, edges: edges);
   }
 
   /// Чем подтверждается связь в журналах — для связей между процессами и целями. null — узлы не связаны
@@ -165,12 +167,13 @@ extension GraphOps on AppController {
 
   void autoLayoutRadial() {
     if (_d.graphNodes.isEmpty) return;
-    _commit(() {
-      final n = _d.graphNodes.length;
-      for (int i = 0; i < n; i++) {
-        final angle = (2 * pi * i) / n - pi / 2;
-        _d.graphNodes[i].position = Offset(0.5 + cos(angle) * 0.36, 0.5 + sin(angle) * 0.36);
-      }
-    });
+    _commit(() => _layoutInCircle(_d.graphNodes));
+  }
+
+  static void _layoutInCircle(List<GraphNode> nodes) {
+    for (final (i, n) in nodes.indexed) {
+      final angle = 2 * pi * i / nodes.length - pi / 2;
+      n.position = Offset(0.5 + cos(angle) * 0.36, 0.5 + sin(angle) * 0.36);
+    }
   }
 }

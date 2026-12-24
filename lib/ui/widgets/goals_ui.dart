@@ -13,44 +13,47 @@ import '../screens/events_screen.dart';
 import 'confirm_dialog.dart';
 import 'form_dialog.dart';
 import 'process_ui.dart' show knownSum;
+import 'toast.dart';
 import '../../l10n/l10n.dart';
+
+/// Срок цели: с сегодняшнего дня; уже записанный прошедший срок можно оставить. Пусто — без срока.
+FieldSpec _deadlineField(AppController c, DateTime? deadline) {
+  final today = dateOnly(c.now);
+  return FieldSpec('dl', tr.deadline,
+      help: tr.emptyNoDeadline,
+      initial: deadline == null ? '' : fmtDate(deadline),
+      dates: (first: deadline != null && deadline.isBefore(today) ? deadline : today, last: DateTime(today.year + 100)),
+      clearable: true);
+}
 
 /// Диалог создания цели.
 Future<void> showNewGoalDialog(BuildContext context, AppController c) async {
-  final r = await showFormDialog(
+  await showFormDialog(
     context,
-    title: tr.goalNewOkr,
+    title: tr.goalNew,
     actionLabel: tr.create,
-    accent: AppColors.accent,
-    actionTextColor: Colors.black,
     fields: [
-      FieldSpec('t', tr.goalWording),
+      FieldSpec('t', tr.goalWording, check: checkFilled),
       FieldSpec('c', tr.category, initial: tr.goalCategoryDefault),
-      FieldSpec('dl', tr.deadlineField, help: tr.canBeEmpty),
+      _deadlineField(c, null),
       FieldSpec('cp', tr.checkpoints, help: tr.eachOnNewLine, lines: 4),
     ],
-    validate: (v) => v['t']!.isNotEmpty && (v['dl']!.isEmpty || parseDate(v['dl']!) != null),
+    onSubmit: (v) => c.addGoal(v['t']!, v['c']!, v['cp']!.split('\n'), deadline: parseDate(v['dl']!)) ? null : tr.notSavedCheckFields,
   );
-  if (r == null) return;
-  c.addGoal(r['t']!, r['c']!, r['cp']!.split('\n'), deadline: parseDate(r['dl']!));
 }
 
 Future<void> showEditGoalDialog(BuildContext context, AppController c, GlobalGoal g) async {
-  final r = await showFormDialog(
+  await showFormDialog(
     context,
     title: tr.goalEdit,
     actionLabel: tr.save,
-    accent: AppColors.accent,
-    actionTextColor: Colors.black,
     fields: [
-      FieldSpec('t', tr.goalWording, initial: g.title),
+      FieldSpec('t', tr.goalWording, initial: g.title, check: checkFilled),
       FieldSpec('c', tr.category, initial: g.category),
-      FieldSpec('dl', tr.deadlineField, help: tr.emptyNoDeadline, initial: g.deadline == null ? '' : fmtDate(g.deadline!)),
+      _deadlineField(c, g.deadline),
     ],
-    validate: (v) => v['t']!.isNotEmpty && (v['dl']!.isEmpty || parseDate(v['dl']!) != null),
+    onSubmit: (v) => c.updateGoal(g.id, title: v['t']!, category: v['c']!, deadline: parseDate(v['dl']!)) ? null : tr.notSavedCheckFields,
   );
-  if (r == null) return;
-  c.updateGoal(g.id, title: r['t']!, category: r['c']!, deadline: parseDate(r['dl']!));
 }
 
 /// Часы плана для поля ввода: до сотых, чтобы сохранение без правки не меняло минуты (145 мин → 2,42 ч → 145 мин).
@@ -59,36 +62,29 @@ String _planHours(int minutes) => (minutes / 60).toStringAsFixed(2).replaceFirst
 /// План ресурсов цели: сколько часов и рублей вы готовы вложить. Пустое поле — не задано.
 Future<void> showGoalPlanDialog(BuildContext context, AppController c, GlobalGoal g) async {
   final p = g.plan;
-  bool ok(num? Function(String) parse, String s) => s.trim().isEmpty || (parse(s) ?? -1) > 0;
-  final r = await showFormDialog(
+  int minutes(String s) => ((parseNum(s) ?? 0) * 60).round();
+  await showFormDialog(
     context,
     title: tr.goalPlan,
     actionLabel: tr.save,
-    accent: AppColors.accent,
-    actionTextColor: Colors.black,
     fields: [
-      FieldSpec('h', tr.timeHours, help: tr.emptyNotSet, numeric: true, initial: p?.minutes == null ? '' : _planHours(p!.minutes!)),
-      FieldSpec('m', tr.moneyCur(cur), help: tr.emptyNotSet, numeric: true, initial: p?.money?.toString() ?? ''),
+      FieldSpec('h', tr.timeHours, help: tr.emptyNotSet, numeric: true, initial: p?.minutes == null ? '' : _planHours(p!.minutes!),
+          check: (v) => checkDecimal(0, 100000, optional: true)(v) ?? (v.isEmpty || minutes(v) > 0 ? null : tr.numberNeeded(fmtDec(0.5)))),
+      FieldSpec('m', tr.moneyCur(cur), help: tr.emptyNotSet, numeric: true, initial: p?.money?.toString() ?? '', check: checkAmount(optional: true)),
     ],
-    validate: (v) => ok((s) => ((parseNum(s) ?? 0) * 60).round(), v['h']!) && ok(parseAmount, v['m']!),
-    invalidHint: tr.notSavedCheckAmount(fmtCur(1), fmtCur(kMaxAmount)),
+    onSubmit: (v) => c.setGoalPlan(g.id, GoalPlan(minutes: v['h']!.isEmpty ? null : minutes(v['h']!), money: parseAmount(v['m']!))) ? null : tr.notSavedCheckFields,
   );
-  if (r == null) return;
-  final h = parseNum(r['h']!), m = parseAmount(r['m']!);
-  c.setGoalPlan(g.id, GoalPlan(minutes: h == null ? null : (h * 60).round(), money: m));
 }
 
-/// Диалог добавления чекпоинта: ручной или привязанный к метрике (выполняется автоматически).
+/// Диалог добавления чекпоинта: ручной или привязанный к метрике (выполняется автоматически). Видны только поля выбранного вида.
 Future<void> showAddCheckpointDialog(BuildContext context, AppController c, GlobalGoal g) async {
   final muscleOptions = {for (final e in c.muscles.entries) e.key: e.value.name};
-  // 1RM бывает дробным, деньги — целые
-  double? target(Map<String, String> v) => v['k'] == MetricLink.oneRM ? parseNum(v['v']!) : parseAmount(v['v']!)?.toDouble();
-  final r = await showFormDialog(
+  bool oneRm(Map<String, String> v) => v['k'] == MetricLink.oneRM;
+  bool manual(Map<String, String> v) => v['k'] == 'manual';
+  await showFormDialog(
     context,
     title: tr.checkpointNew,
     actionLabel: tr.add,
-    accent: AppColors.accent,
-    actionTextColor: Colors.black,
     fields: [
       FieldSpec('k', tr.type, initial: 'manual', options: {
         'manual': tr.manually,
@@ -96,35 +92,31 @@ Future<void> showAddCheckpointDialog(BuildContext context, AppController c, Glob
         MetricLink.netWorth: tr.autoNetWorth,
         MetricLink.income: tr.autoIncome,
       }),
-      FieldSpec('t', tr.name, help: tr.autoCanBeEmpty),
-      FieldSpec('m', tr.muscle, help: tr.onlyFor1rm, initial: muscleOptions.keys.contains('chest') ? 'chest' : muscleOptions.keys.first, options: muscleOptions),
-      FieldSpec('v', tr.targetValue, help: tr.targetValueHelp(cur), numeric: true),
+      FieldSpec('t', tr.name, visibleIf: manual, check: checkFilled),
+      FieldSpec('m', tr.muscle, visibleIf: oneRm, initial: muscleOptions.containsKey('chest') ? 'chest' : muscleOptions.keys.first, options: muscleOptions),
+      // 1RM бывает дробным, деньги — целые
+      FieldSpec('kg', tr.targetKg, visibleIf: oneRm, numeric: true, check: checkDecimal(1, WorkoutSet.maxWeight)),
+      FieldSpec('a', tr.targetCur(cur), visibleIf: (v) => !manual(v) && !oneRm(v), numeric: true, check: checkAmount()),
+      FieldSpec('at', tr.name, help: tr.autoCanBeEmpty, visibleIf: (v) => !manual(v)),
     ],
-    validate: (v) => v['k'] == 'manual' ? v['t']!.isNotEmpty : (target(v) ?? 0) > 0,
-  );
-  if (r == null) return;
-  final kind = r['k']!;
-  c.addCheckpoint(
-    g.id,
-    r['t']!,
-    link: kind == 'manual'
-        ? null
-        : MetricLink(kind: kind, muscleId: kind == MetricLink.oneRM ? r['m'] : null, target: target(r)!),
+    onSubmit: (v) {
+      final link = manual(v)
+          ? null
+          : MetricLink(kind: v['k']!, muscleId: oneRm(v) ? v['m'] : null, target: oneRm(v) ? parseNum(v['kg']!)! : parseAmount(v['a']!)!.toDouble());
+      return c.addCheckpoint(g.id, v[link == null ? 't' : 'at']!, link: link) ? null : tr.notSavedCheckFields;
+    },
   );
 }
 
 /// Закрыть цель: она остаётся в истории, причина — словами человека.
 Future<void> showCloseGoalDialog(BuildContext context, AppController c, GlobalGoal g) async {
-  final r = await showFormDialog(
+  await showFormDialog(
     context,
     title: tr.goalClose,
-    actionLabel: tr.close,
-    accent: AppColors.accent,
-    actionTextColor: Colors.black,
+    actionLabel: tr.goalClose,
     fields: [FieldSpec('n', tr.why, help: tr.whyCloseHelp)],
+    onSubmit: (v) => c.closeGoal(g.id, note: v['n']!) ? null : tr.notSavedCheckFields,
   );
-  if (r == null) return;
-  c.closeGoal(g.id, note: r['n']!);
 }
 
 /// Удалить цель навсегда — только после подтверждения; закрыть — обычный путь.
@@ -225,7 +217,7 @@ class GoalCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(tr.noCheckpoints, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                 ),
-              for (int i = 0; i < goal.checkpoints.length; i++) _checkpointRow(i, goal.checkpoints[i]),
+              for (int i = 0; i < goal.checkpoints.length; i++) _checkpointRow(context, i, goal.checkpoints[i]),
               GoalResources(controller: c, goal: goal),
             ],
           ),
@@ -258,7 +250,7 @@ class GoalCard extends StatelessWidget {
     );
   }
 
-  Widget _checkpointRow(int index, GoalCheckpoint cp) {
+  Widget _checkpointRow(BuildContext context, int index, GoalCheckpoint cp) {
     final link = cp.link;
     final current = link == null ? null : c.metricValue(link);
     return Row(
@@ -323,7 +315,10 @@ class GoalCard extends StatelessWidget {
         IconButton(
           icon: const Icon(Icons.close, color: AppColors.muted, size: 16),
           tooltip: tr.checkpointDelete,
-          onPressed: () => c.removeCheckpoint(goal.id, index),
+          onPressed: () {
+            final removed = c.removeCheckpoint(goal.id, index);
+            if (removed != null) showToast(context, tr.checkpointDeleted, action: tr.undo, onAction: () => c.restoreCheckpoint(goal.id, index, removed));
+          },
         ),
       ],
     );

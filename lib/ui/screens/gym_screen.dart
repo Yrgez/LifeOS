@@ -162,7 +162,7 @@ class _GymScreenState extends State<GymScreen> {
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(tr.est1rmLine(fmtOneRm(muscle.maxWeight), muscle.lastTrainedOn(c.now)), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                      Text(muscle.lastTrainedAt == null ? tr.notTrainedYet : tr.est1rmLine(fmtOneRm(muscle.maxWeight), muscle.lastTrainedOn(c.now)), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                       // при крупном шрифте кнопка — под текстом: иначе название мышцы рвётся посередине
                       if (largeText(context))
                         OutlinedButton(onPressed: () => _logWorkoutForMuscle(muscle), child: Text(tr.addSet, style: const TextStyle(fontSize: 13))),

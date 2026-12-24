@@ -33,49 +33,37 @@ Future<void> showTransactionDialog(BuildContext context, AppController c, {Money
     context,
     title: existing == null ? tr.txNew : tr.txEdit,
     actionLabel: tr.save,
-    accent: AppColors.material,
     footer: existing == null || existing.history.isEmpty
         ? null
         : tr.editsList(existing.history.reversed.map((h) => '${fmtDate(h.at)} — ${h.text}').join('\n')),
     fields: [
       FieldSpec('c', tr.category, initial: existing?.categoryId ?? 'food', options: _allCategoryOptions(keep: existing?.categoryId)),
-      FieldSpec('a', tr.amountParen(cur), numeric: true, initial: existing == null ? '' : '${existing.amount}'),
-      FieldSpec('d', tr.dateField, initial: fmtDate(existing?.at ?? c.now)),
+      FieldSpec('a', tr.amountCur(cur), numeric: true, initial: existing == null ? '' : '${existing.amount}', check: checkAmount()),
+      FieldSpec('d', tr.date, initial: fmtDate(existing?.at ?? c.now), dates: pastDays(c.now, keep: existing?.at)),
       FieldSpec('n', tr.note, help: tr.optional, initial: existing?.note ?? ''),
       // капитал по счетам или не указан: операции его не меняют, и спрашивать не о чем
       if (c.netWorthManual)
         FieldSpec('w', tr.countInNetWorth, initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
     ],
-    validate: (v) {
-      final d = parseDate(v['d']!);
-      // операция — факт: дата не позже сегодняшней; у уже записанной прежнюю дату можно оставить
-      final dayOk = d != null && (!d.isAfter(dateOnly(c.now)) || (existing != null && d == dateOnly(existing.at)));
-      return (parseAmount(v['a']!) ?? 0) > 0 && dayOk;
+    onSubmit: (v) {
+      final date = parseDate(v['d']!)!;
+      final now = c.now;
+      final DateTime at;
+      if (existing != null && date == dateOnly(existing.at)) {
+        at = existing.at; // дата не менялась — время суток сохраняем
+      } else if (date == dateOnly(now)) {
+        at = now;
+      } else {
+        at = DateTime(date.year, date.month, date.day, 12);
+      }
+      final amount = parseAmount(v['a']!)!;
+      final ok = existing == null
+          ? c.addTransaction(categoryId: v['c']!, amount: amount, at: at, note: v['n']!, affectsNetWorth: v['w'] != '0')
+          : c.updateTransaction(existing.id, categoryId: v['c']!, amount: amount, at: at, note: v['n']!, affectsNetWorth: v['w'] == null ? existing.affectsNetWorth : v['w'] == '1');
+      return ok ? null : (existing == null && c.transactionsFull ? tr.txJournalFull : tr.notSavedCheckFields);
     },
-    invalidHint: tr.notSavedCheckTx(fmtCur(1), fmtCur(kMaxAmount)),
   );
-  if (r == null || !context.mounted) return;
-
-  final date = parseDate(r['d']!)!;
-  final now = c.now;
-  final DateTime at;
-  if (existing != null && dateOnly(date) == dateOnly(existing.at)) {
-    at = existing.at; // дата не менялась — время суток сохраняем
-  } else if (dateOnly(date) == dateOnly(now)) {
-    at = now;
-  } else {
-    at = DateTime(date.year, date.month, date.day, 12);
-  }
-
-  final amount = parseAmount(r['a']!)!;
-  final ok = existing == null
-      ? c.addTransaction(categoryId: r['c']!, amount: amount, at: at, note: r['n']!, affectsNetWorth: r['w'] != '0')
-      : c.updateTransaction(existing.id, categoryId: r['c']!, amount: amount, at: at, note: r['n']!, affectsNetWorth: r['w'] == null ? existing.affectsNetWorth : r['w'] == '1');
-  if (ok) {
-    showToast(context, existing == null ? tr.txAdded : tr.txChanged);
-  } else if (existing == null && c.transactionsFull) {
-    showToast(context, tr.txJournalFull);
-  }
+  if (r != null && context.mounted) showToast(context, existing == null ? tr.txAdded : tr.txChanged);
 }
 
 /// Лимит расходов на месяц по категории. Пустое значение или 0 снимает лимит.
@@ -83,117 +71,104 @@ Future<void> showBudgetDialog(BuildContext context, AppController c, {String? ca
   final expenseOptions = {for (final k in pickableFinCategories(income: false, keep: categoryId)) k.id: k.name};
   final cat = categoryId != null && expenseOptions.containsKey(categoryId) ? categoryId : expenseOptions.keys.first;
   final current = c.budgets[cat];
-  final r = await showFormDialog(
+  await showFormDialog(
     context,
     title: tr.monthlyLimit,
     actionLabel: tr.save,
-    accent: AppColors.material,
     fields: [
       FieldSpec('c', tr.expenseCategoryPl, initial: cat, options: expenseOptions),
-      FieldSpec('l', tr.limitPerMonth(cur), help: tr.emptyNoLimit, numeric: true, initial: current == null ? '' : '$current'),
+      // 0 снимает лимит; 0,4 округлилось бы до нуля — это не просьба его снять
+      FieldSpec('l', tr.limitPerMonth(cur), help: tr.emptyNoLimit, numeric: true, initial: current == null ? '' : '$current', check: (v) => parseNum(v) == 0 ? null : checkAmount(optional: true)(v)),
     ],
-    // 0 снимает лимит; 0,4 округлилось бы до нуля — это не просьба его снять
-    validate: (v) => v['l']!.isEmpty || parseNum(v['l']!) == 0 || (parseAmount(v['l']!) ?? 0) > 0,
-    invalidHint: tr.notSavedCheckAmount(fmtCur(1), fmtCur(kMaxAmount)),
+    onSubmit: (v) => c.setBudget(v['c']!, parseAmount(v['l']!) ?? 0) ? null : tr.notSavedCheckFields,
   );
-  if (r == null || !context.mounted) return;
-  c.setBudget(r['c']!, parseAmount(r['l']!) ?? 0);
 }
 
 /// Диалог правила повторяющейся операции: создание или правка ([existing]).
 Future<void> showRecurringDialog(BuildContext context, AppController c, {RecurringTx? existing}) async {
-  final r = await showFormDialog(
+  await showFormDialog(
     context,
     title: existing == null ? tr.recurringTx : tr.ruleEdit,
     actionLabel: existing == null ? tr.create : tr.save,
-    accent: AppColors.material,
     fields: [
       FieldSpec('c', tr.category, initial: existing?.categoryId ?? 'housing', options: _allCategoryOptions(keep: existing?.categoryId)),
-      FieldSpec('a', tr.amountParen(cur), numeric: true, initial: existing == null ? '' : '${existing.amount}'),
-      FieldSpec('d', tr.dayOfMonth, numeric: true, initial: '${existing?.dayOfMonth ?? c.now.day}'),
+      FieldSpec('a', tr.amountCur(cur), numeric: true, initial: existing == null ? '' : '${existing.amount}', check: checkAmount()),
+      FieldSpec('d', tr.dayOfMonth, numeric: true, initial: '${existing?.dayOfMonth ?? c.now.day}', check: checkInt(1, 31)),
       FieldSpec('n', tr.note, help: tr.optional, initial: existing?.note ?? ''),
       if (c.netWorthManual)
         FieldSpec('w', tr.countInNetWorth, initial: (existing?.affectsNetWorth ?? true) ? '1' : '0', options: _capitalOptions),
     ],
-    validate: (v) => (parseAmount(v['a']!) ?? 0) > 0 && (parseInt(v['d']!) ?? 0) >= 1 && (parseInt(v['d']!) ?? 0) <= 31,
-    invalidHint: tr.notSavedCheckAmount(fmtCur(1), fmtCur(kMaxAmount)),
+    onSubmit: (v) {
+      final amount = parseAmount(v['a']!)!, day = parseInt(v['d']!)!;
+      final ok = existing == null
+          ? c.addRecurring(categoryId: v['c']!, amount: amount, dayOfMonth: day, note: v['n']!, affectsNetWorth: v['w'] != '0')
+          : c.updateRecurring(existing.id, categoryId: v['c']!, amount: amount, dayOfMonth: day, note: v['n']!, affectsNetWorth: v['w'] == null ? existing.affectsNetWorth : v['w'] == '1');
+      return ok ? null : tr.notSavedCheckFields;
+    },
   );
-  if (r == null) return;
-  final amount = parseAmount(r['a']!)!;
-  final day = parseInt(r['d']!)!;
-  if (existing == null) {
-    c.addRecurring(categoryId: r['c']!, amount: amount, dayOfMonth: day, note: r['n']!, affectsNetWorth: r['w'] != '0');
-  } else {
-    c.updateRecurring(existing.id, categoryId: r['c']!, amount: amount, dayOfMonth: day, note: r['n']!, affectsNetWorth: r['w'] == null ? existing.affectsNetWorth : r['w'] == '1');
+}
+
+/// Правила повторяющихся операций: добавить, изменить нажатием, удалить с «Отменить».
+class RecurringScreen extends StatelessWidget {
+  final AppController controller;
+  const RecurringScreen({super.key, required this.controller});
+
+  AppController get c => controller;
+
+  void _remove(BuildContext context, int index, RecurringTx r) {
+    final removed = c.removeRecurring(r.id);
+    if (removed != null) showToast(context, tr.recurringDeleted, action: tr.undo, onAction: () => c.restoreRecurring(index, removed));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(tr.recurringTitle), backgroundColor: AppColors.panel, elevation: 0),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const ValueKey('add_recurring'),
+        onPressed: () => showRecurringDialog(context, c),
+        icon: const Icon(Icons.add),
+        label: Text(tr.rule, style: const TextStyle(fontWeight: FontWeight.bold)),
+      ),
+      body: ListenableBuilder(
+        listenable: c,
+        builder: (context, _) {
+          final rules = c.recurring;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            children: [
+              Text(rules.isEmpty ? tr.recurringEmpty : tr.recurringHelp, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+              const SizedBox(height: 8),
+              for (final (i, r) in rules.indexed)
+                ListTile(
+                  key: ValueKey('recurring_${r.id}'),
+                  contentPadding: EdgeInsets.zero,
+                  onTap: () => showRecurringDialog(context, c, existing: r),
+                  leading: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: (categoryColor(finCategory(r.categoryId)) ?? Colors.white24).withValues(alpha: 0.18),
+                    child: Icon(categoryIcon(finCategory(r.categoryId)), size: 16, color: categoryColor(finCategory(r.categoryId)) ?? AppColors.muted),
+                  ),
+                  title: Text('${finCategory(r.categoryId)?.name ?? r.categoryId}${r.note.isEmpty ? '' : ' • ${r.note}'}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  subtitle: Text(
+                    tr.recurringLine(r.dayOfMonth, finCategory(r.categoryId)?.isIncome == true ? '+' : '−', fmtCur(r.amount), r.affectsNetWorth || !c.netWorthManual || finCategory(r.categoryId)?.isTransfer == true ? '' : tr.outOfNetWorthSuffix),
+                    style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_outline, color: AppColors.muted, size: 18),
+                    tooltip: tr.recurringDelete,
+                    onPressed: () => _remove(context, i, r),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
   }
 }
 
-/// Список правил повторяющихся операций.
-Future<void> showRecurringSheet(BuildContext context, AppController c) {
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.card,
-    isScrollControlled: true,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (sheetContext) => ListenableBuilder(
-      listenable: c,
-      builder: (_, __) {
-        final rules = c.recurring;
-        return SafeArea(
-          // один прокручиваемый список: при крупном шрифте панель не вылезает за край экрана
-          child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.all(16),
-              children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(tr.recurringCaption, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, letterSpacing: 0.6)),
-                    TextButton.icon(
-                      onPressed: () => showRecurringDialog(sheetContext, c),
-                      icon: const Icon(Icons.add, size: 16, color: AppColors.material),
-                      label: Text(tr.add, style: const TextStyle(color: AppColors.material, fontSize: 13)),
-                    ),
-                  ],
-                ),
-                Text(tr.recurringHelp, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-                const SizedBox(height: 4),
-                if (rules.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 20),
-                    child: Text(tr.recurringEmpty, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-                  )
-                else
-                        for (final r in rules)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            onTap: () => showRecurringDialog(sheetContext, c, existing: r),
-                            leading: CircleAvatar(
-                              radius: 16,
-                              backgroundColor: (categoryColor(finCategory(r.categoryId)) ?? Colors.white24).withValues(alpha: 0.18),
-                              child: Icon(categoryIcon(finCategory(r.categoryId)), size: 16, color: categoryColor(finCategory(r.categoryId)) ?? AppColors.muted),
-                            ),
-                            title: Text('${finCategory(r.categoryId)?.name ?? r.categoryId}${r.note.isEmpty ? '' : ' • ${r.note}'}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                            subtitle: Text(
-                              tr.recurringLine(r.dayOfMonth, finCategory(r.categoryId)?.isIncome == true ? '+' : '−', fmtCur(r.amount), r.affectsNetWorth || !c.netWorthManual || finCategory(r.categoryId)?.isTransfer == true ? '' : tr.outOfNetWorthSuffix),
-                              style: const TextStyle(color: AppColors.muted, fontSize: 11),
-                            ),
-                            trailing: IconButton(
-                              icon: const Icon(Icons.delete_outline, color: AppColors.muted, size: 18),
-                              tooltip: tr.recurringDelete,
-                              onPressed: () => c.removeRecurring(r.id),
-                            ),
-                          ),
-              ],
-          ),
-        );
-      },
-    ),
-  );
-}
-
-/// Учёт финансов: месяц, итоги, динамика, расходы по категориям, список операций.
+/// Учёт операций: месяц, итоги, динамика, расходы по категориям, список операций.
 class FinanceScreen extends StatefulWidget {
   final AppController controller;
   const FinanceScreen({super.key, required this.controller});
@@ -210,32 +185,24 @@ class _FinanceScreenState extends State<FinanceScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr.financeTitle),
+        title: Text(tr.txAccounting),
         backgroundColor: AppColors.panel,
         elevation: 0,
         actions: [
-          IconButton(
-            key: const ValueKey('open_categories'),
-            icon: const Icon(Icons.category_outlined),
-            tooltip: tr.categoriesAndRules,
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CategoriesScreen(controller: c))),
-          ),
-          IconButton(
-            key: const ValueKey('open_import'),
-            icon: const Icon(Icons.file_download_outlined),
-            tooltip: tr.statementImportCsv,
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StatementImportScreen(controller: c))),
-          ),
-          IconButton(
-            icon: const Icon(Icons.autorenew),
-            tooltip: tr.recurringTitle,
-            onPressed: () => showRecurringSheet(context, c),
+          // словами: по одному значку не угадать ни категории, ни импорт
+          PopupMenuButton<Widget>(
+            key: const ValueKey('finance_menu'),
+            icon: const Icon(Icons.more_vert),
+            onSelected: (screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: RecurringScreen(controller: c), child: Text(tr.recurringTitle)),
+              PopupMenuItem(value: CategoriesScreen(controller: c), child: Text(tr.categoriesAndRules)),
+              PopupMenuItem(value: StatementImportScreen(controller: c), child: Text(tr.statementImportCsv)),
+            ],
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.material,
-        foregroundColor: Colors.black,
         icon: const Icon(Icons.add),
         label: Text(tr.kindTransactionLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
         onPressed: () => showTransactionDialog(context, c),
@@ -372,8 +339,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
               TextButton.icon(
                 onPressed: () => showBudgetDialog(context, c),
                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 24)),
-                icon: const Icon(Icons.speed, size: 14, color: AppColors.material),
-                label: Text(tr.limits, style: const TextStyle(color: AppColors.material, fontSize: 11)),
+                icon: const Icon(Icons.speed, size: 14),
+                label: Text(tr.limits, style: const TextStyle(fontSize: 11)),
               ),
             ],
           ),
@@ -473,6 +440,14 @@ class _FinanceScreenState extends State<FinanceScreen> {
     return out;
   }
 
+  /// Событие жизни со ссылкой на операцию.
+  void _markAsEvent(MoneyTx t) => showToast(context, c.eventFromTransaction(t.id) == null ? tr.eventNotRecorded : tr.txMarkedAsEvent);
+
+  void _delete(MoneyTx t) {
+    final removed = c.deleteTransaction(t.id);
+    if (removed != null) showToast(context, tr.txDeleted, action: tr.undo, onAction: () => c.restoreTransaction(removed));
+  }
+
   Widget _txTile(MoneyTx t) {
     final cat = finCategory(t.categoryId);
     final outOfNetWorth = !t.affectsNetWorth && c.netWorthManual && !t.isTransfer;
@@ -484,13 +459,6 @@ class _FinanceScreenState extends State<FinanceScreen> {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => showTransactionDialog(context, c, existing: t),
-          // долгое нажатие — отметить операцию событием жизни (со ссылкой на неё)
-          onLongPress: () {
-            final id = c.eventFromTransaction(t.id);
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(id == null ? tr.eventNotRecorded : tr.txMarkedAsEvent)));
-          },
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
             child: Row(
@@ -522,19 +490,16 @@ class _FinanceScreenState extends State<FinanceScreen> {
             '${t.isIncome ? '+' : '−'}${fmtCur(t.amount)}',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: t.isTransfer ? AppColors.muted : (t.isIncome ? AppColors.green : Colors.white)),
           ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline, color: AppColors.muted, size: 18),
-            tooltip: tr.txDelete,
-            onPressed: () {
-              final removed = c.deleteTransaction(t.id);
-              if (removed == null) return;
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(SnackBar(
-                  content: Text(tr.txDeleted),
-                  action: SnackBarAction(label: tr.undo, onPressed: () => c.restoreTransaction(removed)),
-                ));
-            },
+          PopupMenuButton<VoidCallback>(
+            key: ValueKey('tx_menu_${t.id}'),
+            tooltip: tr.txActions,
+            icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 18),
+            onSelected: (run) => run(),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: () => showTransactionDialog(context, c, existing: t), child: Text(tr.edit)),
+              PopupMenuItem(value: () => _markAsEvent(t), child: Text(tr.txToEvent)),
+              PopupMenuItem(value: () => _delete(t), child: Text(tr.delete)),
+            ],
           ),
         ],
             ),

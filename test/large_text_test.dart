@@ -185,6 +185,7 @@ void _suite(double scale, {String language = 'ru'}) {
     'Граф': (c) => GraphScreen(controller: c),
     'Журнал тренировок': (c) => JournalScreen(controller: c),
     'Знакомство': (c) => OnboardingScreen(controller: c),
+    'Регулярные платежи': (c) => RecurringScreen(controller: c),
     'Процессы': (c) => ProcessesScreen(controller: c),
     'Ресурсы': (c) => ResourcesScreen(controller: c),
     'Обзор недели': (c) => ReviewScreen(controller: c),
@@ -227,9 +228,9 @@ void _suite(double scale, {String language = 'ru'}) {
   }
 
   final dialogs = <String, void Function(BuildContext, AppController)>{
-    'событие': (ctx, c) => showEventDialog(ctx, now: c.now, goals: c.goals, processes: c.processes),
-    'правка события': (ctx, c) => showEventDialog(ctx, now: c.now, goals: c.goals, processes: c.processes, initial: c.allEvents.first),
-    'процесс': (ctx, c) => showProcessDialog(ctx, now: c.now, goals: c.goals),
+    'событие': showEventSheet,
+    'правка события': (ctx, c) => showEventSheet(ctx, c, initial: c.allEvents.first),
+    'процесс': showProcessSheet,
     'задача': showTaskSheet,
     'подход': (ctx, c) => showLogSetDialog(ctx, c, muscleId: 'chest'),
     'новая цель': showNewGoalDialog,
@@ -243,7 +244,6 @@ void _suite(double scale, {String language = 'ru'}) {
     'лимиты': showBudgetDialog,
     'капитал прошедшего дня': showNetWorthFixDialog,
     'регулярный платёж': showRecurringDialog,
-    'регулярные платежи': showRecurringSheet,
   };
 
   for (final e in dialogs.entries) {

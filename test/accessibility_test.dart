@@ -189,7 +189,7 @@ void main() {
     final c = await boot(tester);
     await go(tester, screens['Граф']!);
     final n = c.graphNodes.first;
-    final label = RegExp('^${RegExp.escape(n.label)}\\. (Без связей|Связей: \\d+)\$');
+    final label = RegExp('^${RegExp.escape(n.label)}\\. (Без связей|\\d+ (связь|связи|связей))\$');
     expect(selected(label), isFalse);
     tester.semantics.tap(find.semantics.byLabel(label));
     await tester.pumpAndSettle();

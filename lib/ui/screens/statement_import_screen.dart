@@ -11,9 +11,9 @@ import '../../core/utils.dart';
 import '../../data/system_file_source.dart';
 import '../../data/file_source.dart';
 import '../../state/app_controller.dart';
-import '../widgets/adaptive_pair.dart';
+import '../widgets/form_dialog.dart' show LabeledDropdown;
+import 'categories_screen.dart' show showImportRuleDialog;
 import '../widgets/confirm_dialog.dart';
-import '../widgets/form_dialog.dart';
 import '../widgets/toast.dart';
 import '../../l10n/l10n.dart';
 
@@ -41,6 +41,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
   String _expenseCat = 'other_exp';
   String _incomeCat = 'other_inc';
   bool _affectsNetWorth = false;
+  bool _nameMissing = false;
   String? _source; // «файл.csv · Windows-1251» или «из буфера обмена»
 
   @override
@@ -111,6 +112,10 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
   }
 
   void _import() {
+    if (_name.text.trim().isEmpty) {
+      setState(() => _nameMissing = true); // кнопка не гаснет молча, а говорит, чего не хватает
+      return;
+    }
     final id = c.importStatement(_text.text, _mapping,
         name: _name.text, expenseCategory: _expenseCat, incomeCategory: _incomeCat, affectsNetWorth: _affectsNetWorth);
     if (id == null) {
@@ -130,25 +135,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
 
   /// Правило из частого описания: «Пятёрочка» → выбранная категория. Применяется к этому и будущим импортам.
   Future<void> _ruleFor(String pattern) async {
-    final r = await showFormDialog(
-      context,
-      title: tr.ruleFor(pattern),
-      actionLabel: tr.remember,
-      accent: AppColors.accent,
-      fields: [
-        FieldSpec('p', tr.ruleIfContains, initial: pattern),
-        FieldSpec('c', tr.category, initial: 'food', options: {
-          for (final x in pickableFinCategories()) x.id: finCategoryLabel(x),
-        }),
-      ],
-      validate: (v) => v['p']!.trim().length >= 2,
-    );
-    if (r == null || !mounted) return;
-    if (c.addImportRule(r['p']!, r['c']!) == null) {
-      showToast(context, tr.ruleNotSaved);
-      return;
-    }
-    setState(() {});
+    if (await showImportRuleDialog(context, c, pattern: pattern) && mounted) setState(() {});
   }
 
   Future<void> _undo(String id, String name, int added) async {
@@ -218,26 +205,17 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
 
   // ---------------- колонки ----------------
 
-  /// Подпись и выбор в строку; при крупном шрифте подпись — над выбором, иначе её слова рвались бы посередине.
-  Widget _pickerRow(String label, Widget picker) {
-    final text = Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 13));
-    if (largeText(context)) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const SizedBox(height: 8), text, picker]);
-    return Row(children: [SizedBox(width: 110, child: text), Expanded(child: picker)]);
-  }
+  Widget _picker(String label, String value, Map<String, String> items, ValueChanged<String> onChanged, {Key? key}) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: LabeledDropdown(key: key, label: label, value: value, items: items, onChanged: onChanged),
+      );
 
-  Widget _columnPicker(String label, int? value, ValueChanged<int?> onChanged, {Key? key}) => _pickerRow(
+  Widget _columnPicker(String label, int? value, ValueChanged<int?> onChanged, {Key? key}) => _picker(
         label,
-        DropdownButton<int?>(
-          key: key,
-          isExpanded: true,
-          value: value != null && value < _header.length ? value : null,
-          items: [
-            const DropdownMenuItem<int?>(value: null, child: Text('—')),
-            for (var i = 0; i < _header.length; i++)
-              DropdownMenuItem<int?>(value: i, child: Text(_header[i].isEmpty ? tr.columnN(i + 1) : _header[i], overflow: TextOverflow.ellipsis)),
-          ],
-          onChanged: onChanged,
-        ),
+        value != null && value < _header.length ? '$value' : '',
+        {'': '—', for (var i = 0; i < _header.length; i++) '$i': _header[i].isEmpty ? tr.columnN(i + 1) : _header[i]},
+        (v) => onChanged(int.tryParse(v)),
+        key: key,
       );
 
   List<Widget> _mappingSection() => [
@@ -250,16 +228,9 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
             (v) => setState(() => _mapping = _mapping.copyWith(date: () => v, monthFirst: detectMonthFirst(columnValues(_rows, v)))),
             key: const ValueKey('map_date')),
         if (hasOrderedDates(columnValues(_rows, _mapping.date)))
-          _pickerRow(
-            tr.dateOrder,
-            DropdownButton<bool>(
-              key: const ValueKey('map_date_order'),
-              isExpanded: true,
-              value: _mapping.monthFirst,
-              items: [DropdownMenuItem(value: false, child: Text(tr.dateDayFirst)), DropdownMenuItem(value: true, child: Text(tr.dateMonthFirst))],
-              onChanged: (v) => setState(() => _mapping = _mapping.copyWith(monthFirst: v)),
-            ),
-          ),
+          _picker(tr.dateOrder, '${_mapping.monthFirst}', {'false': tr.dateDayFirst, 'true': tr.dateMonthFirst},
+              (v) => setState(() => _mapping = _mapping.copyWith(monthFirst: v == 'true')),
+              key: const ValueKey('map_date_order')),
         _columnPicker(tr.columnAmountSigned, _mapping.amount,
             (v) => setState(() => _mapping = _mapping.copyWith(amount: () => v, income: v == null ? null : () => null, expense: v == null ? null : () => null)),
             key: const ValueKey('map_amount')),
@@ -321,24 +292,9 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
       ),
       if (p.fresh.isNotEmpty) ...[
         const SizedBox(height: 12),
-        _pickerRow(
-          tr.outgoing,
-          DropdownButton<String>(
-            isExpanded: true,
-            value: _expenseCat,
-            items: [for (final x in expCats) DropdownMenuItem(value: x.id, child: Text(x.name))],
-            onChanged: (v) => setState(() => _expenseCat = v ?? _expenseCat),
-          ),
-        ),
-        _pickerRow(
-          tr.incoming,
-          DropdownButton<String>(
-            isExpanded: true,
-            value: _incomeCat,
-            items: [for (final x in incCats) DropdownMenuItem(value: x.id, child: Text(x.name))],
-            onChanged: (v) => setState(() => _incomeCat = v ?? _incomeCat),
-          ),
-        ),
+        _picker(tr.outgoing, _expenseCat, {for (final x in expCats) x.id: x.name}, (v) => setState(() => _expenseCat = v)),
+        _picker(tr.incoming, _incomeCat, {for (final x in incCats) x.id: x.name}, (v) => setState(() => _incomeCat = v)),
+        const SizedBox(height: 8),
         Text(
           ruleHits > 0
               ? tr.rulesWillSort(ruleHits, p.fresh.length)
@@ -374,8 +330,8 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
           key: const ValueKey('import_name'),
           controller: _name,
           maxLength: 120,
-          decoration: InputDecoration(labelText: tr.importName, hintText: tr.importNameHint, counterText: ''),
-          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(labelText: tr.importName, hintText: tr.importNameHint, counterText: '', errorText: _nameMissing ? tr.fillIn : null),
+          onChanged: (_) => setState(() => _nameMissing = false),
         ),
         if (!fits)
           Text(tr.doesNotFit(c.transactionCapacityLeft), style: const TextStyle(color: AppColors.text, fontSize: 13)),
@@ -383,7 +339,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
         FilledButton(
           key: const ValueKey('import_run'),
           style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.black, minimumSize: const Size.fromHeight(48)),
-          onPressed: fits && _name.text.trim().isNotEmpty ? _import : null,
+          onPressed: fits ? _import : null, // не помещается — причина строкой выше
           child: Text(tr.importN(p.fresh.length)),
         ),
       ],

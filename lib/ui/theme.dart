@@ -138,6 +138,12 @@ ThemeData buildAppTheme() {
       border: fieldBorder,
       enabledBorder: fieldBorder,
       focusedBorder: fieldBorder.copyWith(borderSide: const BorderSide(color: AppColors.text)),
+      // ошибка — словами и белой рамкой, а не красным: красный значит только «минус»
+      errorBorder: fieldBorder.copyWith(borderSide: const BorderSide(color: AppColors.text)),
+      focusedErrorBorder: fieldBorder.copyWith(borderSide: const BorderSide(color: AppColors.text, width: 2)),
+      errorStyle: const TextStyle(color: AppColors.text, fontSize: 13),
+      errorMaxLines: 10,
+      helperMaxLines: 10,
     ),
     chipTheme: base.chipTheme.copyWith(
       shape: pill,

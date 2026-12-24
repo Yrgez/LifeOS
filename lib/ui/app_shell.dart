@@ -14,7 +14,7 @@ import 'screens/wealth_screen.dart';
 import 'widgets/body_map_card.dart';
 import '../l10n/l10n.dart';
 
-/// Оболочка приложения: навигация, предупреждение о хранилище, жизненный цикл.
+/// Оболочка приложения: навигация и жизненный цикл.
 /// Экраны лежат в `screens/`, переиспользуемые блоки — в `widgets/`.
 class MainNavigationScreen extends StatefulWidget {
   final AppController controller;
@@ -70,24 +70,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
     );
   }
 
-  /// Предупреждение — текстом и значком, не цветом (CLAUDE.md): причина и что делать.
-  Widget _storageBanner() {
-    return Container(
-      key: const ValueKey('storage_banner'),
-      width: double.infinity,
-      color: AppColors.raised,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.error_outline, size: 18, color: AppColors.text),
-          const SizedBox(width: 8),
-          Expanded(child: Text(c.storageProblem ?? '', style: const TextStyle(fontSize: 11, color: AppColors.text))),
-        ],
-      ),
-    );
-  }
-
   Widget _screen() {
     switch (_currentIndex) {
       case 0:
@@ -104,17 +86,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
   }
 
   Widget _buildScaffold() {
-    return Scaffold(
-      // строится только активный экран (раньше строились все пять на каждый setState)
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (c.storageProblem != null) _storageBanner(),
-            Expanded(child: _screen()),
-          ],
-        ),
+    // «Назад» на другой вкладке возвращает на «Сегодня», а уже оттуда закрывает приложение
+    return PopScope<Object?>(
+      canPop: _currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _currentIndex = 0);
+      },
+      child: Scaffold(
+        // строится только активный экран (раньше строились все пять на каждый setState)
+        body: SafeArea(child: _screen()),
+        bottomNavigationBar: _FloatingNav(current: _currentIndex, onSelect: (i) => setState(() => _currentIndex = i)),
       ),
-      bottomNavigationBar: _FloatingNav(current: _currentIndex, onSelect: (i) => setState(() => _currentIndex = i)),
     );
   }
 }
@@ -128,8 +110,8 @@ List<({String key, String label, IconData icon})> get _tabs => [
   (key: 'tab_chronicle', label: tr.chronicle, icon: Icons.history),
 ];
 
-/// Плавающая нижняя панель: скруглённая «таблетка» над фоном, активная вкладка — в круге.
-/// Подписи — в подсказках и для экранного диктора (иконки без текста, как в макете).
+/// Плавающая нижняя панель: скруглённая «таблетка» над фоном, у активной вкладки значок в светлой подложке. Вкладки подписаны:
+/// «Хронику» и «Разум» по значку не угадать.
 class _FloatingNav extends StatelessWidget {
   final int current;
   final ValueChanged<int> onSelect;
@@ -149,32 +131,45 @@ class _FloatingNav extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadii.sheet),
             border: Border.all(color: const Color(0x1AFFFFFF)),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              for (var i = 0; i < _tabs.length; i++)
-                Semantics(
-                  selected: i == current,
-                  child: Tooltip(
-                    message: _tabs[i].label,
-                    child: InkResponse(
-                      key: ValueKey(_tabs[i].key),
-                      onTap: () => onSelect(i),
-                      radius: 28,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: i == current ? const Color(0xFF2C2C2E) : Colors.transparent,
-                          shape: BoxShape.circle,
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.2, // пять подписей в ряд: крупнее не помещаются, как и в системных приложениях
+            child: Row(
+              children: [
+                for (var i = 0; i < _tabs.length; i++)
+                  Expanded(
+                    flex: _tabs[i].key == 'tab_material' ? 4 : 3, // самое длинное название
+                    child: Semantics(
+                      selected: i == current,
+                      button: true,
+                      child: InkResponse(
+                        key: ValueKey(_tabs[i].key),
+                        onTap: () => onSelect(i),
+                        radius: 32,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              width: 48,
+                              height: 30,
+                              decoration: BoxDecoration(
+                                color: i == current ? const Color(0xFF3A3A3E) : Colors.transparent,
+                                borderRadius: BorderRadius.circular(AppRadii.pill),
+                              ),
+                              child: Icon(_tabs[i].icon, size: 21, color: i == current ? AppColors.text : AppColors.muted),
+                            ),
+                            const SizedBox(height: 3),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(_tabs[i].label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: i == current ? AppColors.text : AppColors.muted)),
+                            ),
+                          ],
                         ),
-                        child: Icon(_tabs[i].icon, size: 23, color: i == current ? AppColors.text : const Color(0xFF8E8E93), semanticLabel: _tabs[i].label),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

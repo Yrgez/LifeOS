@@ -16,33 +16,29 @@ import 'bills_screen.dart';
 import 'finance_screen.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/adaptive_pair.dart';
+import '../widgets/section_header.dart';
+import '../widgets/toast.dart';
 
 /// Капитал прошедшего дня: опечатка, которую заметили позже. Предлагается день с наибольшим капиталом — он держит цели.
 Future<void> showNetWorthFixDialog(BuildContext context, AppController c) async {
   final days = c.netWorthDays;
   if (days.isEmpty) return;
   final peak = days.reduce((a, b) => b.netWorth! > a.netWorth! ? b : a);
-  final r = await showFormDialog(
+  await showFormDialog(
     context,
     title: tr.netWorthFixTitle,
     actionLabel: tr.save,
-    accent: AppColors.accent,
     footer: tr.netWorthFixHelp,
     fields: [
-      FieldSpec('d', tr.dateField, initial: fmtDate(dayFromKey(peak.day))),
-      FieldSpec('w', tr.netWorthCur(cur), numeric: true, initial: '${peak.netWorth}'),
+      FieldSpec('d', tr.date, initial: fmtDate(dayFromKey(peak.day)), dates: (first: dayFromKey(days.last.day), last: dayFromKey(days.first.day)),
+          check: (v) => days.any((x) => x.day == dayKey(parseDate(v)!)) ? null : tr.netWorthNotRecorded),
+      FieldSpec('w', tr.netWorthCur(cur), numeric: true, signed: true, initial: '${peak.netWorth}', check: checkAmount(min: -kMaxAmount)),
     ],
-    validate: (v) {
-      final d = parseDate(v['d']!);
-      return parseAmount(v['w']!) != null && d != null && days.any((x) => x.day == dayKey(d));
-    },
-    invalidHint: tr.notSavedCheckDay,
+    onSubmit: (v) => c.correctNetWorth(parseDate(v['d']!)!, parseAmount(v['w']!)!) ? null : tr.notSavedCheckFields,
   );
-  if (r == null) return;
-  c.correctNetWorth(parseDate(r['d']!)!, parseAmount(r['w']!)!);
 }
 
-/// Вкладка «Капитал»: капитал, доход и траты, вход в учёт операций, график зарплаты.
+/// Вкладка «Материальное»: капитал, доход и траты, вход в учёт операций, график зарплаты.
 class WealthScreen extends StatefulWidget {
   final AppController controller;
   const WealthScreen({super.key, required this.controller});
@@ -91,61 +87,53 @@ class _WealthScreenState extends State<WealthScreen> {
     );
   }
 
+  /// Пустое поле — «не указано»: капитал не назван, плана нет.
   Future<void> _editWealthDialog() async {
     String amount(int? v) => v == null || v == 0 ? '' : '$v'; // план 0 — не задан
-    final r = await showFormDialog(
+    await showFormDialog(
       context,
       title: tr.planAndNetWorth,
       actionLabel: tr.save,
-      accent: AppColors.accent,
       fields: [
-        // при счетах капитал считается по остаткам — вручную не задаётся
-        if (!c.netWorthFromAccounts) FieldSpec('w', tr.netWorthCur(cur), help: tr.netWorthManualHelp, initial: c.netWorth == null ? '' : '${c.netWorth}', numeric: true),
-        FieldSpec('i', tr.incomePerMonthCur(cur), help: tr.planHint, initial: amount(c.monthlyIncome), numeric: true),
-        FieldSpec('e', tr.expensesPerMonthCur(cur), help: tr.planHint, initial: amount(c.monthlyExpense), numeric: true),
+        // при счетах капитал считается по остаткам — вручную не задаётся; отрицательным бывает только капитал
+        if (!c.netWorthFromAccounts)
+          FieldSpec('w', tr.netWorthCur(cur), help: tr.netWorthManualHelp, initial: c.netWorth == null ? '' : '${c.netWorth}', numeric: true, signed: true, check: checkAmount(min: -kMaxAmount, optional: true)),
+        FieldSpec('i', tr.incomePerMonthCur(cur), help: tr.planHint, initial: amount(c.monthlyIncome), numeric: true, check: checkAmount(min: 0, optional: true)),
+        FieldSpec('e', tr.expensesPerMonthCur(cur), help: tr.planHint, initial: amount(c.monthlyExpense), numeric: true, check: checkAmount(min: 0, optional: true)),
       ],
-      // пустое поле — без изменений; отрицательным бывает только капитал
-      validate: (v) => v.entries.every((e) {
-        final amount = parseAmount(e.value);
-        return e.value.isEmpty || (amount != null && (amount >= 0 || e.key == 'w'));
-      }),
+      onSubmit: (v) => c.updateWealth(netWorth: parseAmount(v['w'] ?? ''), clearNetWorth: v['w'] == '', income: parseAmount(v['i']!) ?? 0, expense: parseAmount(v['e']!) ?? 0) ? null : tr.notSavedCheckFields,
     );
-    if (r == null || !mounted) return;
-    c.updateWealth(netWorth: r['w'] == null ? null : parseAmount(r['w']!), income: parseAmount(r['i']!), expense: parseAmount(r['e']!));
   }
 
   Future<void> _addAccountDialog() async {
-    final r = await showFormDialog(
+    await showFormDialog(
       context,
       title: tr.accountNew,
       actionLabel: tr.add,
-      accent: AppColors.accent,
       fields: [
-        FieldSpec('n', tr.name, help: tr.accountKindsHint),
-        FieldSpec('b', tr.balanceNowCur(cur), help: tr.debtMinusHint, numeric: true),
+        FieldSpec('n', tr.name, help: tr.accountKindsHint, check: checkText(Account.maxName)),
+        FieldSpec('b', tr.balanceNowCur(cur), help: tr.debtMinusHint, numeric: true, signed: true, check: checkAmount(min: -kMaxAmount)),
       ],
-      validate: (v) => v['n']!.trim().isNotEmpty && parseAmount(v['b']!) != null,
+      onSubmit: (v) => c.addAccount(v['n']!, parseAmount(v['b']!)!) != null ? null : tr.notSavedCheckFields,
     );
-    if (r == null || !mounted) return;
-    c.addAccount(r['n']!, parseAmount(r['b']!)!);
   }
 
   Future<void> _balanceDialog(Account a) async {
-    final r = await showFormDialog(
+    await showFormDialog(
       context,
       title: a.name,
-      actionLabel: tr.recordBalance,
-      accent: AppColors.accent,
+      actionLabel: tr.save,
       fields: [
-        FieldSpec('b', tr.balanceNowParen(cur), numeric: true, initial: '${a.latest.amount}'),
-        FieldSpec('n', tr.name, initial: a.name),
+        FieldSpec('b', tr.balanceNowCur(cur), help: tr.debtMinusHint, numeric: true, signed: true, initial: '${a.latest.amount}', check: checkAmount(min: -kMaxAmount)),
+        FieldSpec('n', tr.name, initial: a.name, check: checkText(Account.maxName)),
       ],
-      validate: (v) => v['n']!.trim().isNotEmpty && parseAmount(v['b']!) != null,
+      onSubmit: (v) {
+        final b = parseAmount(v['b']!)!;
+        // новый снимок, прежние остаются в истории
+        final ok = (b == a.latest.amount || c.setAccountBalance(a.id, b)) && (v['n'] == a.name || c.renameAccount(a.id, v['n']!));
+        return ok ? null : tr.notSavedCheckFields;
+      },
     );
-    if (r == null || !mounted) return;
-    final b = parseAmount(r['b']!)!;
-    if (b != a.latest.amount) c.setAccountBalance(a.id, b); // новый снимок, прежние остаются в истории
-    if (r['n']!.trim() != a.name) c.renameAccount(a.id, r['n']!);
   }
 
   Future<void> _removeAccount(Account a) async {
@@ -205,7 +193,6 @@ class _WealthScreenState extends State<WealthScreen> {
           for (final a in accounts)
             InkWell(
               onTap: () => _balanceDialog(a),
-              onLongPress: () => _removeAccount(a),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
@@ -216,6 +203,16 @@ class _WealthScreenState extends State<WealthScreen> {
                       children: [
                         Text(fmtCur(a.latest.amount), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                         Text(tr.snapshotOn(fmtDate(a.latest.at)), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                      ],
+                    ),
+                    PopupMenuButton<VoidCallback>(
+                      key: ValueKey('account_menu_${a.id}'),
+                      tooltip: tr.accountActions,
+                      icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 18),
+                      onSelected: (run) => run(),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(value: () => _balanceDialog(a), child: Text(tr.edit)),
+                        PopupMenuItem(value: () => _removeAccount(a), child: Text(tr.delete)),
                       ],
                     ),
                   ],
@@ -244,24 +241,21 @@ class _WealthScreenState extends State<WealthScreen> {
   /// Добавить точку графика зарплаты или изменить существующую ([index]).
   Future<void> _addSalaryStepDialog([int? index]) async {
     final old = (index != null && index >= 0 && index < c.salaryHistory.length) ? c.salaryHistory[index] : null;
-    final r = await showFormDialog(
+    await showFormDialog(
       context,
       title: old == null ? tr.salaryPointNew : tr.salaryPointEdit,
       actionLabel: old == null ? tr.add : tr.save,
       fields: [
-        FieldSpec('y', tr.yearPeriod, initial: old?.year ?? ''),
-        FieldSpec('r', tr.position, initial: old?.role ?? ''),
-        FieldSpec('s', tr.salaryParen(cur), numeric: true, initial: old == null ? '' : '${old.salary}'),
+        FieldSpec('y', tr.yearPeriod, initial: old?.year ?? '', check: checkFilled),
+        FieldSpec('r', tr.position, help: tr.optional, initial: old?.role ?? ''),
+        FieldSpec('s', tr.salaryCur(cur), numeric: true, initial: old == null ? '' : '${old.salary}', check: checkAmount()),
       ],
-      validate: (v) => v['y']!.isNotEmpty && (parseAmount(v['s']!) ?? 0) > 0,
-      invalidHint: tr.notSavedCheckAmount(fmtCur(1), fmtCur(kMaxAmount)),
+      onSubmit: (v) {
+        final salary = parseAmount(v['s']!)!;
+        final ok = old == null ? c.addSalaryStep(v['y']!, v['r']!, salary) : c.updateSalaryStep(index!, v['y']!, v['r']!, salary);
+        return ok ? null : tr.notSavedCheckFields;
+      },
     );
-    if (r == null || !mounted) return;
-    if (old == null) {
-      c.addSalaryStep(r['y']!, r['r']!, parseAmount(r['s']!)!);
-    } else {
-      c.updateSalaryStep(index!, r['y']!, r['r']!, parseAmount(r['s']!)!);
-    }
   }
 
   Widget _salaryRow(int i) {
@@ -288,13 +282,7 @@ class _WealthScreenState extends State<WealthScreen> {
             tooltip: tr.pointDelete,
             onPressed: () {
               final removed = c.removeSalaryStep(i);
-              if (removed == null) return;
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(SnackBar(
-                  content: Text(tr.pointDeleted),
-                  action: SnackBarAction(label: tr.undo, onPressed: () => c.insertSalaryStep(i, removed)),
-                ));
+              if (removed != null) showToast(context, tr.pointDeleted, action: tr.undo, onAction: () => c.insertSalaryStep(i, removed));
             },
           ),
         ],
@@ -311,7 +299,11 @@ class _WealthScreenState extends State<WealthScreen> {
           children: [
             Text('$title · ${isRussian ? monthNames[c.now.month - 1].toLowerCase() : monthShortName(c.now.month)}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
             const SizedBox(height: 6),
-            Text(noTx ? tr.noTransactions : fmtCur(fact), style: TextStyle(fontSize: noTx ? 15 : 18, fontWeight: FontWeight.w600, color: noTx ? AppColors.muted : color)),
+            if (noTx)
+              Text(tr.noTransactions, style: const TextStyle(fontSize: 13, color: AppColors.muted))
+            else
+              // большая сумма уменьшается, а не переносится посередине
+              FittedBox(fit: BoxFit.scaleDown, child: Text(fmtCur(fact), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: color))),
             if (plan > 0) Text(tr.planValue(fmtCur(plan)), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           ],
         ),
@@ -410,26 +402,20 @@ class _WealthScreenState extends State<WealthScreen> {
     final steps = [for (final i in order) c.salaryHistory[i]];
     return [
         const SizedBox(height: 24),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(child: Text(tr.secSalary, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-            IconButton(
-                tooltip: tr.salaryPointAdd,
-                onPressed: _addSalaryStepDialog,
-                icon: const Icon(Icons.add_circle_outline, color: AppColors.text, size: 24)),
-          ],
-        ),
+        SectionHeader(tr.secSalary, addKey: const ValueKey('add_salary'), addLabel: tr.salaryPoint, onAdd: _addSalaryStepDialog),
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(16),
-          height: 200,
-          decoration: tileDecoration(radius: AppRadii.card),
-          child: ChartSemantics(
-            label: tr.salaryChart(steps.isEmpty ? tr.noData : [for (final st in steps) '${st.year} — ${fmtCur(st.salary)}'].join(', ')),
-            child: CustomPaint(size: Size.infinite, painter: SalaryLineChartPainter(steps: steps)),
+        if (steps.isEmpty)
+          Text(tr.salaryEmpty, style: const TextStyle(color: AppColors.muted, fontSize: 13))
+        else
+          Container(
+            padding: const EdgeInsets.all(16),
+            height: 200,
+            decoration: tileDecoration(radius: AppRadii.card),
+            child: ChartSemantics(
+              label: tr.salaryChart([for (final st in steps) '${st.year} — ${fmtCur(st.salary)}'].join(', ')),
+              child: CustomPaint(size: Size.infinite, painter: SalaryLineChartPainter(steps: steps)),
+            ),
           ),
-        ),
         const SizedBox(height: 8),
         for (final i in order) _salaryRow(i),
       ];

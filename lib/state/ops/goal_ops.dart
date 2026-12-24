@@ -80,9 +80,9 @@ extension GoalOps on AppController {
     return [for (final g in _d.goals) if (!g.isClosed || k.contains(g.id)) g];
   }
 
-  void addGoal(String title, String category, List<String> checkpoints, {DateTime? deadline}) {
+  bool addGoal(String title, String category, List<String> checkpoints, {DateTime? deadline}) {
     final t = title.trim();
-    if (t.isEmpty) return _rejectVoid('addGoal', 't.isEmpty');
+    if (t.isEmpty) return _reject('addGoal', 't.isEmpty');
     _commit(() {
       _d.goals.add(GlobalGoal(
         id: _newId('goal_'),
@@ -97,6 +97,7 @@ extension GoalOps on AppController {
         ],
       ));
     });
+    return true;
   }
 
   /// Изменить цель. [deadline] = null снимает срок.
@@ -191,12 +192,29 @@ extension GoalOps on AppController {
     return true;
   }
 
-  void removeCheckpoint(String goalId, int index) {
+  /// Убирает чекпоинт и возвращает его (для «Отменить»).
+  GoalCheckpoint? removeCheckpoint(String goalId, int index) {
     final g = _goal(goalId);
-    if (g == null) return _rejectVoid('removeCheckpoint', 'g == null');
-    if (index < 0) return _rejectVoid('removeCheckpoint', 'index < 0');
-    if (index >= g.checkpoints.length) return _rejectVoid('removeCheckpoint', 'index >= g.checkpoints.length');
-    _commit(() => _logGoal(g, tr.logCpRemoved(g.checkpoints.removeAt(index).title)));
+    if (g == null) return _rejectNull('removeCheckpoint', 'g == null');
+    if (index < 0) return _rejectNull('removeCheckpoint', 'index < 0');
+    if (index >= g.checkpoints.length) return _rejectNull('removeCheckpoint', 'index >= g.checkpoints.length');
+    late GoalCheckpoint removed;
+    _commit(() {
+      removed = g.checkpoints.removeAt(index);
+      _logGoal(g, tr.logCpRemoved(removed.title));
+    });
+    return removed;
+  }
+
+  /// Возвращает убранный чекпоинт на прежнее место; в журнале цели остаются обе записи.
+  void restoreCheckpoint(String goalId, int index, GoalCheckpoint cp) {
+    final g = _goal(goalId);
+    if (g == null) return _rejectVoid('restoreCheckpoint', 'g == null');
+    if (g.checkpoints.contains(cp)) return _rejectVoid('restoreCheckpoint', 'the checkpoint is already in the goal');
+    _commit(() {
+      g.checkpoints.insert(clampI(index, 0, g.checkpoints.length), cp);
+      _logGoal(g, tr.logCpRestored(cp.title));
+    });
   }
 
   /// Ручное переключение. Привязанные к метрике чекпоинты вручную не переключаются.

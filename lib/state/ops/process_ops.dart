@@ -207,6 +207,15 @@ extension ProcessOps on AppController {
     return true;
   }
 
+  /// Отменяет досрочное завершение: эксперимент снова идёт до своего срока.
+  bool resumeExperiment(String id) {
+    final x = experimentById(id);
+    if (x == null) return _reject('resumeExperiment', 'x == null');
+    if (x.endedAt == null) return _reject('resumeExperiment', 'x.endedAt == null');
+    _commit(() => x.endedAt = null);
+    return true;
+  }
+
   /// Удаление — явное действие с подтверждением в интерфейсе.
   bool removeExperiment(String id) {
     final i = _d.experiments.indexWhere((x) => x.id == id);

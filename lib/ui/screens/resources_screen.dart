@@ -158,7 +158,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
             padding: const EdgeInsets.only(bottom: 2),
             child: Text(
               '${LifeDimension.labels[d]}: ${[
-                tr.eventsN(b.byDimension[d]!.events),
+                tr.eventsCount(b.byDimension[d]!.events),
                 if (knownSum(b.byDimension[d]!, b.byDimension[d]!.energyKnown, energyDistribution(b.byDimension[d]!.energy)) case final v?) tr.energyLower(v),
               ].join(' · ')}',
               style: const TextStyle(fontSize: 13),

@@ -43,64 +43,56 @@ NodeRef? _parseRef(String v) {
 
 String _refKey(NodeRef? r) => r == null ? '' : '${r.type}:${r.id}';
 
-/// Новый узел: свободный (название и сфера) или связанный с процессом / целью (подпись — из данных).
+/// Новый узел: свободный (название и сфера) или связанный с процессом / целью (подпись и сфера — из данных).
 Future<void> showAddNodeDialog(BuildContext context, AppController c) async {
   final refs = _refOptions(c);
-  final r = await showFormDialog(
+  bool free(Map<String, String> v) => (v['ref'] ?? '').isEmpty;
+  await showFormDialog(
     context,
     title: tr.nodeCreate,
     actionLabel: tr.create,
-    accent: AppColors.accent,
-    actionTextColor: Colors.black,
     fields: [
-      if (refs.length > 1) FieldSpec('ref', tr.linkToProcessOrGoal, initial: '', options: refs),
-      FieldSpec('title', tr.nodeName, help: tr.nodeNameFromLink),
-      FieldSpec('cat', tr.lifeSphere, initial: 'mind', options: graphSphereNames),
+      if (refs.length > 1) FieldSpec('ref', tr.linkToProcessOrGoalShort, initial: '', options: refs),
+      FieldSpec('title', tr.nodeName, visibleIf: free, check: checkFilled),
+      FieldSpec('cat', tr.lifeSphere, visibleIf: free, initial: 'mind', options: graphSphereNames),
     ],
-    validate: (v) => v['title']!.isNotEmpty || (v['ref'] ?? '').isNotEmpty,
+    onSubmit: (v) {
+      final ref = _parseRef(v['ref'] ?? '');
+      return (ref == null ? c.addNode(v['title']!, v['cat']!) : c.addNodeFor(ref) != null) ? null : tr.notSavedCheckFields;
+    },
   );
-  if (r == null) return;
-  final ref = _parseRef(r['ref'] ?? '');
-  if (ref != null) {
-    c.addNodeFor(ref);
-  } else {
-    c.addNode(r['title']!, r['cat']!);
-  }
 }
 
 Future<void> showEditNodeDialog(BuildContext context, AppController c, GraphNode n) async {
-  final r = await showFormDialog(
+  await showFormDialog(
     context,
     title: tr.nodeEdit,
     actionLabel: tr.save,
-    accent: AppColors.accent,
-    actionTextColor: Colors.black,
     fields: [
-      // подписи «живых» и связанных узлов подставляются из данных — переименовать их нельзя
-      if (n.ref == null) FieldSpec('title', tr.nodeName, initial: n.label),
+      // подпись связанного узла подставляется из процесса или цели — переименовать её нельзя
+      if (n.ref == null) FieldSpec('title', tr.nodeName, initial: n.label, visibleIf: (v) => v['ref'] == '', check: checkFilled),
       FieldSpec('ref', tr.linkToProcessOrGoalShort, initial: _refKey(n.ref), options: _refOptions(c, node: n)),
       FieldSpec('cat', tr.lifeSphere, initial: n.category, options: graphSphereNames),
     ],
-    validate: (v) => n.ref != null || v['title']!.isNotEmpty,
+    onSubmit: (v) {
+      final ok = c.updateNode(n.id, label: n.ref == null && v['ref'] == '' ? v['title'] : null, category: v['cat']) &&
+          (v['ref'] == _refKey(n.ref) || c.linkNode(n.id, _parseRef(v['ref']!)));
+      return ok ? null : tr.notSavedCheckFields;
+    },
   );
-  if (r == null) return;
-  c.updateNode(n.id, label: n.ref != null ? null : r['title'], category: r['cat']);
-  if (r['ref'] != _refKey(n.ref)) c.linkNode(n.id, _parseRef(r['ref'] ?? ''));
 }
 
 /// Новая связь; [fromId] — выбранный узел (начало связи).
 Future<void> showAddEdgeDialog(BuildContext context, AppController c, [String? fromId]) async {
-  if (c.graphNodes.length < 2) return;
+  if (c.graphNodes.length < 2) return showToast(context, tr.linkNeedsTwoNodes);
   final from = c.nodeById(fromId)?.id ?? c.graphNodes.first.id;
   final to = c.graphNodes.firstWhere((n) => n.id != from).id;
   final options = {for (final n in c.graphNodes) n.id: n.label};
 
-  final r = await showFormDialog(
+  await showFormDialog(
     context,
     title: tr.linkNodes,
     actionLabel: tr.connect,
-    accent: AppColors.accent,
-    actionTextColor: Colors.black,
     fields: [
       FieldSpec('from', tr.from, initial: from, options: options),
       FieldSpec('to', tr.to, initial: to, options: options),
@@ -111,11 +103,10 @@ Future<void> showAddEdgeDialog(BuildContext context, AppController c, [String? f
       }),
       FieldSpec('w', tr.linkStrength, initial: '1', options: _weightNames),
     ],
-    validate: (v) => v['from'] != v['to'],
+    onSubmit: (v) => v['from'] == v['to']
+        ? tr.linkSameNode
+        : (c.addEdge(v['from']!, v['to']!, kind: v['kind']!, weight: int.parse(v['w']!)) ? null : tr.nodesAlreadyLinked),
   );
-  if (r == null || !context.mounted) return;
-  final ok = c.addEdge(r['from']!, r['to']!, kind: r['kind']!, weight: int.parse(r['w']!));
-  if (!ok) showToast(context, tr.nodesAlreadyLinked);
 }
 
 // ---------------- панели выбранного узла и связи ----------------
@@ -251,7 +242,7 @@ class _RefLine extends StatelessWidget {
     final title = c.refTitle(ref);
     final kind = ref.type == NodeRef.process ? tr.process : tr.goal;
     if (title == null) {
-      return Text(tr.entityDeleted(kind), style: const TextStyle(color: AppColors.muted, fontSize: 13));
+      return Text(tr.entityDeleted, style: const TextStyle(color: AppColors.muted, fontSize: 13));
     }
     final open = ref.type == NodeRef.process ? EventsScreen(controller: c, processId: ref.id) : EventsScreen(controller: c, goalId: ref.id);
     return Align(

@@ -48,7 +48,8 @@ set currentCurrency(Currency c) => _current = c;
 String get cur => _current.symbol;
 
 /// Сумма с обозначением валюты: «1 000 ₽» по-русски, «₽1,000» / «-$500» по-английски.
-String fmtCur(int v) => isRussian ? '${fmtMoney(v)} $cur' : '${v < 0 ? '-' : ''}$cur${cur.length > 1 ? ' ' : ''}${fmtMoney(v.abs())}';
+/// Пробелы неразрывные: знак валюты не уходит на отдельную строку.
+String fmtCur(int v) => isRussian ? '${fmtMoney(v)}\u00A0$cur' : '${v < 0 ? '-' : ''}$cur${cur.length > 1 ? '\u00A0' : ''}${fmtMoney(v.abs())}';
 
 /// Предел одной суммы — триллион. Больше бывает только ошибка (номер счёта в колонке суммы), а сложение таких чисел
 /// переполнило бы итоги.

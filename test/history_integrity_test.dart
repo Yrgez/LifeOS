@@ -157,7 +157,7 @@ void main() {
       now = now.add(const Duration(hours: 2));
       expect(c.updateTransaction(t.id, categoryId: 'food', amount: 450, at: t.at, note: 'обед', affectsNetWorth: true), isTrue);
       final edited = c.transactions.single;
-      expect(edited.history.single.text, 'Было: сумма −500 ₽');
+      expect(edited.history.single.text, 'Было: сумма −500\u00A0₽');
       expect(edited.history.single.at, now);
       final current = c.events.single;
       expect(current.cost.money, 450);

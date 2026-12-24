@@ -18,13 +18,12 @@ class TasksScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(tr.secTasks), backgroundColor: AppColors.panel, elevation: 0),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('add_task'),
-        backgroundColor: AppColors.accent,
-        foregroundColor: Colors.black,
         tooltip: tr.taskNew,
         onPressed: () => showTaskSheet(context, c),
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: Text(tr.task, style: const TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: ListenableBuilder(
         listenable: c,
@@ -87,7 +86,7 @@ class _Group extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(title, style: const TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0.8)),
+            Text(title, style: AppText.caption),
             const SizedBox(height: 4),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),

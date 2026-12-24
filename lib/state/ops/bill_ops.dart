@@ -70,12 +70,14 @@ extension BillOps on AppController {
   }
 
   /// Отмечает ближайший срок оплаченным. С [createTransaction] (и известной суммой) добавляется операция
-  /// расхода с пометкой счёта. Возвращает оплаченный срок или null.
-  DateTime? payBill(String id, {bool createTransaction = true, int? amount, DateTime? paidAt}) {
+  /// расхода с пометкой счёта. Возвращает оплаченный срок или null. [expected] — срок, который видел человек: если ближайший
+  /// уже другой (второе касание), оплата не записывается.
+  DateTime? payBill(String id, {bool createTransaction = true, int? amount, DateTime? paidAt, DateTime? expected}) {
     final b = billById(id);
     if (b == null) return _rejectNull('payBill', 'b == null');
     final due = nextDue(b);
     if (due == null) return _rejectNull('payBill', 'due == null');
+    if (expected != null && dayKey(expected) != dayKey(due)) return _rejectNull('payBill', 'the expected due date is already paid');
     if (b.payments.length >= Bill.maxPayments) return _rejectNull('payBill', 'b.payments.length >= Bill.maxPayments');
     final now = _clock();
     final when = paidAt ?? now;

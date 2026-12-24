@@ -58,14 +58,16 @@ extension FinanceOps on AppController {
 
   // ---------------- финансы ----------------
 
-  /// Капитал правится вручную, только пока счетов нет; доход и расходы здесь — плановые.
-  void updateWealth({int? netWorth, int? income, int? expense}) {
-    if ([netWorth, income, expense].any((v) => v != null && v.abs() > kMaxAmount)) return _rejectVoid('updateWealth', 'an amount exceeds kMaxAmount');
+  /// Капитал правится вручную, только пока счетов нет; доход и расходы здесь — плановые, 0 — план не задан.
+  /// null — не менять; [clearNetWorth] — капитал снова не назван.
+  bool updateWealth({int? netWorth, bool clearNetWorth = false, int? income, int? expense}) {
+    if ([netWorth, income, expense].any((v) => v != null && v.abs() > kMaxAmount)) return _reject('updateWealth', 'an amount exceeds kMaxAmount');
     _commit(() {
-      if (netWorth != null && _d.accounts.isEmpty) _d.netWorth = netWorth;
+      if ((netWorth != null || clearNetWorth) && _d.accounts.isEmpty) _d.netWorth = netWorth;
       if (income != null) _d.monthlyIncome = max(0, income);
       if (expense != null) _d.monthlyExpense = max(0, expense);
     });
+    return true;
   }
 
   /// Прошедшие дни, за которые записан капитал, — их можно исправить ([correctNetWorth]); новые сверху.
@@ -494,10 +496,23 @@ extension FinanceOps on AppController {
     return true;
   }
 
-  /// Удаляет правило; уже созданные им операции остаются.
-  void removeRecurring(String id) {
-    AppLog.i('data', 'recurring rule deleted', {'id': id});
-    _commit(() => _d.recurring.removeWhere((r) => r.id == id));
+  /// Удаляет правило; уже созданные им операции остаются. Возвращает удалённое (для «Отменить»).
+  RecurringTx? removeRecurring(String id) {
+    final i = _d.recurring.indexWhere((r) => r.id == id);
+    if (i < 0) return _rejectNull('removeRecurring', 'i < 0');
+    late RecurringTx removed;
+    _commit(() => removed = _d.recurring.removeAt(i));
+    AppLog.i('data', 'recurring rule deleted (undo offered)', {'id': id});
+    return removed;
+  }
+
+  /// Возвращает удалённое правило на прежнее место.
+  void restoreRecurring(int index, RecurringTx r) {
+    if (_d.recurring.any((x) => x.id == r.id)) return _rejectVoid('restoreRecurring', 'the rule is already in the list');
+    _commit(() {
+      _d.recurring.insert(clampI(index, 0, _d.recurring.length), r);
+      _generateRecurring();
+    });
   }
 
   /// Создаёт наступившие операции по правилам. Идемпотентно: месяц, уже обработанный правилом

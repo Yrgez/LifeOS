@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/chart_text.dart';
 import '../theme.dart';
 import '../../core/utils.dart';
+import '../../models/day_snapshot.dart';
 import '../../state/app_controller.dart';
 import '../painters/chart_painters.dart';
 import 'chart_semantics.dart';
@@ -22,24 +23,30 @@ class HealthCard extends StatefulWidget {
 class _HealthCardState extends State<HealthCard> {
   AppController get c => widget.controller;
 
+  /// Пустое поле — «не указано»: ошибочно введённое число можно убрать, а не заменить нулём.
   Future<void> _editHealthMetricsDialog() async {
     // при подключённом Health Connect шаги и калории приходят из источника — вручную правится только белок
     final auto = c.healthEnabled;
-    final r = await showFormDialog(
+    await showFormDialog(
       context,
       title: auto ? tr.proteinToday : tr.activitySummary,
-      actionLabel: tr.update,
+      actionLabel: tr.save,
+      footer: tr.emptyNotSet,
       fields: [
-        if (!auto) FieldSpec('s', tr.steps, initial: '${c.dailySteps ?? ''}', numeric: true),
-        if (!auto) FieldSpec('c', tr.activeCaloriesKcal, initial: '${c.activeCalories ?? ''}', numeric: true),
-        FieldSpec('p', tr.proteinGParen, initial: '${c.proteinGrams ?? ''}', numeric: true),
+        if (!auto) ...[
+          FieldSpec('s', tr.steps, initial: '${c.dailySteps ?? ''}', numeric: true, check: checkInt(0, DaySnapshot.maxSteps, optional: true)),
+          FieldSpec('c', tr.activeCaloriesKcal, initial: '${c.activeCalories ?? ''}', numeric: true, check: checkInt(0, DaySnapshot.maxCalories, optional: true)),
+        ],
+        FieldSpec('p', tr.proteinGParen, initial: '${c.proteinGrams ?? ''}', numeric: true, check: checkInt(0, DaySnapshot.maxProtein, optional: true)),
       ],
-    );
-    if (r == null || !mounted) return;
-    c.updateHealth(
-      steps: auto ? null : parseInt(r['s']!),
-      calories: auto ? null : parseInt(r['c']!),
-      protein: parseInt(r['p']!),
+      onSubmit: (v) => c.updateHealth(
+        steps: parseInt(v['s'] ?? ''),
+        calories: parseInt(v['c'] ?? ''),
+        protein: parseInt(v['p']!),
+        clear: {if (v['s'] == '') 'steps', if (v['c'] == '') 'calories', if (v['p'] == '') 'protein'},
+      )
+          ? null
+          : tr.notSavedCheckFields,
     );
   }
 
@@ -96,7 +103,7 @@ class _HealthCardState extends State<HealthCard> {
             children: [
               // равные доли ширины: на узком экране колонки переносят текст, а не вылезают за край
               Expanded(child: _MetricCol(tr.steps, c.dailySteps == null ? '—' : fmtMoney(c.dailySteps!), c.stepsGoal == null ? null : tr.goalValue(fmtMoney(c.stepsGoal!)))),
-              Expanded(child: _MetricCol(tr.activity, c.activeCalories == null ? '—' : tr.kcalValue(c.activeCalories), tr.calories)),
+              Expanded(child: _MetricCol(tr.calories, c.activeCalories == null ? '—' : tr.kcalValue(c.activeCalories), tr.caloriesActive)),
               Expanded(child: _MetricCol(tr.protein, c.proteinGrams == null ? '—' : tr.gramsCompact(c.proteinGrams), c.proteinGoal == null ? null : tr.goalValue(tr.gramsCompact(c.proteinGoal)))),
             ],
           ),

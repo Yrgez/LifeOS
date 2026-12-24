@@ -5,8 +5,11 @@ import '../../core/currency.dart';
 import '../../core/utils.dart';
 import '../../models/life_event.dart';
 import '../../models/life_process.dart';
-import '../../models/models.dart';
+import '../../state/app_controller.dart';
 import '../../l10n/l10n.dart';
+import 'form_dialog.dart';
+import 'input_sheet.dart';
+import 'toast.dart';
 
 Color dimensionColor(String d) => switch (d) {
       LifeDimension.body => AppColors.body,
@@ -27,49 +30,44 @@ Widget fieldLabel(String t) => Padding(
       child: Text(t, style: AppText.caption),
     );
 
-/// Что ввёл пользователь в диалоге события.
-class EventDraft {
-  final String title;
-  final Set<String> dimensions;
-  final String kind;
-  final DateTime at;
-  final String note;
-  final ResourceCost cost;
-  final Set<String> goalIds;
-  final Set<String> processIds;
-  const EventDraft({
-    required this.title,
-    required this.dimensions,
-    required this.kind,
-    required this.at,
-    required this.note,
-    required this.cost,
-    required this.goalIds,
-    required this.processIds,
-  });
+/// Чипы измерений: общий вид для события, задачи и процесса. [keyPrefix] — ключи для тестов.
+class DimensionChips extends StatelessWidget {
+  final Set<String> selected;
+  final String keyPrefix;
+  final void Function(String dimension, bool on) onChanged;
+  const DimensionChips({super.key, required this.selected, required this.keyPrefix, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+        spacing: 8,
+        children: [
+          for (final d in LifeDimension.all)
+            FilterChip(
+              key: ValueKey('${keyPrefix}_$d'),
+              label: Text(LifeDimension.labels[d]!),
+              selected: selected.contains(d),
+              selectedColor: dimensionColor(d).withValues(alpha: 0.3),
+              onSelected: (v) => onChanged(d, v),
+            ),
+        ],
+      );
 }
 
-/// Диалог «Зафиксировать событие» / «Новая версия». [initial] — правка существующего события.
-Future<EventDraft?> showEventDialog(
-  BuildContext context, {
-  required DateTime now,
-  required List<GlobalGoal> goals,
-  List<LifeProcess> processes = const [],
+/// Новое событие или новая версия ([initial]): лист ввода закрывается, когда запись попала в журнал.
+Future<void> showEventSheet(
+  BuildContext context,
+  AppController c, {
   LifeEvent? initial,
   String? presetDimension,
   String? presetProcessId,
   String? presetGoalId,
   String? presetKind,
-}) {
-  // нижняя панель во всю высоту содержимого (как в макете), клавиатура её поднимает
-  return showModalBottomSheet<EventDraft>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (_) => _EventDialog(
-      now: now,
-      goals: goals,
-      processes: processes,
+}) async {
+  if (initial == null && c.eventsFull) return showToast(context, tr.eventsFull);
+  final saved = await showInputSheet(
+    context,
+    (_) => _EventSheet(
+      controller: c,
       initial: initial,
       presetDimension: presetDimension,
       presetProcessId: presetProcessId,
@@ -77,33 +75,25 @@ Future<EventDraft?> showEventDialog(
       presetKind: presetKind,
     ),
   );
+  if (!saved || !context.mounted) return;
+  showToast(context, initial != null ? tr.versionSaved : (presetKind == LifeEventKind.milestone ? tr.milestoneSaved : tr.eventSaved));
 }
 
-class _EventDialog extends StatefulWidget {
-  final DateTime now;
-  final List<GlobalGoal> goals;
-  final List<LifeProcess> processes;
+class _EventSheet extends StatefulWidget {
+  final AppController controller;
   final LifeEvent? initial;
   final String? presetDimension;
   final String? presetProcessId;
   final String? presetGoalId;
   final String? presetKind;
-  const _EventDialog({
-    required this.now,
-    required this.goals,
-    required this.processes,
-    this.initial,
-    this.presetDimension,
-    this.presetProcessId,
-    this.presetGoalId,
-    this.presetKind,
-  });
+  const _EventSheet({required this.controller, this.initial, this.presetDimension, this.presetProcessId, this.presetGoalId, this.presetKind});
 
   @override
-  State<_EventDialog> createState() => _EventDialogState();
+  State<_EventSheet> createState() => _EventSheetState();
 }
 
-class _EventDialogState extends State<_EventDialog> {
+class _EventSheetState extends State<_EventSheet> with InputErrors {
+  AppController get c => widget.controller;
   late final TextEditingController _title;
   late final TextEditingController _note;
   late final TextEditingController _minutes;
@@ -115,37 +105,34 @@ class _EventDialogState extends State<_EventDialog> {
   String? _attention;
   late Set<String> _goals;
   late Set<String> _procs;
+  late final Object _opened;
 
   @override
   void initState() {
     super.initState();
     final e = widget.initial;
+    final preset = e == null && widget.presetProcessId != null ? c.processById(widget.presetProcessId!) : null;
     _title = TextEditingController(text: e?.title ?? '');
     _note = TextEditingController(text: e?.note ?? '');
-    int? presetMinutes;
-    for (final p in widget.processes) {
-      if (p.id == widget.presetProcessId) presetMinutes = p.defaultMinutes;
-    }
-    _minutes = TextEditingController(text: (e?.cost.minutes ?? (e == null ? presetMinutes : null))?.toString() ?? '');
+    _minutes = TextEditingController(text: (e?.cost.minutes ?? preset?.defaultMinutes)?.toString() ?? '');
     _money = TextEditingController(text: e?.cost.money?.toString() ?? '');
-    _dims = e != null ? e.dimensions.toSet() : {if (widget.presetDimension != null) widget.presetDimension!};
+    // событие в процессе по умолчанию относится к его измерениям
+    _dims = e?.dimensions.toSet() ?? {if (widget.presetDimension != null) widget.presetDimension!, ...?preset?.dimensions};
     _kind = e?.kind ?? widget.presetKind ?? LifeEventKind.action;
-    _at = e?.at ?? widget.now;
+    _at = e?.at ?? c.now;
     _energy = e?.cost.energy;
     _attention = e?.cost.attention;
     _goals = e?.goalIds.toSet() ?? {if (widget.presetGoalId != null) widget.presetGoalId!};
     _procs = e?.processIds.toSet() ?? {if (widget.presetProcessId != null) widget.presetProcessId!};
-    // событие в процессе по умолчанию относится к его измерениям
-    if (e == null && widget.presetProcessId != null) {
-      for (final p in widget.processes) {
-        if (p.id == widget.presetProcessId) _dims.addAll(p.dimensions);
-      }
-    }
+    _opened = _entered;
   }
+
+  /// Введённое целиком — чтобы узнать, есть ли что терять.
+  Object get _entered => (_title.text, _note.text, _minutes.text, _money.text, _kind, _at, _energy, _attention, (_dims.toList()..sort()).join(','), (_goals.toList()..sort()).join(','), (_procs.toList()..sort()).join(','));
 
   // выбирать можно открытые процессы; уже связанные закрытые остаются видны, чтобы связь можно было снять
   List<LifeProcess> get _processOptions => [
-        for (final p in widget.processes)
+        for (final p in c.processes)
           if (p.isOpen || _procs.contains(p.id)) p
       ];
 
@@ -157,242 +144,197 @@ class _EventDialogState extends State<_EventDialog> {
     super.dispose();
   }
 
-  // пусто — «не указано»; иначе неотрицательное целое
-  int? _opt(TextEditingController c) => c.text.trim().isEmpty ? null : parseInt(c.text);
-  bool _optOk(TextEditingController c) {
-    final v = parseInt(c.text) ?? -1;
-    return c.text.trim().isEmpty || (v >= 0 && v <= kMaxAmount);
+  bool _save() {
+    final title = _title.text.trim(), minutes = _minutes.text.trim(), money = _money.text.trim();
+    if (!passes({
+      'title': checkFilled(title),
+      'dims': _dims.isEmpty ? tr.chooseDimension : null,
+      'minutes': checkInt(0, ResourceCost.maxMinutes, optional: true)(minutes),
+      'money': checkAmount(min: 0, optional: true)(money), // пусто — «не указано»
+    })) {
+      return false;
+    }
+    final m = parseInt(minutes);
+    final cost = ResourceCost(minutes: m, money: parseAmount(money), energy: _energy, attention: m == null ? null : _attention);
+    // цели, удалённые после записи события, сохраняются в его истории
+    final id = widget.initial == null
+        ? c.addEvent(title: title, dimensions: _dims, kind: _kind, at: _at, note: _note.text.trim(), cost: cost, goalIds: _goals, processIds: _procs)
+        : c.reviseEvent(widget.initial!.id, title: title, dimensions: _dims, kind: _kind, at: _at, note: _note.text.trim(), cost: cost, goalIds: _goals, processIds: _procs);
+    if (id == null) setState(() => errors = {'': widget.initial == null ? tr.eventNotSaved : tr.versionNotSaved});
+    return id != null;
   }
 
-  bool get _valid =>
-      _title.text.trim().isNotEmpty &&
-      _dims.isNotEmpty &&
-      _optOk(_minutes) &&
-      _optOk(_money) &&
-      (_opt(_minutes) ?? 0) <= ResourceCost.maxMinutes &&
-      !_at.isAfter(widget.now.add(const Duration(minutes: 5)));
-
   Future<void> _pickDate() async {
+    final now = c.now;
     final d = await showDatePicker(
       context: context,
       initialDate: _at,
       firstDate: DateTime(1900),
-      lastDate: widget.now,
+      lastDate: now,
     );
     if (d == null || !mounted) return;
     final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_at));
     if (!mounted) return;
     var at = DateTime(d.year, d.month, d.day, t?.hour ?? _at.hour, t?.minute ?? _at.minute);
-    if (at.isAfter(widget.now)) at = widget.now;
+    if (at.isAfter(now)) at = now;
     setState(() => _at = at);
   }
 
-  InputDecoration _dec(String label, {String? hint}) => InputDecoration(
-        labelText: label,
-        hintText: hint,
-        filled: true,
-        fillColor: AppColors.field,
-        isDense: true,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadii.small), borderSide: BorderSide.none),
-      );
+  InputDecoration _dec(String label, [String? error]) => InputDecoration(labelText: label, errorText: error, isDense: true);
 
   @override
   Widget build(BuildContext context) {
     final editing = widget.initial != null;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.of(context).viewInsets.bottom),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final goals = c.goalChoices(widget.initial?.goalIds ?? const []);
+    return InputSheet(
+      title: editing ? tr.eventNewVersion : (widget.presetKind == LifeEventKind.milestone ? tr.milestoneNew : tr.eventNew),
+      dirty: () => _entered != _opened,
+      saveKey: const ValueKey('event_save'),
+      saveLabel: editing ? tr.saveVersion : tr.recordAction,
+      onSave: _save,
+      refusal: errors[''],
+      children: [
+        if (editing)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(tr.previousVersionStays, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+          ),
+        KeyedSubtree(
+          key: anchor('title'),
+          child: TextField(
+            enableIMEPersonalizedLearning: false,
+            key: const ValueKey('event_title'),
+            controller: _title,
+            autofocus: !editing,
+            maxLength: LifeEvent.maxTitle,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: _dec(tr.whatHappened, errors['title']),
+            onChanged: (_) => fixing('title'),
+          ),
+        ),
+        fieldLabel(tr.dimensionsCaps),
+        DimensionChips(
+          key: anchor('dims'),
+          keyPrefix: 'dim',
+          selected: _dims,
+          onChanged: (d, v) {
+            v ? _dims.add(d) : _dims.remove(d);
+            fixing('dims');
+          },
+        ),
+        FieldError(errors['dims']),
+        const SizedBox(height: 14),
+        LabeledDropdown(
+          label: tr.eventKind,
+          value: _kind,
+          // «обзор» создаётся только экраном обзора недели
+          items: {for (final e in LifeEventKind.labels.entries) if (e.key != LifeEventKind.review || _kind == LifeEventKind.review) e.key: e.value},
+          onChanged: (v) => setState(() => _kind = v),
+        ),
+        fieldLabel(tr.whenCaps),
+        OutlinedButton.icon(
+          onPressed: _pickDate,
+          icon: const Icon(Icons.event, size: 16),
+          label: Text('${fmtDate(_at)} ${fmtTime(_at)}'),
+        ),
+        fieldLabel(tr.resourcesOptionalCaps),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    editing ? tr.eventNewVersion : tr.eventNew,
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -0.4),
-                  ),
-                ),
-                IconButton(
-                  tooltip: tr.close,
-                  onPressed: () => Navigator.pop(context),
-                  style: IconButton.styleFrom(backgroundColor: AppColors.raised, side: const BorderSide(color: AppColors.border)),
-                  icon: const Icon(Icons.close, size: 18, color: Color(0xFFC8C8CC)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (editing)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(tr.previousVersionStays, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+            Expanded(
+              child: TextField(
+                enableIMEPersonalizedLearning: false,
+                key: anchor('minutes'),
+                controller: _minutes,
+                keyboardType: TextInputType.number,
+                decoration: _dec(tr.timeMin, errors['minutes']),
+                onChanged: (_) => fixing('minutes'),
               ),
-            TextField(
-              enableIMEPersonalizedLearning: false,
-              key: const ValueKey('event_title'),
-              controller: _title,
-              maxLength: LifeEvent.maxTitle,
-              decoration: _dec(tr.whatHappened),
-              onChanged: (_) => setState(() {}),
             ),
-            fieldLabel(tr.dimensionsCaps),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final d in LifeDimension.all)
-                  FilterChip(
-                    key: ValueKey('dim_$d'),
-                    label: Text(LifeDimension.labels[d]!),
-                    selected: _dims.contains(d),
-                    selectedColor: dimensionColor(d).withValues(alpha: 0.3),
-                    onSelected: (v) => setState(() => v ? _dims.add(d) : _dims.remove(d)),
-                  ),
-              ],
-            ),
-            fieldLabel(tr.kindCaps),
-            DropdownButtonFormField<String>(
-              initialValue: _kind,
-              isExpanded: true, // длинное название вида при крупном шрифте обрезается, а не вылезает за край
-              decoration: _dec(tr.eventKind),
-              items: [
-                // «обзор» создаётся только экраном обзора недели
-                  for (final e in LifeEventKind.labels.entries)
-                    if (e.key != LifeEventKind.review || _kind == LifeEventKind.review) DropdownMenuItem(value: e.key, child: Text(e.value)),
-              ],
-              onChanged: (v) => setState(() => _kind = v ?? _kind),
-            ),
-            fieldLabel(tr.whenCaps),
-            OutlinedButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Icons.event, size: 16),
-              label: Text('${fmtDate(_at)} ${fmtTime(_at)}'),
-            ),
-            fieldLabel(tr.resourcesOptionalCaps),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    enableIMEPersonalizedLearning: false,
-                    controller: _minutes,
-                    keyboardType: TextInputType.number,
-                    decoration: _dec(tr.timeMin),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    enableIMEPersonalizedLearning: false,
-                    controller: _money,
-                    keyboardType: TextInputType.number,
-                    decoration: _dec(tr.moneyCur(cur)),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-              ],
-            ),
-            if (_opt(_minutes) != null) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                children: [
-                  for (final a in Attention.all)
-                    ChoiceChip(
-                      key: ValueKey('attention_$a'),
-                      label: Text(Attention.labels[a]!),
-                      selected: _attention == a,
-                      onSelected: (v) => setState(() => _attention = v ? a : null),
-                    ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 8),
-            Text(tr.energyHelp, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 6,
-              children: [
-                for (var i = ResourceCost.minEnergy; i <= ResourceCost.maxEnergy; i++)
-                  ChoiceChip(
-                    label: Text('$i'),
-                    selected: _energy == i,
-                    onSelected: (v) => setState(() => _energy = v ? i : null),
-                  ),
-              ],
-            ),
-            if (widget.goals.isNotEmpty) ...[
-              fieldLabel(tr.leadsToGoalsCaps),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  for (final g in widget.goals)
-                    FilterChip(
-                      label: Text(g.title, overflow: TextOverflow.ellipsis),
-                      selected: _goals.contains(g.id),
-                      onSelected: (v) => setState(() => v ? _goals.add(g.id) : _goals.remove(g.id)),
-                    ),
-                ],
-              ),
-            ],
-            if (_processOptions.isNotEmpty) ...[
-              fieldLabel(tr.inProcessCaps),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  for (final p in _processOptions)
-                    FilterChip(
-                      key: ValueKey('proc_${p.id}'),
-                      label: Text(p.title, overflow: TextOverflow.ellipsis),
-                      selected: _procs.contains(p.id),
-                      onSelected: (v) => setState(() => v ? _procs.add(p.id) : _procs.remove(p.id)),
-                    ),
-                ],
-              ),
-            ],
-            fieldLabel(tr.noteCaption),
-            TextField(enableIMEPersonalizedLearning: false, controller: _note, maxLines: 3, maxLength: LifeEvent.maxNote, decoration: _dec(tr.detailsContext)),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              key: const ValueKey('event_save'),
-              style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(56), padding: const EdgeInsets.fromLTRB(24, 0, 8, 0)),
-              onPressed: _valid
-                  ? () => Navigator.pop(
-                        context,
-                        EventDraft(
-                          title: _title.text.trim(),
-                          dimensions: _dims,
-                          kind: _kind,
-                          at: _at,
-                          note: _note.text.trim(),
-                          cost: ResourceCost(
-                            minutes: _opt(_minutes),
-                            money: _opt(_money),
-                            energy: _energy,
-                            attention: _opt(_minutes) == null ? null : _attention),
-                          // цели, удалённые после записи события, сохраняются в его истории
-                          goalIds: _goals,
-                          processIds: _procs,
-                        ),
-                      )
-                  : null,
-              child: Row(
-                children: [
-                  Expanded(child: Text(editing ? tr.saveVersion : tr.recordAction, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(color: _valid ? Colors.black : Colors.black26, shape: BoxShape.circle),
-                    child: const Icon(Icons.arrow_forward, size: 18, color: AppColors.text),
-                  ),
-                ],
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                enableIMEPersonalizedLearning: false,
+                key: anchor('money'),
+                controller: _money,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: _dec(tr.moneyCur(cur), errors['money']),
+                onChanged: (_) => fixing('money'),
               ),
             ),
           ],
         ),
-      ),
+        if (_minutes.text.trim().isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final a in Attention.all)
+                ChoiceChip(
+                  key: ValueKey('attention_$a'),
+                  label: Text(Attention.labels[a]!),
+                  selected: _attention == a,
+                  onSelected: (v) => setState(() => _attention = v ? a : null),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(tr.energyHelp, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 6,
+          children: [
+            for (var i = ResourceCost.minEnergy; i <= ResourceCost.maxEnergy; i++)
+              ChoiceChip(
+                label: Text('$i'),
+                selected: _energy == i,
+                onSelected: (v) => setState(() => _energy = v ? i : null),
+              ),
+          ],
+        ),
+        if (goals.isNotEmpty) ...[
+          fieldLabel(tr.leadsToGoalsCaps),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final g in goals)
+                FilterChip(
+                  label: Text(g.title, overflow: TextOverflow.ellipsis),
+                  selected: _goals.contains(g.id),
+                  onSelected: (v) => setState(() => v ? _goals.add(g.id) : _goals.remove(g.id)),
+                ),
+            ],
+          ),
+        ],
+        if (_processOptions.isNotEmpty) ...[
+          fieldLabel(tr.inProcessCaps),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final p in _processOptions)
+                FilterChip(
+                  key: ValueKey('proc_${p.id}'),
+                  label: Text(p.title, overflow: TextOverflow.ellipsis),
+                  selected: _procs.contains(p.id),
+                  onSelected: (v) => setState(() => v ? _procs.add(p.id) : _procs.remove(p.id)),
+                ),
+            ],
+          ),
+        ],
+        fieldLabel(tr.noteCaption),
+        TextField(
+          enableIMEPersonalizedLearning: false,
+          controller: _note,
+          minLines: 3,
+          maxLines: 8,
+          maxLength: LifeEvent.maxNote,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: _dec(tr.detailsContext),
+        ),
+      ],
     );
   }
 }

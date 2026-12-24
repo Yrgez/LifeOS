@@ -5,7 +5,9 @@ import '../../core/currency.dart';
 import '../../core/finance_categories.dart';
 import '../theme.dart';
 import '../../core/utils.dart';
+import '../../core/workout_stats.dart' show dateOnly;
 import '../../models/bill.dart';
+import '../../models/day_snapshot.dart' show dayFromKey;
 import '../../state/app_controller.dart';
 import '../widgets/adaptive_pair.dart';
 import '../widgets/confirm_dialog.dart';
@@ -23,71 +25,81 @@ Widget billDueLine(Bill b, DateTime due, DateTime now, {TextStyle? style}) {
 }
 
 /// Счета к оплате: ближайшие сроки, оплата в одно нажатие, история оплат, архив.
-class BillsScreen extends StatelessWidget {
+class BillsScreen extends StatefulWidget {
   final AppController controller;
   const BillsScreen({super.key, required this.controller});
 
-  AppController get c => controller;
+  @override
+  State<BillsScreen> createState() => _BillsScreenState();
+}
+
+class _BillsScreenState extends State<BillsScreen> {
+  AppController get c => widget.controller;
+
+  // последняя оплата: второе касание попадает уже на кнопку следующего срока
+  String? _paidId;
+  final _sincePaid = Stopwatch();
 
   static Map<String, String> _expenseCats({String? keep}) => {for (final x in pickableFinCategories(income: false, keep: keep)) x.id: x.name};
 
   Future<void> _edit(BuildContext context, [Bill? b]) async {
     final paid = b != null && b.payments.isNotEmpty;
-    final r = await showFormDialog(
+    final due = b == null ? dateOnly(c.now) : dayFromKey(b.firstDue);
+    await showFormDialog(
       context,
       title: b == null ? tr.billNew : tr.bill,
       actionLabel: tr.save,
-      accent: AppColors.accent,
       fields: [
-        FieldSpec('t', tr.billTitleHelp, initial: b?.title ?? ''),
-        FieldSpec('a', tr.amountCur(cur), help: tr.billAmountHelp, numeric: true, initial: b?.amount?.toString() ?? ''),
+        FieldSpec('t', tr.name, help: tr.billTitleHelp, initial: b?.title ?? '', check: checkText(Bill.maxTitle)),
+        FieldSpec('a', tr.amountCur(cur), help: tr.billAmountHelp, numeric: true, initial: b?.amount?.toString() ?? '', check: checkAmount(optional: true)),
         FieldSpec('c', tr.expenseCategory, initial: b?.categoryId ?? 'other_exp', options: _expenseCats(keep: b?.categoryId)),
         if (!paid) ...[
-          FieldSpec('d', tr.billNextDue, initial: fmtDate(b == null ? c.now : DateTime.parse(b.firstDue))),
+          // просроченный счёт тоже можно записать: первый срок бывает в прошлом
+          FieldSpec('d', tr.billNextDue, initial: fmtDate(due), dates: (first: DateTime(due.year - 5), last: DateTime(due.year + 10, 12, 31))),
           FieldSpec('r', tr.repeat, initial: b?.repeat ?? BillRepeat.month, options: BillRepeat.labels),
         ],
       ],
-      validate: (v) {
-        final amountOk = v['a']!.trim().isEmpty || ((parseAmount(v['a']!) ?? 0) > 0);
-        return v['t']!.trim().isNotEmpty && amountOk && (paid || parseDate(v['d']!) != null);
+      onSubmit: (v) {
+        final amount = parseAmount(v['a']!), day = paid ? null : parseDate(v['d']!);
+        final ok = b == null
+            ? c.addBill(title: v['t']!, amount: amount, categoryId: v['c']!, firstDue: day!, repeat: v['r']!) != null
+            : c.updateBill(b.id, title: v['t']!, amount: amount, categoryId: v['c']!, firstDue: day, repeat: v['r']);
+        return ok ? null : tr.billNotSaved;
       },
-      invalidHint: tr.notSavedCheckAmount(fmtCur(1), fmtCur(kMaxAmount)),
     );
-    if (r == null || !context.mounted) return;
-    final amount = r['a']!.trim().isEmpty ? null : parseAmount(r['a']!);
-    final ok = b == null
-        ? c.addBill(title: r['t']!, amount: amount, categoryId: r['c']!, firstDue: parseDate(r['d']!)!, repeat: r['r']!) != null
-        : c.updateBill(b.id, title: r['t']!, amount: amount, categoryId: r['c']!, firstDue: paid ? null : parseDate(r['d']!), repeat: paid ? null : r['r']);
-    if (!ok) showToast(context, tr.billNotSaved);
   }
 
-  Future<void> _pay(BuildContext context, Bill b) async {
+  /// Оплата срока [due], который человек видел: второе касание («Оплачено» дважды) следующий срок не оплачивает.
+  Future<void> _pay(BuildContext context, Bill b, DateTime due) async {
+    if (_paidId == b.id && _sincePaid.elapsed < const Duration(seconds: 2)) return;
+    DateTime? paid;
+    String? pay(int? amount) {
+      paid = c.payBill(b.id, amount: amount, createTransaction: amount != null, expected: due);
+      return paid != null ? null : (amount != null && c.transactionsFull ? tr.txJournalFull : tr.billNotPaid);
+    }
+
     var amount = b.amount;
     if (amount == null) {
-      final r = await showFormDialog(
+      await showFormDialog(
         context,
         title: tr.billPayment(b.title),
         actionLabel: tr.paid,
-        accent: AppColors.accent,
-        fields: [FieldSpec('a', tr.amountCur(cur), help: tr.billPayAmountHelp, numeric: true)],
-        validate: (v) => v['a']!.trim().isEmpty || (parseAmount(v['a']!) ?? 0) > 0,
-        invalidHint: tr.notSavedCheckAmount(fmtCur(1), fmtCur(kMaxAmount)),
+        fields: [FieldSpec('a', tr.amountCur(cur), help: tr.billPayAmountHelp, numeric: true, check: checkAmount(optional: true))],
+        onSubmit: (v) => pay(amount = parseAmount(v['a']!)),
       );
-      if (r == null || !context.mounted) return;
-      amount = r['a']!.trim().isEmpty ? null : parseAmount(r['a']!);
+    } else if (pay(amount) case final refusal?) {
+      return showToast(context, refusal);
     }
-    final due = c.payBill(b.id, amount: amount, createTransaction: amount != null);
-    if (!context.mounted) return;
-    if (due == null) {
-      if (amount != null && c.transactionsFull) showToast(context, tr.txJournalFull);
-      return;
-    }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(tr.billPaidLine(b.title, fmtDate(due), amount != null ? tr.billPaidTxSuffix(fmtCur(amount)) : '')),
-        action: SnackBarAction(label: tr.undo, onPressed: () => c.undoLastBillPayment(b.id)),
-      ));
+    if (paid == null || !context.mounted) return;
+    _paidId = b.id;
+    _sincePaid
+      ..reset()
+      ..start();
+    showToast(context, tr.billPaidLine(b.title, fmtDate(paid!), amount != null ? tr.billPaidTxSuffix(fmtCur(amount!)) : ''),
+        action: tr.undo, onAction: () {
+          _paidId = null; // отменил и платит снова — это уже не второе касание
+          c.undoLastBillPayment(b.id);
+        });
   }
 
   Future<void> _menu(BuildContext context, Bill b, String action) async {
@@ -114,13 +126,12 @@ class BillsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(tr.secBills), backgroundColor: AppColors.panel, elevation: 0),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('add_bill'),
-        backgroundColor: AppColors.accent,
-        foregroundColor: Colors.black,
         tooltip: tr.billNew,
         onPressed: () => _edit(context),
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: Text(tr.account, style: const TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: ListenableBuilder(
         listenable: c,
@@ -160,7 +171,7 @@ class BillsScreen extends StatelessWidget {
     );
     final actions = <Widget>[
       if (due != null)
-        TextButton(key: ValueKey('pay_${b.id}'), onPressed: () => _pay(context, b), child: Text(tr.paid)),
+        TextButton(key: ValueKey('pay_${b.id}'), onPressed: () => _pay(context, b, due), child: Text(tr.paid)),
       PopupMenuButton<String>(
         icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 20),
         onSelected: (v) => _menu(context, b, v),

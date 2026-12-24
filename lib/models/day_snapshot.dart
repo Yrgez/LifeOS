@@ -24,6 +24,9 @@ DateTime dayFromKey(String key) {
 }
 
 class DaySnapshot {
+  /// Больше за день человек не вводит — это опечатка (лишняя цифра). Значения источника так не проверяются.
+  static const maxSteps = 200000, maxCalories = 20000, maxProtein = 1000;
+
   final String day; // yyyy-MM-dd, местное время
   int? steps;
   int? activeCalories;

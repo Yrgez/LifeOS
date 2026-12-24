@@ -60,8 +60,8 @@ void main() {
       final p = planReminders(now: DateTime(2026, 11, 18, 8), prefs: const ReminderPrefs(bills: true), checkedDays: {}, bills: bills);
       expect([for (final r in p.where((r) => r.at.month == 11)) '${r.at.day}.${r.at.hour} ${r.title}: ${r.body}'], [
         '18.10 Аренда: Срок оплаты прошёл',
-        '19.10 Интернет: Завтра срок оплаты · 650 ₽',
-        '20.10 Интернет: Сегодня срок оплаты · 650 ₽',
+        '19.10 Интернет: Завтра срок оплаты · 650\u00A0₽',
+        '20.10 Интернет: Сегодня срок оплаты · 650\u00A0₽',
       ]);
     });
 

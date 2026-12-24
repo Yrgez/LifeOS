@@ -108,6 +108,8 @@ void main() {
     await tester.tap(find.byTooltip('Настройки'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('section_graph')), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.byKey(const ValueKey('section_graph')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('section_graph')));
     await tester.pumpAndSettle();
     expect(c.isShown(Sections.graph), isTrue);

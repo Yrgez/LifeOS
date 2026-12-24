@@ -9,6 +9,7 @@ import '../../models/models.dart';
 import '../../state/app_controller.dart';
 import '../painters/graph_painter.dart';
 import '../widgets/graph_panels.dart';
+import '../widgets/section_header.dart';
 import '../widgets/toast.dart';
 import '../../l10n/l10n.dart';
 
@@ -148,6 +149,7 @@ class _GraphScreenState extends State<GraphScreen> {
   // ---------------- диалоги ----------------
 
   void _fromEntities() {
+    if (c.processes.isEmpty && c.goals.isEmpty) return showToast(context, tr.graphNothingToBuild);
     final r = c.graphFromEntities();
     showToast(context, r.nodes == 0 && r.edges == 0 ? tr.allOnGraph : tr.nodesAdded(r.nodes, r.edges));
   }
@@ -162,15 +164,17 @@ class _GraphScreenState extends State<GraphScreen> {
         backgroundColor: AppColors.panel,
         elevation: 0,
         actions: [
-          IconButton(
-            key: const ValueKey('graph_from_entities'),
-            icon: const Icon(Icons.account_tree_outlined),
-            tooltip: tr.buildFromProcesses,
-            onPressed: _fromEntities,
+          // словами: по значкам «собрать» и «связать» не угадать
+          PopupMenuButton<VoidCallback>(
+            key: const ValueKey('graph_menu'),
+            icon: const Icon(Icons.more_vert),
+            onSelected: (run) => run(),
+            itemBuilder: (_) => [
+              PopupMenuItem(key: const ValueKey('graph_from_entities'), value: _fromEntities, child: Text(tr.buildFromProcesses)),
+              PopupMenuItem(key: const ValueKey('graph_add_node'), value: () => showAddNodeDialog(context, c), child: Text(tr.nodeAdd)),
+              PopupMenuItem(key: const ValueKey('graph_add_edge'), value: () => showAddEdgeDialog(context, c, _selectedNodeId), child: Text(tr.linkNodesShort)),
+            ],
           ),
-          IconButton(key: const ValueKey('graph_add_node'), icon: const Icon(Icons.add), tooltip: tr.nodeAdd, onPressed: () => showAddNodeDialog(context, c)),
-          IconButton(icon: const Icon(Icons.link), tooltip: tr.linkNodesShort, onPressed: () => showAddEdgeDialog(context, c, _selectedNodeId)),
-          const SizedBox(width: 4),
         ],
       ),
       body: ListenableBuilder(listenable: c, builder: (context, _) => _content()),
@@ -190,7 +194,8 @@ class _GraphScreenState extends State<GraphScreen> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
           child: Text(
             [
-              tr.nodesAndLinks(c.graphNodes.length, c.graphEdges.length),
+              tr.nodesCount(c.graphNodes.length),
+              tr.linksCount(c.graphEdges.length),
               if (isolated.isNotEmpty) tr.withoutLinks(isolated.length),
             ].join(' · '),
             key: const ValueKey('graph_counts'),
@@ -200,53 +205,7 @@ class _GraphScreenState extends State<GraphScreen> {
         if (c.graphNodes.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            // переключатель измерений — как выбор цели по весу на «Теле»
-            child: Container(
-              decoration: BoxDecoration(color: AppColors.field, borderRadius: BorderRadius.circular(AppRadii.pill), border: Border.all(color: AppColors.border)),
-              child: Row(
-                children: [
-                  for (final f in _filters.entries)
-                    Expanded(
-                      flex: f.key == 'material' ? 3 : 2,
-                      child: Semantics(
-                        button: true,
-                        selected: _filter == f.key,
-                        inMutuallyExclusiveGroup: true,
-                        label: f.value,
-                        onTap: () => setState(() => _filter = f.key),
-                        excludeSemantics: true,
-                        child: GestureDetector(
-                          key: ValueKey('graph_filter_${f.key}'),
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => setState(() => _filter = f.key),
-                          // область нажатия 48 px, видимый сегмент — с отступом 3 px внутри таблетки
-                          child: Padding(
-                            padding: const EdgeInsets.all(3),
-                            child: Container(
-                              height: 42,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: _filter == f.key ? AppColors.accent : Colors.transparent,
-                                borderRadius: BorderRadius.circular(AppRadii.pill),
-                              ),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                                  child: Text(
-                                    f.value,
-                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: _filter == f.key ? Colors.black : AppColors.muted),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+            child: FilterRow<String>(options: _filters, value: _filter, keyPrefix: 'graph_filter', onChanged: (v) => setState(() => _filter = v)),
           ),
         Expanded(child: _canvas(isolated)),
         if (c.graphNodes.isNotEmpty && node == null && edge == null)
@@ -385,12 +344,9 @@ class _GraphScreenState extends State<GraphScreen> {
           icon: Icon(icon, size: 18, color: AppColors.text),
           tooltip: tooltip,
           onPressed: onTap,
-          constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
           padding: EdgeInsets.zero,
         ),
       );
-
-  // ---------------- панели выбора ----------------
-
 
 }

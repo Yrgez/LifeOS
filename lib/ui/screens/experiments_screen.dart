@@ -12,6 +12,8 @@ import '../../state/app_controller.dart';
 import '../widgets/adaptive_pair.dart';
 import '../widgets/chart_semantics.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/form_dialog.dart';
+import '../widgets/input_sheet.dart';
 import '../widgets/toast.dart';
 import '../../l10n/l10n.dart';
 
@@ -25,13 +27,12 @@ class ExperimentsScreen extends StatelessWidget {
     final c = controller;
     return Scaffold(
       appBar: AppBar(title: Text(tr.secExperiments), backgroundColor: AppColors.panel, elevation: 0),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('add_experiment'),
-        backgroundColor: AppColors.accent,
-        foregroundColor: Colors.black,
         tooltip: tr.experimentNew,
         onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NewExperimentScreen(controller: c))),
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: Text(tr.experiment, style: const TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: ListenableBuilder(
         listenable: c,
@@ -101,7 +102,7 @@ class NewExperimentScreen extends StatefulWidget {
   State<NewExperimentScreen> createState() => _NewExperimentScreenState();
 }
 
-class _NewExperimentScreenState extends State<NewExperimentScreen> {
+class _NewExperimentScreenState extends State<NewExperimentScreen> with InputErrors {
   final _title = TextEditingController();
   final _hypothesis = TextEditingController();
   String _metric = ExperimentMetric.sleep;
@@ -123,7 +124,7 @@ class _NewExperimentScreenState extends State<NewExperimentScreen> {
     super.dispose();
   }
 
-  bool get _ok => _title.text.trim().isNotEmpty && (_metric != ExperimentMetric.process || _processId != null);
+  bool get _dirty => _title.text.trim().isNotEmpty || _hypothesis.text.trim().isNotEmpty;
 
   Future<void> _pickStart() async {
     final n = widget.controller.now;
@@ -137,6 +138,12 @@ class _NewExperimentScreenState extends State<NewExperimentScreen> {
   }
 
   void _save() {
+    if (!passes({
+      'title': checkFilled(_title.text.trim()),
+      'process': _metric == ExperimentMetric.process && _processId == null ? tr.chooseProcess : null,
+    })) {
+      return;
+    }
     final id = widget.controller.addExperiment(
       title: _title.text,
       hypothesis: _hypothesis.text,
@@ -155,25 +162,34 @@ class _NewExperimentScreenState extends State<NewExperimentScreen> {
   @override
   Widget build(BuildContext context) {
     final processes = [for (final p in widget.controller.processes) if (p.status != ProcessStatus.stopped) p];
-    return Scaffold(
+    return UnsavedGuard(
+      dirty: () => _dirty,
+      child: Scaffold(
       appBar: AppBar(title: Text(tr.experimentNew), backgroundColor: AppColors.panel, elevation: 0),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          TextField(
-            enableIMEPersonalizedLearning: false,
-            key: const ValueKey('exp_title'),
-            controller: _title,
-            maxLength: Experiment.maxText,
-            decoration: InputDecoration(labelText: tr.experimentChange, hintText: tr.experimentChangeHint),
-            onChanged: (_) => setState(() {}),
+          KeyedSubtree(
+            key: anchor('title'),
+            child: TextField(
+              enableIMEPersonalizedLearning: false,
+              key: const ValueKey('exp_title'),
+              controller: _title,
+              autofocus: true,
+              maxLength: Experiment.maxText,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(labelText: tr.experimentChange, helperText: tr.experimentChangeHint, errorText: errors['title']),
+              onChanged: (_) => fixing('title'),
+            ),
           ),
           TextField(
             enableIMEPersonalizedLearning: false,
             key: const ValueKey('exp_hypothesis'),
             controller: _hypothesis,
             maxLength: Experiment.maxText,
-            decoration: InputDecoration(labelText: tr.experimentExpect, hintText: tr.experimentExpectHint),
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(labelText: tr.experimentExpect, helperText: tr.experimentExpectHint),
           ),
           const SizedBox(height: 8),
           Text(tr.whatToTrack, style: AppText.caption),
@@ -201,29 +217,32 @@ class _NewExperimentScreenState extends State<NewExperimentScreen> {
                 runSpacing: 4,
                 children: [
                   for (final p in processes)
-                    ChoiceChip(label: Text(p.title), selected: _processId == p.id, onSelected: (_) => setState(() => _processId = p.id)),
+                    ChoiceChip(
+                      label: Text(p.title),
+                      selected: _processId == p.id,
+                      onSelected: (_) {
+                        _processId = p.id;
+                        fixing('process');
+                      },
+                    ),
                 ],
               ),
+            FieldError(errors['process'], key: anchor('process')),
           ],
           const SizedBox(height: 16),
           Text(tr.datesCaption, style: AppText.caption),
           const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _pickStart,
-                  icon: const Icon(Icons.event, size: 16),
-                  label: Text(tr.startOn(fmtDate(_start))),
-                ),
-              ),
-              const SizedBox(width: 8),
-              DropdownButton<int>(
-                value: _days,
-                items: [for (final d in const [7, 14, 21, 30, 60, 90]) DropdownMenuItem(value: d, child: Text(tr.daysShort(d)))],
-                onChanged: (v) => setState(() => _days = v ?? _days),
-              ),
-            ],
+          OutlinedButton.icon(
+            onPressed: _pickStart,
+            icon: const Icon(Icons.event, size: 16),
+            label: Text(tr.startOn(fmtDate(_start))),
+          ),
+          const SizedBox(height: 12),
+          LabeledDropdown(
+            label: tr.duration,
+            value: '$_days',
+            items: {for (final d in const [7, 14, 21, 30, 60, 90]) '$d': tr.daysCount(d)},
+            onChanged: (v) => setState(() => _days = int.parse(v)),
           ),
           const SizedBox(height: 6),
           Text(
@@ -234,10 +253,11 @@ class _NewExperimentScreenState extends State<NewExperimentScreen> {
           FilledButton(
             key: const ValueKey('exp_save'),
             style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.black),
-            onPressed: _ok ? _save : null,
+            onPressed: _save,
             child: Text(tr.start),
           ),
         ],
+      ),
       ),
     );
   }
@@ -282,7 +302,9 @@ class _ExperimentScreenState extends State<ExperimentScreen> {
         if (x == null) return const Scaffold(body: SizedBox.shrink());
         final r = c.experimentResultOf(x);
         final now = c.now;
-        return Scaffold(
+        return UnsavedGuard(
+          dirty: () => _conclusion.text.trim() != (c.experimentById(widget.id)?.conclusion ?? '').trim(),
+          child: Scaffold(
           appBar: AppBar(
             title: Text(tr.experiment),
             backgroundColor: AppColors.panel,
@@ -313,6 +335,7 @@ class _ExperimentScreenState extends State<ExperimentScreen> {
                 controller: _conclusion,
                 maxLines: null,
                 maxLength: 2000,
+                textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(hintText: tr.conclusionHint),
               ),
               Wrap(
@@ -326,10 +349,17 @@ class _ExperimentScreenState extends State<ExperimentScreen> {
                     child: Text(tr.saveConclusion),
                   ),
                   if (!x.isFinished(now) && !now.isBefore(x.startedAt))
-                    TextButton(key: const ValueKey('exp_end'), onPressed: () => c.endExperiment(x.id), child: Text(tr.endToday)),
+                    TextButton(
+                      key: const ValueKey('exp_end'),
+                      onPressed: () {
+                        if (c.endExperiment(x.id)) showToast(context, tr.experimentEnded, action: tr.undo, onAction: () => c.resumeExperiment(x.id));
+                      },
+                      child: Text(tr.endToday),
+                    ),
                 ],
               ),
             ],
+          ),
           ),
         );
       },

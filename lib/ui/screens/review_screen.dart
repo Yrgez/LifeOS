@@ -8,6 +8,7 @@ import '../../models/day_checkin.dart';
 import '../../models/life_event.dart';
 import '../../models/life_process.dart';
 import '../../state/app_controller.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/event_dialog.dart';
 import '../widgets/process_ui.dart';
 import '../widgets/toast.dart';
@@ -54,7 +55,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final last = daysBefore(b.to, 1);
     final prev = f.previous;
     final prevChange = prev == null ? '' : parseReviewNote(prev.note)[2];
-    return Scaffold(
+    return UnsavedGuard(
+      dirty: () => _decisions.isNotEmpty || _answers.any((a) => a.text.trim().isNotEmpty),
+      child: Scaffold(
       appBar: AppBar(title: Text(tr.weekReview)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -161,6 +164,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
               minLines: 2,
               maxLines: 6,
               maxLength: 1200,
+              textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(hintText: tr.inYourWords),
             ),
             const SizedBox(height: 8),
@@ -173,6 +177,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             child: Text(tr.saveReview, style: const TextStyle(fontSize: 16)),
           ),
         ],
+      ),
       ),
     );
   }

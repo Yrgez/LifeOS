@@ -9,6 +9,7 @@ import '../../models/day_snapshot.dart';
 import '../../models/life_event.dart';
 import '../../state/app_controller.dart';
 import '../widgets/event_dialog.dart';
+import '../widgets/section_header.dart';
 import 'events_screen.dart';
 import 'search_screen.dart';
 import '../../l10n/l10n.dart';
@@ -62,27 +63,17 @@ class _ChronicleScreenState extends State<ChronicleScreen> {
               ],
             ),
           ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            ChoiceChip(label: Text(tr.all), selected: _dimension == null, onSelected: (_) => setState(() => _dimension = null)),
-            for (final d in LifeDimension.all)
-              ChoiceChip(
-                label: Text(LifeDimension.labels[d]!),
-                selected: _dimension == d,
-                selectedColor: dimensionColor(d).withValues(alpha: 0.3),
-                onSelected: (_) => setState(() => _dimension = d),
-              ),
-            if (_dimension == null)
-              FilterChip(
-                key: const ValueKey('quiet_days'),
-                label: Text(tr.quietDays),
-                selected: _quietDays,
-                onSelected: (v) => setState(() => _quietDays = v),
-              ),
-          ],
-        ),
+        DimensionFilter(value: _dimension, onChanged: (d) => setState(() => _dimension = d)),
+        if (_dimension == null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilterChip(
+              key: const ValueKey('quiet_days'),
+              label: Text(tr.quietDays),
+              selected: _quietDays,
+              onSelected: (v) => setState(() => _quietDays = v),
+            ),
+          ),
         const SizedBox(height: 8),
         if (months.isEmpty)
           Padding(
@@ -109,7 +100,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 16, bottom: 6),
-        child: Text(text, style: const TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
+        child: Text(text, style: AppText.caption),
       );
 }
 
@@ -126,11 +117,18 @@ class _MonthSection {
       ChronicleKind.process => (Icons.autorenew, AppColors.text),
       _ => (Icons.flag_outlined, AppColors.text), // цель
     };
-    final hasTarget = e.kind == ChronicleKind.process && controller.processById(e.refId ?? '') != null;
+    final id = e.refId ?? '';
+    void push(Widget w) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => w));
+    // нажатие открывает саму запись; удалённую открывать нечего
+    final event = e.kind == ChronicleKind.event ? controller.eventById(id) : null;
     return InkWell(
-      onTap: hasTarget
-          ? () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EventsScreen(controller: controller, processId: e.refId)))
-          : null,
+      key: event == null ? null : ValueKey('chronicle_$id'), // у цели записей бывает несколько
+      onTap: switch (e.kind) {
+        ChronicleKind.event when event != null => () => showEventSheet(context, controller, initial: event),
+        ChronicleKind.process when controller.processById(id) != null => () => push(EventsScreen(controller: controller, processId: id)),
+        ChronicleKind.goal when controller.goals.any((g) => g.id == id) => () => push(EventsScreen(controller: controller, goalId: id)),
+        _ => null,
+      },
       child: _Line(
         icon: icon,
         color: color,

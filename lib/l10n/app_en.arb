@@ -22,7 +22,6 @@
   "accountsEmpty": "Add accounts — net worth will be the sum of their balances, each with its date.",
   "activeAndPausedCaps": "ONGOING AND PAUSED",
   "activeCaloriesKcal": "Active calories (kcal)",
-  "activity": "Activity",
   "activitySummary": "Today's activity summary",
   "add": "Add",
   "addLower": "add",
@@ -77,14 +76,6 @@
       }
     }
   },
-  "amountParen": "Amount ({p0})",
-  "@amountParen": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
   "andAllVersions": " and all its versions ({p0})",
   "@andAllVersions": {
     "placeholders": {
@@ -130,7 +121,6 @@
       }
     }
   },
-  "approxMinutesOptional": "About how many minutes (optional)",
   "archive": "Archive",
   "archivedShort": "archived",
   "archivedSuffix": " · archived",
@@ -269,14 +259,6 @@
       }
     }
   },
-  "balanceNowParen": "Balance now ({p0})",
-  "@balanceNowParen": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
   "barLengthTime": "Bar length — the time specified.",
   "before": "BEFORE",
   "bestHighest": "highest",
@@ -307,7 +289,7 @@
   "billDeleteQ": "Delete the bill?",
   "billMonthly": "every month",
   "billNew": "New bill",
-  "billNextDue": "Next due date (MM/DD/YYYY)",
+  "billNextDue": "Next due date",
   "billNotSaved": "Bill not saved: check the data",
   "billOnce": "once",
   "billPaidLine": "{p0}: due {p1} paid{p2}",
@@ -341,7 +323,7 @@
       }
     }
   },
-  "billTitleHelp": "Name: internet, rent, insurance",
+  "billTitleHelp": "For example, internet, rent, insurance",
   "billTxNote": "Bill: {p0}",
   "@billTxNote": {
     "placeholders": {
@@ -612,11 +594,11 @@
   "copyFromClipboardHint": "Plain or encrypted; replaces all data",
   "correctNewVersion": "Correct (new version)",
   "countInNetWorth": "Count in net worth",
-  "countedEventsCaps": "COUNTED: {p0} EVENTS",
+  "countedEventsCaps": "COUNTED: {n, plural, =1{1 EVENT} other{{n} EVENTS}}",
   "@countedEventsCaps": {
     "placeholders": {
-      "p0": {
-        "type": "Object?"
+      "n": {
+        "type": "int"
       }
     }
   },
@@ -755,7 +737,6 @@
   "dateOrder": "Date order",
   "dataRestored": "Data restored",
   "dateEllipsis": "Date…",
-  "dateField": "Date (MM/DD/YYYY)",
   "datesCaption": "DATES",
   "dayChecked": "Day checked in",
   "dayHealth": "Today's health",
@@ -841,14 +822,6 @@
       }
     }
   },
-  "daysShort": "{p0} d",
-  "@daysShort": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
   "daysWithData": "days with data: {p0} of {p1}",
   "@daysWithData": {
     "placeholders": {
@@ -872,7 +845,6 @@
     }
   },
   "dbEncrypted": "Database encrypted",
-  "deadlineField": "Deadline (MM/DD/YYYY)",
   "deadlineOn": "Deadline: {p0}",
   "@deadlineOn": {
     "placeholders": {
@@ -927,7 +899,6 @@
   "demoSet9": "100 kg × 10",
   "demoUserName": "Alex",
   "description": "Description",
-  "descriptionCaps": "DESCRIPTION",
   "detailsContext": "Details, context",
   "diagnosticLog": "Diagnostic log",
   "diagnosticLogHint": "Entries: {p0} · deviations {p1} · failures {p2}",
@@ -1038,7 +1009,6 @@
   "emptyNotSet": "Empty — not set",
   "emptyNotSpecified": "Empty — not specified",
   "emptyNoGoal": "Empty — no goal",
-  "emptyToday": "Empty — today",
   "encChangeFailed": "Could not change encryption. The data was not changed.",
   "encChangeFailedShort": "Could not change encryption",
   "encUnavailable": "Database encryption is not available on this device",
@@ -1103,14 +1073,7 @@
   },
   "enterHeight": "Enter your height",
   "enterManually": "Enter manually",
-  "entityDeleted": "{p0} deleted — the node keeps the last name",
-  "@entityDeleted": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
+  "entityDeleted": "This entry no longer exists — the node keeps its last name",
   "entityEventsResources": "{p0}: events and resources",
   "@entityEventsResources": {
     "placeholders": {
@@ -1192,24 +1155,16 @@
   "eventVoided": "Event voided and kept in history",
   "events": "Events",
   "eventsAndEnergy": "Events and energy",
-  "eventsCount": "{p0, plural, =1{1 event} other{{p0} events}}",
+  "eventsCount": "{n, plural, =1{1 event} other{{n} events}}",
   "@eventsCount": {
     "placeholders": {
-      "p0": {
+      "n": {
         "type": "int"
       }
     }
   },
   "eventsEmpty": "No events yet. Record what happens: a workout, a class, a purchase, a decision — this is how the objective history of your path builds up.",
   "eventsFull": "The event log is full — new events are not accepted",
-  "eventsN": "events {p0}",
-  "@eventsN": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
   "processDots": "Days with events: {p0}",
   "@processDots": {
     "placeholders": {
@@ -1272,13 +1227,13 @@
   "experiment": "Experiment",
   "experimentChange": "What I change",
   "experimentChangeHint": "No screens after 10 pm",
-  "experimentCompareHelp": "Comparison: {p0} days before {p1} and {p0} days from that date. The metric and the dates cannot be changed later — so the comparison cannot be quietly adjusted.",
+  "experimentCompareHelp": "Comparison: {n, plural, =1{1 day} other{{n} days}} before {p0} and as many from that date. The metric and the dates cannot be changed later — so the comparison cannot be quietly adjusted.",
   "@experimentCompareHelp": {
     "placeholders": {
-      "p0": {
-        "type": "Object?"
+      "n": {
+        "type": "int"
       },
-      "p1": {
+      "p0": {
         "type": "Object?"
       }
     }
@@ -1312,11 +1267,11 @@
   "exportTransactionsHint": "Income and expenses",
   "exportWeight": "Weight (CSV)",
   "exportWeightHint": "Measurements with their source",
-  "factsEvents": "Facts · {p0} events",
+  "factsEvents": "Facts · {n, plural, =1{1 event} other{{n} events}}",
   "@factsEvents": {
     "placeholders": {
-      "p0": {
-        "type": "Object?"
+      "n": {
+        "type": "int"
       }
     }
   },
@@ -1359,7 +1314,6 @@
   },
   "fileTooBig": "The file is larger than 5 MB — export the statement for a shorter period",
   "fileTooBigForBackup": "The file is too large for a backup",
-  "financeTitle": "Finances",
   "finishedCaps": "COMPLETED AND STOPPED",
   "firstNShown": " (first {p0} shown)",
   "@firstNShown": {
@@ -1438,8 +1392,6 @@
     }
   },
   "goalNew": "New goal",
-  "goalNewOkr": "New big goal (OKR)",
-  "goalOptional": "Goal (optional)",
   "goalPlan": "Goal resource plan",
   "goalSource": "Goal {p0} · {p1}",
   "@goalSource": {
@@ -1608,21 +1560,21 @@
   },
   "incomeShort": "income",
   "incoming": "Incoming",
-  "investedAllTime": "INVESTED OVER ALL TIME: {p0} EVENTS",
+  "investedAllTime": "INVESTED OVER ALL TIME: {n, plural, =1{1 EVENT} other{{n} EVENTS}}",
   "@investedAllTime": {
     "placeholders": {
-      "p0": {
-        "type": "Object?"
+      "n": {
+        "type": "int"
       }
     }
   },
-  "investedLine": "INVESTED: {p0} EVENTS{p1}",
+  "investedLine": "INVESTED: {n, plural, =1{1 EVENT} other{{n} EVENTS}}{p0}",
   "@investedLine": {
     "placeholders": {
-      "p0": {
-        "type": "Object?"
+      "n": {
+        "type": "int"
       },
-      "p1": {
+      "p0": {
         "type": "Object?"
       }
     }
@@ -1656,21 +1608,12 @@
     }
   },
   "kindAction": "Action",
-  "kindCaps": "KIND",
   "kindChange": "Change",
   "kindDecision": "Decision",
   "kindEventLabel": "Event",
   "kindMilestone": "Milestone",
   "kindObservation": "Observation",
   "kindReview": "Review",
-  "kindTitle": "Kind: {p0}",
-  "@kindTitle": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
   "kindTransactionLabel": "Transaction",
   "labelDeleted": "{p0} (deleted)",
   "@labelDeleted": {
@@ -1682,10 +1625,10 @@
   },
   "language": "Language",
   "languageHint": "Already recorded texts (goal logs, edit history) stay in the language they were written in",
-  "last7DaysEvents": "LAST 7 DAYS: {p0, plural, =1{1 EVENT} other{{p0} EVENTS}}",
+  "last7DaysEvents": "LAST 7 DAYS · {n, plural, =1{1 EVENT} other{{n} EVENTS}}",
   "@last7DaysEvents": {
     "placeholders": {
-      "p0": {
+      "n": {
         "type": "int"
       }
     }
@@ -1698,13 +1641,13 @@
       }
     }
   },
-  "last7Sets": "Last 7 days: {p0} sets · {p1} kg",
+  "last7Sets": "Last 7 days: {n, plural, =1{1 set} other{{n} sets}} · {p0} kg",
   "@last7Sets": {
     "placeholders": {
-      "p0": {
-        "type": "Object?"
+      "n": {
+        "type": "int"
       },
-      "p1": {
+      "p0": {
         "type": "Object?"
       }
     }
@@ -1828,15 +1771,14 @@
   "linkStrength": "Link strength",
   "linkStrengthCaps": "LINK STRENGTH",
   "linkSupportsOpt": "From → helps → to",
-  "linkToProcessOrGoal": "Link to a process or goal",
   "linkToProcessOrGoalShort": "Link to a process or goal",
   "linkType": "Link type",
   "linkTypeCaps": "LINK TYPE",
-  "linksCount": "Links: {p0}",
+  "linksCount": "{n, plural, =1{1 link} other{{n} links}}",
   "@linksCount": {
     "placeholders": {
-      "p0": {
-        "type": "Object?"
+      "n": {
+        "type": "int"
       }
     }
   },
@@ -2044,16 +1986,16 @@
       }
     }
   },
-  "weightRange": "{p0} measurements: {p1}–{p2}",
+  "weightRange": "{n, plural, =1{1 measurement} other{{n} measurements}}: {p0}–{p1}",
   "@weightRange": {
     "placeholders": {
+      "n": {
+        "type": "int"
+      },
       "p0": {
         "type": "Object?"
       },
       "p1": {
-        "type": "Object?"
-      },
-      "p2": {
         "type": "Object?"
       }
     }
@@ -2129,7 +2071,6 @@
     }
   },
   "milestoneNew": "New milestone",
-  "milestoneNotSaved": "Milestone not saved: check the data",
   "milestoneSaved": "Milestone recorded",
   "milestones": "Milestones",
   "milestonesEditHint": "Edit and void them in the milestone log",
@@ -2170,7 +2111,7 @@
     }
   },
   "moneyOptional": "Money (optional)",
-  "moneyOptionalBody": "Starting figures for the “Net worth” tab. You can skip this and fill it in later — the amounts are never sent anywhere.",
+  "moneyOptionalBody": "Starting figures for the “Material” tab. You can skip this and fill it in later — the amounts are never sent anywhere.",
   "monthAgo": "A month ago",
   "monthIncomeExpense": "{p0} — income {p1}, expenses {p2}",
   "@monthIncomeExpense": {
@@ -2305,40 +2246,6 @@
   "noTasksToday": "No tasks for today",
   "noWorkoutsYetLower": "no workouts yet",
   "notSavedCheckFields": "Not saved: check the fields.",
-  "notSavedCheckAmount": "Not saved: check the fields. The amount must be {p0} to {p1}; fractions are rounded.",
-  "@notSavedCheckAmount": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      },
-      "p1": {
-        "type": "Object?"
-      }
-    }
-  },
-  "notSavedCheckTx": "Not saved: the amount must be {p0} to {p1}, and the date no later than today.",
-  "@notSavedCheckTx": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      },
-      "p1": {
-        "type": "Object?"
-      }
-    }
-  },
-  "notSavedCheckSet": "Not saved: the weight must be up to {p0} and the reps 1 to {p1}.",
-  "@notSavedCheckSet": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      },
-      "p1": {
-        "type": "Object?"
-      }
-    }
-  },
-  "notSavedCheckDay": "Not saved: net worth was not recorded on that day, the day is not over yet, or the amount is not recognized.",
   "noTransactions": "no transactions",
   "noTxThisMonth": "No transactions this month.\nTap “+ Transaction” to add one.",
   "nodeAdd": "Add node",
@@ -2357,7 +2264,6 @@
   "nodeDeleteQ": "Delete the node?",
   "nodeEdit": "Edit node",
   "nodeName": "Node name",
-  "nodeNameFromLink": "A linked node takes its name from the process or goal",
   "nodesAdded": "Nodes added: {p0}, “process → goal” links: {p1}",
   "@nodesAdded": {
     "placeholders": {
@@ -2370,17 +2276,6 @@
     }
   },
   "nodesAlreadyLinked": "These nodes are already linked — select the link on the graph and change it",
-  "nodesAndLinks": "{p0} nodes · {p1} links",
-  "@nodesAndLinks": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      },
-      "p1": {
-        "type": "Object?"
-      }
-    }
-  },
   "nodesStay": "The nodes stay on the graph.",
   "notCatennaBackup": "This is not a Catenna backup file",
   "notChosen": "Not chosen",
@@ -2407,7 +2302,6 @@
       }
     }
   },
-  "noteOptional": "Note (optional)",
   "nothingFound": "Nothing found",
   "notificationsDenied": "Notifications are not allowed",
   "ofCount": "{p0} of {p1}",
@@ -2422,8 +2316,6 @@
     }
   },
   "onAppOpen": "When the app is opened",
-  "onlyFor1rm": "Only for 1RM",
-  "openExportCaps": "OPEN EXPORT",
   "operationInProgress": "An operation is already in progress",
   "optional": "Optional",
   "orPasteFromClipboard": "Or paste the text from the clipboard",
@@ -2450,14 +2342,12 @@
       }
     }
   },
-  "ownCategoriesCaption": "YOUR CATEGORIES",
   "ownCategoriesEmpty": "Not enough built-in categories? Add your own: “Education”, “Kids”, “Pets”.",
   "paid": "Paid",
   "paidShort": "paid",
   "password": "Password",
-  "passwordHelp": "At least 12 characters, 4 random words are best; needed only for encryption",
   "passwordNotSet": "Not set — no backup is made without it",
-  "passwordRejected": "Password not accepted: at least 12 characters, not just digits, repeats or a common word. Both fields must match.",
+  "passwordRejected": "Not accepted: at least 12 characters, not just digits, repeats or a common word",
   "passwordRule": "At least 12 characters; 4 random words are best",
   "passwordSaved": "Password saved. Write it down: without it the backup cannot be opened on a new phone",
   "passwordSet": "Set · stored in the phone's secure storage",
@@ -2547,7 +2437,6 @@
   "processIntro": "A long-term direction of effort: “Learning Java”, “Bulking”, “Renovation”. What has gone into it is counted from events.",
   "processNew": "New process",
   "processNotSaved": "Process not saved: check the data",
-  "processOptional": "Process (optional)",
   "processSinceLine": "{p0} · events: {p1}{p2}",
   "@processSinceLine": {
     "placeholders": {
@@ -2626,7 +2515,7 @@
       }
     }
   },
-  "ratingsOfEvents": "ratings: {p0} of {p1} events",
+  "ratingsOfEvents": "rated: {p0} of {p1}",
   "@ratingsOfEvents": {
     "placeholders": {
       "p0": {
@@ -2639,8 +2528,6 @@
   },
   "record": "Record",
   "recordAction": "Record",
-  "recordBalance": "Record balance",
-  "recordEvent": "Record an event",
   "recordWithNote": "Record: {p0}{p1}\nEstimated by a formula from weight and reps; it is more accurate up to 10 reps. Sets of all exercises for this muscle are counted together.",
   "@recordWithNote": {
     "placeholders": {
@@ -2685,7 +2572,6 @@
   },
   "recoveredLower": "recovered",
   "recoveryTooltip": "An estimate from the typical recovery time of a muscle group since its last workout. Load is not taken into account: after heavy volume recovery takes longer",
-  "recurringCaption": "RECURRING TRANSACTIONS",
   "recurringDelete": "Delete rule (created transactions stay)",
   "recurringEmpty": "No rules. Create one (rent, a subscription, salary) — the transaction will appear by itself every month.",
   "recurringHelp": "Tap a rule to edit it. Changes apply to future transactions — the ones already created do not change.",
@@ -2827,7 +2713,7 @@
   "resetAllData": "Reset all data",
   "resetFailed": "Could not reset the storage",
   "resetStorage": "Reset storage",
-  "resetStorageField": "The storage cannot be opened. The database and the key will be deleted — data can only be restored from a backup. Type RESET",
+  "resetStorageField": "The storage cannot be opened. The database and the key will be deleted; data can only be restored from a backup. Type RESET",
   "resetStorageHint": "If the key is lost or the database is damaged: delete the database and start over",
   "resetUnavailable": "Storage reset is not available",
   "resetWord": "RESET",
@@ -2930,7 +2816,6 @@
   },
   "ruleDelete": "Delete rule",
   "ruleEdit": "Edit rule",
-  "ruleExample": "For example, “Starbucks”",
   "ruleFor": "Rule for “{p0}”",
   "@ruleFor": {
     "placeholders": {
@@ -2939,7 +2824,6 @@
       }
     }
   },
-  "ruleIfContains": "If the description contains",
   "ruleNotSaved": "Rule not saved",
   "ruleTitle": "Statement rule",
   "rulesApplied": "Transactions changed: {p0}",
@@ -2950,7 +2834,7 @@
       }
     }
   },
-  "rulesApplyMsg": "The category will change for {p0} statement transactions that are now in “Other”. Transactions whose category you chose yourself do not change.",
+  "rulesApplyMsg": "The category will change for statement transactions that are now in “Other”: {p0}. Transactions where you chose the category yourself do not change.",
   "@rulesApplyMsg": {
     "placeholders": {
       "p0": {
@@ -2967,7 +2851,6 @@
       }
     }
   },
-  "rulesCaption": "STATEMENT RULES",
   "rulesHelp": "When a statement is imported, the description is checked against the rules in order: the first match sets the category. If none matches, the transaction goes to the default category.",
   "rulesWillSort": "Your rules will sort {p0} of {p1}; the rest — into the categories chosen above.",
   "@rulesWillSort": {
@@ -2988,15 +2871,6 @@
       }
     }
   },
-  "salaryParen": "Salary ({p0})",
-  "@salaryParen": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
-  "salaryPointAdd": "Add salary point",
   "salaryPointEdit": "Edit salary chart point",
   "salaryPointNew": "New point on the salary chart",
   "sampleData": "Sample data",
@@ -3120,24 +2994,24 @@
   "setWord": "Set",
   "sets7": "SETS / 7",
   "setsFull": "The set log is full — new sets are not accepted",
-  "setsKgLine": "{p0} sets • {p1} kg",
+  "setsKgLine": "{n, plural, =1{1 set} other{{n} sets}} • {p0} kg",
   "@setsKgLine": {
     "placeholders": {
-      "p0": {
-        "type": "Object?"
+      "n": {
+        "type": "int"
       },
-      "p1": {
+      "p0": {
         "type": "Object?"
       }
     }
   },
-  "setsNotInChronicle": "{p0} sets · {p1} kg — not in the chronicle yet",
+  "setsNotInChronicle": "{n, plural, =1{1 set} other{{n} sets}} · {p0} kg — not in the chronicle yet",
   "@setsNotInChronicle": {
     "placeholders": {
-      "p0": {
-        "type": "Object?"
+      "n": {
+        "type": "int"
       },
-      "p1": {
+      "p0": {
         "type": "Object?"
       }
     }
@@ -3279,7 +3153,6 @@
   "steps": "Steps",
   "stepsGoalTitle": "Daily steps goal",
   "stepsPerDay": "Steps per day",
-  "stepsUnit": "steps",
   "stepsWeekCaps": "STEPS THIS WEEK",
   "todayOngoing": "today is not over yet",
   "weekOngoing": "the last week is not over yet",
@@ -3322,15 +3195,6 @@
   },
   "tapAgainToClear": "tap again to clear the goal",
   "tapToRecord": "Tap to record",
-  "targetValue": "Target value",
-  "targetValueHelp": "Kg for 1RM, {p0} for money",
-  "@targetValueHelp": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
   "task": "Task",
   "taskCancel": "Cancel task",
   "taskCancelMsg": "“{p0}” will leave the lists. The task and its history are kept.",
@@ -3460,7 +3324,6 @@
     }
   },
   "txChanged": "Transaction changed",
-  "txDelete": "Delete transaction",
   "txDeleted": "Transaction deleted",
   "txEdit": "Edit transaction",
   "txJournalFull": "The transaction log is full — new transactions are not accepted",
@@ -3640,10 +3503,8 @@
   },
   "weightGoal": "Weight goal",
   "weightKg": "Weight, kg",
-  "weightKgParen": "Weight (kg)",
   "weightMeasurement": "Weight measurement",
   "weightMeasurements": "Weight measurements",
-  "weightNotSaved": "Measurement not saved: check the weight and the date (not in the future)",
   "welcome": "Welcome to Catenna",
   "welcomeBody": "One place for your body, money, goals and the links between them. All data is stored on your device. The introduction takes a minute — everything can be changed later in Settings.",
   "whatHappened": "What happened?",
@@ -3653,7 +3514,6 @@
   "whenCaps": "WHEN",
   "why": "Why",
   "whyCloseHelp": "Optional: achieved, no longer relevant, dropped…",
-  "whyOptional": "Why (optional)",
   "withSets": "with sets",
   "withoutLinks": "without links: {p0}",
   "@withoutLinks": {
@@ -3710,5 +3570,141 @@
       }
     }
   },
-  "yourConclusion": "YOUR CONCLUSION"
+  "yourConclusion": "YOUR CONCLUSION",
+  "fillIn": "Fill in this field",
+  "numberNeeded": "Enter a number, for example {p0}",
+  "@numberNeeded": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
+  "rangeAllowed": "Allowed: from {p0} to {p1}",
+  "@rangeAllowed": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      },
+      "p1": {
+        "type": "Object?"
+      }
+    }
+  },
+  "discardQ": "Close without saving?",
+  "discardMsg": "What you entered will be lost.",
+  "logCpRestored": "Checkpoint restored: “{p0}”",
+  "@logCpRestored": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
+  "textTooShort": "At least {p0} characters",
+  "@textTooShort": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
+  "textTooLong": "At most {p0} characters, now {p1}",
+  "@textTooLong": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      },
+      "p1": {
+        "type": "Object?"
+      }
+    }
+  },
+  "billNotPaid": "Not marked: this due date is already paid",
+  "date": "Date",
+  "rule": "Rule",
+  "recurringDeleted": "Rule deleted; the transactions it created stay",
+  "txActions": "Transaction actions",
+  "txToEvent": "Record as an event",
+  "netWorthNotRecorded": "Net worth was not recorded on that day",
+  "salaryCur": "Salary, {p0}",
+  "@salaryCur": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
+  "salaryEmpty": "No points yet. Add a year and a salary, and the chart will appear here.",
+  "accountActions": "Account actions",
+  "ruleDeleted": "Rule deleted",
+  "ruleText": "Text in the description",
+  "ruleTextHelp": "Transactions whose description contains it get this category. For example, “Starbucks”",
+  "caloriesActive": "active",
+  "weightGoalHelp": "A note to yourself: it does not affect any calculations",
+  "linkNeedsTwoNodes": "A link needs at least two nodes",
+  "linkSameNode": "Choose two different nodes",
+  "passwordsDiffer": "The passwords do not match",
+  "notCatennaBackupText": "This is not a Catenna backup: paste the whole text",
+  "restoreFromClipboardQ": "Restore from the pasted backup?",
+  "confirmation": "Confirmation",
+  "resetAdvice": "Save a backup first: without it, erased data cannot be recovered.",
+  "targetKg": "Target, kg",
+  "targetCur": "Target, {p0}",
+  "@targetCur": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
+  "deadline": "Deadline",
+  "checkpointDeleted": "Checkpoint deleted",
+  "chooseDimension": "Choose at least one dimension",
+  "chooseProcess": "Choose a process",
+  "milestone": "Milestone",
+  "approxOptional": "Approximate, optional",
+  "graphNothingToBuild": "No processes or goals yet. Add them, or create a node manually.",
+  "recordNew": "Record",
+  "tasksNoDate": "{n, plural, =1{1 more with no date} other{{n} more with no date}}",
+  "@tasksNoDate": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tagsLimit": "No more than {p0} tags per day",
+  "@tagsLimit": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
+  "checkinNothing": "Nothing to save: add a rating, a tag or a note",
+  "duration": "Duration",
+  "experimentEnded": "Experiment ended",
+  "ownCategoriesTitle": "Own categories",
+  "rulesTitle": "Statement rules",
+  "salaryPoint": "Point",
+  "openExport": "Readable export",
+  "openExportHint": "Chronicle, events, transactions and more — for Excel or a text editor; this is not a backup",
+  "goalsEmpty": "No goals yet. A goal is a result your events and processes lead to.",
+  "nodesCount": "{n, plural, =1{1 node} other{{n} nodes}}",
+  "@nodesCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daysCount": "{n, plural, =1{1 day} other{{n} days}}",
+  "@daysCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

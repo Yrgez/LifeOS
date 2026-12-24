@@ -7,11 +7,12 @@ import '../theme.dart';
 import '../../core/utils.dart';
 import '../../models/life_event.dart';
 import '../../models/life_process.dart';
-import '../../models/models.dart';
 import '../../state/app_controller.dart';
 import 'adaptive_pair.dart';
 import 'confirm_dialog.dart';
 import 'event_dialog.dart';
+import 'form_dialog.dart';
+import 'input_sheet.dart';
 import '../../l10n/l10n.dart';
 
 // ---------------- общий текст ресурсов ----------------
@@ -21,7 +22,7 @@ String? knownSum(ResourceSummary s, int known, String value) => known == 0 ? nul
 
 /// Сводка одной строкой: «событий 5 · 1 ч 30 мин (указано в 2 из 5) · 700 ₽ (указано в 1 из 5)».
 String resourceLine(ResourceSummary s, {bool money = true}) => [
-      tr.eventsN(s.events),
+      tr.eventsCount(s.events),
       knownSum(s, s.minutesKnown, fmtMinutes(s.minutes)),
       if (money) knownSum(s, s.moneyKnown, fmtCur(s.money)),
     ].nonNulls.join(' · ');
@@ -44,55 +45,39 @@ Color processStatusColor(String s) => s == ProcessStatus.active ? AppColors.acce
 
 // ---------------- диалог процесса ----------------
 
-class ProcessDraft {
-  final String title;
-  final Set<String> dimensions;
-  final String description;
-  final Set<String> goalIds;
-  final DateTime startedAt;
-  final int? defaultMinutes;
-  final int rhythmTimes; // 0 — ритм не задан
-  final String rhythmPeriod;
-  const ProcessDraft({
-    required this.title,
-    required this.dimensions,
-    required this.description,
-    required this.goalIds,
-    required this.startedAt,
-    this.defaultMinutes,
-    this.rhythmTimes = 0,
-    this.rhythmPeriod = RhythmPeriod.week,
-  });
-
-  ProcessRhythm? get rhythm => rhythmTimes > 0 ? ProcessRhythm(at: startedAt, times: rhythmTimes, period: rhythmPeriod) : null;
-}
-
 /// Новый процесс или правка описания ([initial]). Дата начала задаётся только при создании.
-Future<ProcessDraft?> showProcessDialog(BuildContext context, {required DateTime now, required List<GlobalGoal> goals, LifeProcess? initial}) {
-  return showDialog<ProcessDraft>(context: context, builder: (_) => _ProcessDialog(now: now, goals: goals, initial: initial));
-}
+Future<void> showProcessSheet(BuildContext context, AppController c, {LifeProcess? initial}) =>
+    showInputSheet(context, (_) => _ProcessSheet(controller: c, initial: initial));
 
-class _ProcessDialog extends StatefulWidget {
-  final DateTime now;
-  final List<GlobalGoal> goals;
+class _ProcessSheet extends StatefulWidget {
+  final AppController controller;
   final LifeProcess? initial;
-  const _ProcessDialog({required this.now, required this.goals, this.initial});
+  const _ProcessSheet({required this.controller, this.initial});
 
   @override
-  State<_ProcessDialog> createState() => _ProcessDialogState();
+  State<_ProcessSheet> createState() => _ProcessSheetState();
 }
 
-class _ProcessDialogState extends State<_ProcessDialog> {
+class _ProcessSheetState extends State<_ProcessSheet> with InputErrors {
+  AppController get c => widget.controller;
   late final TextEditingController _title = TextEditingController(text: widget.initial?.title ?? '');
   late final TextEditingController _desc = TextEditingController(text: widget.initial?.description ?? '');
   late final TextEditingController _minutes = TextEditingController(text: widget.initial?.defaultMinutes?.toString() ?? '');
-  late final Set<String> _dims = widget.initial?.dimensions.toSet() ?? <String>{};
-  late final Set<String> _goals = widget.initial?.goalIds.toSet() ?? <String>{};
-  late DateTime _start = widget.initial?.startedAt ?? widget.now;
-  late int _rhythmTimes = widget.initial?.rhythm?.times ?? 0;
+  late final Set<String> _dims = {...?widget.initial?.dimensions};
+  late final Set<String> _goals = {...?widget.initial?.goalIds};
+  late DateTime _start = widget.initial?.startedAt ?? c.now;
+  late int _rhythmTimes = widget.initial?.rhythm?.times ?? 0; // 0 — ритм не задан
   late String _rhythmPeriod = widget.initial?.rhythm?.period ?? RhythmPeriod.week;
+  late final Object _opened;
 
-  int? get _minutesValue => _minutes.text.trim().isEmpty ? null : parseInt(_minutes.text);
+  @override
+  void initState() {
+    super.initState();
+    _opened = _entered;
+  }
+
+  /// Введённое целиком — чтобы узнать, есть ли что терять.
+  Object get _entered => (_title.text, _desc.text, _minutes.text, (_dims.toList()..sort()).join(','), (_goals.toList()..sort()).join(','), _start, _rhythmTimes, _rhythmPeriod);
 
   @override
   void dispose() {
@@ -102,153 +87,155 @@ class _ProcessDialogState extends State<_ProcessDialog> {
     super.dispose();
   }
 
-  InputDecoration _dec(String label) => InputDecoration(
-        labelText: label,
-        filled: true,
-        fillColor: AppColors.field,
-        isDense: true,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadii.small), borderSide: BorderSide.none),
-      );
+  bool _save() {
+    if (!passes({
+      'title': checkFilled(_title.text.trim()),
+      'dims': _dims.isEmpty ? tr.chooseDimension : null,
+      'minutes': checkInt(1, ResourceCost.maxMinutes, optional: true)(_minutes.text.trim()),
+    })) {
+      return false;
+    }
+    final minutes = parseInt(_minutes.text);
+    final old = widget.initial;
+    final bool ok;
+    if (old == null) {
+      ok = c.addProcess(
+            title: _title.text,
+            dimensions: _dims,
+            description: _desc.text,
+            goalIds: _goals,
+            startedAt: _start,
+            defaultMinutes: minutes,
+            rhythm: _rhythmTimes > 0 ? ProcessRhythm(at: _start, times: _rhythmTimes, period: _rhythmPeriod) : null,
+          ) !=
+          null;
+    } else {
+      ok = c.updateProcess(old.id, title: _title.text, dimensions: _dims, description: _desc.text, goalIds: _goals, defaultMinutes: minutes);
+      if (ok) c.setProcessRhythm(old.id, _rhythmTimes, period: _rhythmPeriod); // тот же ритм повторно не записывается
+    }
+    if (!ok) setState(() => errors = {'': tr.processNotSaved});
+    return ok;
+  }
 
   @override
   Widget build(BuildContext context) {
     final editing = widget.initial != null;
-    final minutesOk = _minutes.text.trim().isEmpty || ((parseInt(_minutes.text) ?? 0) > 0 && parseInt(_minutes.text)! <= ResourceCost.maxMinutes);
-    final valid = _title.text.trim().isNotEmpty && _dims.isNotEmpty && minutesOk;
-    return AlertDialog(
-      backgroundColor: AppColors.card,
-      title: Text(editing ? tr.process : tr.processNew, style: const TextStyle(fontSize: 16)),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!editing)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text(tr.processIntro, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-                ),
-              TextField(
-                enableIMEPersonalizedLearning: false,
-                key: const ValueKey('process_title'),
-                controller: _title,
-                maxLength: LifeProcess.maxTitle,
-                decoration: _dec(tr.name),
-                onChanged: (_) => setState(() {}),
-              ),
-              fieldLabel(tr.dimensionsCaps),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final d in LifeDimension.all)
-                    FilterChip(
-                      key: ValueKey('pdim_$d'),
-                      label: Text(LifeDimension.labels[d]!),
-                      selected: _dims.contains(d),
-                      selectedColor: dimensionColor(d).withValues(alpha: 0.3),
-                      onSelected: (v) => setState(() => v ? _dims.add(d) : _dims.remove(d)),
-                    ),
-                ],
-              ),
-              if (!editing) ...[
-                fieldLabel(tr.startCaps),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final d = await showDatePicker(context: context, initialDate: _start, firstDate: DateTime(1900), lastDate: widget.now);
-                    if (d != null && mounted) setState(() => _start = d);
-                  },
-                  icon: const Icon(Icons.event, size: 16),
-                  label: Text(fmtDate(_start)),
-                ),
-              ],
-              if (widget.goals.isNotEmpty) ...[
-                fieldLabel(tr.servesGoalsCaps),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    for (final g in widget.goals)
-                      FilterChip(
-                        label: Text(g.title, overflow: TextOverflow.ellipsis),
-                        selected: _goals.contains(g.id),
-                        onSelected: (v) => setState(() => v ? _goals.add(g.id) : _goals.remove(g.id)),
-                      ),
-                  ],
-                ),
-              ],
-              fieldLabel(tr.descriptionCaps),
-              TextField(enableIMEPersonalizedLearning: false, controller: _desc, maxLines: 3, maxLength: LifeProcess.maxDescription, decoration: _dec(tr.description).copyWith(helperText: tr.processDescHint, helperMaxLines: 3)),
-              const SizedBox(height: 4),
-              TextField(
-                enableIMEPersonalizedLearning: false,
-                key: const ValueKey('process_minutes'),
-                controller: _minutes,
-                keyboardType: TextInputType.number,
-                // не цель и не план: только подсказка в форме события; время считается по записанным событиям
-                decoration: _dec(tr.usualMinutes).copyWith(
-                  helperText: tr.usualMinutesHelp,
-                  helperMaxLines: 4,
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
-              fieldLabel(tr.rhythmOptionalCaps),
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 6,
-                children: [
-                  DropdownButton<int>(
-                    key: const ValueKey('process_rhythm_times'),
-                    isExpanded: largeText(context), // при крупном шрифте — на всю строку, иначе не помещается
-                    value: _rhythmTimes.clamp(0, RhythmPeriod.maxTimes[_rhythmPeriod]!),
-                    items: [
-                      DropdownMenuItem(value: 0, child: Text(tr.planNotSet)),
-                      for (var i = 1; i <= RhythmPeriod.maxTimes[_rhythmPeriod]!; i++) DropdownMenuItem(value: i, child: Text(timesLabel(i))),
-                    ],
-                    onChanged: (v) => setState(() => _rhythmTimes = v ?? 0),
-                  ),
-                  for (final per in RhythmPeriod.all)
-                    ChoiceChip(
-                      key: ValueKey('process_rhythm_$per'),
-                      visualDensity: VisualDensity.compact,
-                      label: Text(RhythmPeriod.labels[per]!),
-                      selected: _rhythmPeriod == per,
-                      onSelected: (_) => setState(() {
-                        _rhythmPeriod = per;
-                        _rhythmTimes = _rhythmTimes.clamp(0, RhythmPeriod.maxTimes[per]!);
-                      }),
-                    ),
-                ],
-              ),
-              Text(tr.rhythmHelp,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-            ],
+    final goals = c.goalChoices(widget.initial?.goalIds ?? const []);
+    return InputSheet(
+      title: editing ? tr.process : tr.processNew,
+      dirty: () => _entered != _opened,
+      saveKey: const ValueKey('process_save'),
+      saveLabel: tr.save,
+      onSave: _save,
+      refusal: errors[''],
+      children: [
+        if (!editing)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(tr.processIntro, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+          ),
+        KeyedSubtree(
+          key: anchor('title'),
+          child: TextField(
+            enableIMEPersonalizedLearning: false,
+            key: const ValueKey('process_title'),
+            controller: _title,
+            autofocus: !editing,
+            maxLength: LifeProcess.maxTitle,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(labelText: tr.name, errorText: errors['title']),
+            onChanged: (_) => fixing('title'),
           ),
         ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr.cancel, style: const TextStyle(color: AppColors.muted))),
-        ElevatedButton(
-          key: const ValueKey('process_save'),
-          style: ElevatedButton.styleFrom(),
-          onPressed: valid
-              ? () => Navigator.pop(
-                    context,
-                    ProcessDraft(
-                      title: _title.text.trim(),
-                      dimensions: _dims,
-                      description: _desc.text.trim(),
-                      goalIds: _goals,
-                      startedAt: _start,
-                      defaultMinutes: _minutesValue,
-                      rhythmTimes: _rhythmTimes,
-                      rhythmPeriod: _rhythmPeriod,
-                    ),
-                  )
-              : null,
-          child: Text(tr.save, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        fieldLabel(tr.dimensionsCaps),
+        DimensionChips(
+          key: anchor('dims'),
+          keyPrefix: 'pdim',
+          selected: _dims,
+          onChanged: (d, v) {
+            v ? _dims.add(d) : _dims.remove(d);
+            fixing('dims');
+          },
         ),
+        FieldError(errors['dims']),
+        if (!editing) ...[
+          fieldLabel(tr.startCaps),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final d = await showDatePicker(context: context, initialDate: _start, firstDate: DateTime(1900), lastDate: c.now);
+              if (d != null && mounted) setState(() => _start = d);
+            },
+            icon: const Icon(Icons.event, size: 16),
+            label: Text(fmtDate(_start)),
+          ),
+        ],
+        if (goals.isNotEmpty) ...[
+          fieldLabel(tr.servesGoalsCaps),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final g in goals)
+                FilterChip(
+                  label: Text(g.title, overflow: TextOverflow.ellipsis),
+                  selected: _goals.contains(g.id),
+                  onSelected: (v) => setState(() => v ? _goals.add(g.id) : _goals.remove(g.id)),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 14),
+        TextField(
+          enableIMEPersonalizedLearning: false,
+          controller: _desc,
+          minLines: 1,
+          maxLines: 5,
+          maxLength: LifeProcess.maxDescription,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(labelText: tr.description, helperText: tr.processDescHint),
+        ),
+        const SizedBox(height: 4),
+        KeyedSubtree(
+          key: anchor('minutes'),
+          child: TextField(
+            enableIMEPersonalizedLearning: false,
+            key: const ValueKey('process_minutes'),
+            controller: _minutes,
+            keyboardType: TextInputType.number,
+            // не цель и не план: только подсказка в форме события; время считается по записанным событиям
+            decoration: InputDecoration(labelText: tr.usualMinutes, helperText: tr.usualMinutesHelp, errorText: errors['minutes']),
+            onChanged: (_) => fixing('minutes'),
+          ),
+        ),
+        fieldLabel(tr.rhythmOptionalCaps),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          children: [
+            DropdownButton<int>(
+              key: const ValueKey('process_rhythm_times'),
+              isExpanded: largeText(context), // при крупном шрифте — на всю строку, иначе не помещается
+              value: _rhythmTimes.clamp(0, RhythmPeriod.maxTimes[_rhythmPeriod]!),
+              items: [
+                DropdownMenuItem(value: 0, child: Text(tr.planNotSet)),
+                for (var i = 1; i <= RhythmPeriod.maxTimes[_rhythmPeriod]!; i++) DropdownMenuItem(value: i, child: Text(timesLabel(i))),
+              ],
+              onChanged: (v) => setState(() => _rhythmTimes = v ?? 0),
+            ),
+            for (final per in RhythmPeriod.all)
+              ChoiceChip(
+                key: ValueKey('process_rhythm_$per'),
+                visualDensity: VisualDensity.compact,
+                label: Text(RhythmPeriod.labels[per]!),
+                selected: _rhythmPeriod == per,
+                onSelected: (_) => setState(() {
+                  _rhythmPeriod = per;
+                  _rhythmTimes = _rhythmTimes.clamp(0, RhythmPeriod.maxTimes[per]!);
+                }),
+              ),
+          ],
+        ),
+        Text(tr.rhythmHelp, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
       ],
     );
   }
@@ -309,35 +296,14 @@ class ProcessHeader extends StatelessWidget {
   final LifeProcess process;
   const ProcessHeader({super.key, required this.controller, required this.process});
 
-  Future<void> _edit(BuildContext context) async {
-    final d = await showProcessDialog(context, now: controller.now, goals: controller.goalChoices(process.goalIds), initial: process);
-    if (d == null) return;
-    controller.updateProcess(process.id,
-        title: d.title, dimensions: d.dimensions, description: d.description, goalIds: d.goalIds, defaultMinutes: d.defaultMinutes);
-    controller.setProcessRhythm(process.id, d.rhythmTimes, period: d.rhythmPeriod);
-  }
-
   Future<void> _status(BuildContext context, String status) async {
-    final note = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.card,
-        title: Text(tr.statusLine(ProcessStatus.labels[status]), style: const TextStyle(fontSize: 16)),
-        content: TextField(
-          enableIMEPersonalizedLearning: false,
-          controller: note,
-          maxLength: ProcessStatusChange.maxNote,
-          decoration: InputDecoration(labelText: tr.whyOptional),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.cancel)),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr.save)),
-        ],
-      ),
+    await showFormDialog(
+      context,
+      title: tr.statusLine(ProcessStatus.labels[status]),
+      actionLabel: tr.save,
+      fields: [FieldSpec('n', tr.why, help: tr.optional, check: checkText(ProcessStatusChange.maxNote, optional: true))],
+      onSubmit: (v) => controller.setProcessStatus(process.id, status, note: v['n']!) ? null : tr.notSavedCheckFields,
     );
-    if (ok == true) controller.setProcessStatus(process.id, status, note: note.text);
-    note.dispose();
   }
 
   Future<void> _remove(BuildContext context) async {
@@ -377,7 +343,7 @@ class ProcessHeader extends StatelessWidget {
                 key: const ValueKey('process_menu'),
                 icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 18),
                 onSelected: (v) => switch (v) {
-                  'edit' => _edit(context),
+                  'edit' => showProcessSheet(context, controller, initial: process),
                   'remove' => _remove(context),
                   _ => _status(context, v),
                 },
