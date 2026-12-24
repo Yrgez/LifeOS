@@ -13,7 +13,6 @@ import '../../data/app_data.dart';
 import '../../security/app_lock.dart';
 import '../../data/backup_storage.dart';
 import '../../security/auto_backup.dart';
-import '../../security/backup_cipher.dart';
 import '../../security/biometric_authenticator.dart';
 import '../../security/security_service.dart';
 import '../../security/security_settings.dart';
@@ -48,43 +47,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // ---------------- действия ----------------
 
   Future<void> _editName() async {
-    final r = await showFormDialog(
+    await showFormDialog(
       context,
       title: tr.howToAddressYouTitle,
       actionLabel: tr.save,
       fields: [FieldSpec('n', tr.personName, help: tr.canBeEmpty, initial: c.userName)],
+      onSubmit: (v) {
+        c.setUserName(v['n']!);
+        return null;
+      },
     );
-    if (r == null || !mounted) return;
-    c.setUserName(r['n']!);
   }
 
   /// Язык интерфейса: английский (по умолчанию) или русский. Записанное раньше остаётся на языке записи.
   Future<void> _editLanguage() async {
-    final r = await showFormDialog(
+    await showFormDialog(
       context,
       title: tr.language,
       actionLabel: tr.save,
       fields: [FieldSpec('l', tr.language, help: tr.languageHint, initial: c.language, options: kLanguageNames)],
+      onSubmit: (v) => v['l'] == c.language || c.setAppLanguage(v['l']!) ? null : tr.notSavedCheckFields,
     );
-    if (r == null || !mounted || r['l'] == c.language) return;
-    c.setAppLanguage(r['l']!);
   }
 
   Future<void> _editCurrency() async {
-    final r = await showFormDialog(
+    final before = c.currency;
+    await showFormDialog(
       context,
       title: tr.mainCurrency,
       actionLabel: tr.save,
       fields: [
-        FieldSpec('c', tr.currency, initial: c.currency, options: {for (final x in currencies) x.code: '${x.symbol} — ${x.name}'}),
+        FieldSpec('c', tr.currency, initial: c.currency, options: {for (final x in currencies) x.code: tr.currencyLine(x.symbol, x.name)}),
       ],
+      onSubmit: (v) => v['c'] == c.currency || c.setCurrency(v['c']!) ? null : tr.notSavedCheckFields,
     );
-    if (r == null || !mounted || r['c'] == c.currency) return;
-    c.setCurrency(r['c']!);
-    showToast(context, tr.currencyChanged(cur));
+    if (mounted && c.currency != before) showToast(context, tr.currencyChanged(cur));
   }
-
-  /// Буфер обмена Android не принимает больше ~1 МБ за раз — он только запасной путь, где нет сохранения файлом.
 
   /// Открытый экспорт: системный диалог «Сохранить как» — человек сам выбирает место (телефон, облако) и имя.
   Future<void> _export(String what, String text, String fileName) async {
@@ -119,33 +117,70 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (message != null && mounted) showToast(context, message);
   }
 
+  /// Открытый экспорт одним списком: читается без Catenna — Excel, LibreOffice, любой текстовый редактор. Это не резервная копия.
+  Future<void> _openExport() async {
+    final files = <(String, String, String, String Function())>[
+      ('chronicle.md', tr.chronicleMarkdown, tr.chronicleMarkdownHint, c.exportChronicleMarkdown),
+      for (final (id, name, hint) in [
+        ('events', tr.exportEvents, tr.exportEventsHint),
+        ('checkins', tr.exportCheckins, tr.exportCheckinsHint),
+        ('transactions', tr.exportTransactions, tr.exportTransactionsHint),
+        ('days', tr.exportDays, tr.exportDaysHint),
+        ('weights', tr.exportWeight, tr.exportWeightHint),
+        ('sets', tr.exportSets, tr.exportSetsHint),
+      ])
+        ('$id.csv', name, hint, () => c.exportCsv(id)!),
+    ];
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        backgroundColor: AppColors.card,
+        insetPadding: const EdgeInsets.all(16),
+        title: Text(tr.openExport, style: const TextStyle(fontSize: 16)),
+        children: [
+          for (final (i, f) in files.indexed)
+            SimpleDialogOption(
+              key: ValueKey('export_${f.$1}'),
+              onPressed: () => Navigator.pop(ctx, i),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(f.$2, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  Text(f.$3, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final f = files[picked];
+    await _exportData(f.$2, f.$4, f.$1);
+  }
+
   Future<void> _exportData(String what, String Function() text, String fileName) async {
     if (!await _confirmed(tr.lockConfirmExport) || !mounted) return;
     if (await confirmExportable(context, c)) await _export(what, text(), fileName);
   }
 
   Future<void> _editStepsGoal() async {
-    final r = await showFormDialog(
+    await showFormDialog(
       context,
       title: tr.stepsGoalTitle,
       actionLabel: tr.save,
-      fields: [FieldSpec('v', tr.stepsPerDay, initial: '${c.stepsGoal ?? ''}', help: tr.emptyNoGoal, numeric: true)],
-      validate: (v) => v['v']!.isEmpty || (parseInt(v['v']!) ?? 0) >= 1 && (parseInt(v['v']!) ?? 0) <= 100000,
+      fields: [FieldSpec('v', tr.stepsPerDay, initial: '${c.stepsGoal ?? ''}', help: tr.emptyNoGoal, numeric: true, check: checkInt(1, 100000, optional: true))],
+      onSubmit: (v) => c.setStepsGoal(parseInt(v['v']!)) ? null : tr.notSavedCheckFields,
     );
-    if (r == null || !mounted) return;
-    c.setStepsGoal(parseInt(r['v']!));
   }
 
   Future<void> _editProteinGoal() async {
-    final r = await showFormDialog(
+    await showFormDialog(
       context,
       title: tr.proteinGoalTitle,
       actionLabel: tr.save,
-      fields: [FieldSpec('v', tr.gramsPerDay, initial: '${c.proteinGoal ?? ''}', help: tr.emptyNoGoal, numeric: true)],
-      validate: (v) => v['v']!.isEmpty || (parseInt(v['v']!) ?? 0) >= 1 && (parseInt(v['v']!) ?? 0) <= 1000,
+      fields: [FieldSpec('v', tr.gramsPerDay, initial: '${c.proteinGoal ?? ''}', help: tr.emptyNoGoal, numeric: true, check: checkInt(1, 1000, optional: true))],
+      onSubmit: (v) => c.setProteinGoal(parseInt(v['v']!)) ? null : tr.notSavedCheckFields,
     );
-    if (r == null || !mounted) return;
-    c.setProteinGoal(parseInt(r['v']!));
   }
 
   // ---------------- напоминания ----------------
@@ -238,18 +273,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   static Map<int, String> get _intervalLabels => {1: tr.daily, 7: tr.weekly, 30: tr.monthly};
 
   Future<void> _backupPassword(AutoBackup b) async {
-    final r = await showFormDialog(
-      context,
-      title: tr.backupPassword,
-      actionLabel: tr.save,
-      accent: AppColors.accent,
-      fields: [
-        FieldSpec('p', tr.password, help: tr.passwordRule, obscure: true),
-        FieldSpec('p2', tr.repeatPassword, obscure: true),
-      ],
-      validate: (v) => BackupCipher.isStrongPassphrase(v['p']!) && v['p'] == v['p2'],
-      invalidHint: tr.passwordRejected,
-    );
+    final r = await showFormDialog(context, title: tr.backupPassword, actionLabel: tr.save, fields: passwordFields());
     if (r == null || !mounted) return;
     await b.setPassword(r['p']!);
     if (mounted) showToast(context, tr.passwordSaved);
@@ -277,17 +301,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   List<Widget> _backupTiles(AutoBackup? b) {
+    final save = _tile(Icons.upload_file, tr.backupExport, tr.backupExportHint, onTap: () async {
+      if (!await _confirmed(tr.lockConfirmExport) || !mounted) return;
+      await exportBackup(context, c, cipher: security.backupCipher, storage: security.backup?.storage);
+    });
+    final paste = _tile(Icons.content_paste, tr.copyFromClipboard, tr.copyFromClipboardHint, onTap: () async {
+      if (await _confirmed(tr.lockConfirmReplace) && mounted) await importBackupDialog(context, c, cipher: security.backupCipher);
+    });
     final restore = _tile(Icons.settings_backup_restore, tr.restoreFromFile, tr.restoreFromFileHint,
         onTap: () async {
       if (await _confirmed(tr.lockConfirmReplace) && mounted) await restoreFromFile(context, c, cipher: security.backupCipher);
     });
-    if (b == null || !b.supported) return [restore];
+    if (b == null || !b.supported) return [save, restore, paste];
     final now = c.now;
     final days = daysSinceBackup(b.lastAt, now);
     final status = b.lastAt == null
         ? tr.noBackupsYet
         : tr.lastBackupLine(fmtDate(b.lastAt!), fmtTime(b.lastAt!), days != null && days > 0 ? tr.daysAgoParen(days) : '');
     return [
+      save,
+      restore,
+      paste,
       Padding(
         key: const ValueKey('backup_status'),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -332,7 +366,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       _tile(Icons.backup_outlined, tr.backupNow, b.configured ? tr.writeBackupToFolder : tr.needFolderAndPassword,
           onTap: b.configured && !b.running ? () => _backupNow(b) : null),
-      restore,
       if (b.folder != null || b.hasPassword) _tile(Icons.cloud_off_outlined, tr.disableAutoBackup, tr.forgetFolderAndPassword, onTap: () => _backupDisable(b)),
     ];
   }
@@ -351,16 +384,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showToast(context, tr.sampleDataLoaded);
   }
 
+  /// Стереть всё — только набрав слово целиком: случайное касание не пройдёт.
+  FieldSpec _resetWordField(String help) =>
+      FieldSpec('w', tr.confirmation, help: help, check: (v) => v.toUpperCase() == tr.resetWord ? null : tr.typeResetToConfirm);
+
   Future<void> _reset() async {
     if (!await _confirmed(tr.lockConfirmReplace) || !mounted) return;
     final r = await showFormDialog(
       context,
       title: tr.resetAllData,
       actionLabel: tr.reset,
-      accent: AppColors.red,
-      actionTextColor: Colors.white,
-      fields: [FieldSpec('w', tr.typeResetToConfirm)],
-      validate: (v) => v['w']!.trim().toUpperCase() == tr.resetWord,
+      danger: true,
+      footer: tr.resetAdvice,
+      fields: [_resetWordField(tr.typeResetToConfirm)],
     );
     if (r == null || !mounted) return;
     c.resetAllData();
@@ -497,10 +533,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context,
       title: tr.resetStorage,
       actionLabel: tr.deleteAndStartOver,
-      accent: AppColors.red,
-      actionTextColor: Colors.white,
-      fields: [FieldSpec('w', tr.resetStorageField)],
-      validate: (v) => v['w']!.trim().toUpperCase() == tr.resetWord,
+      danger: true,
+      fields: [_resetWordField(tr.resetStorageField)],
     );
     if (r == null || !mounted) return;
     final res = await runWithProgress(context, tr.resettingStorage, security.resetStorage);
@@ -555,6 +589,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             if (c.healthEnabled) _tile(Icons.link_off, tr.disableSync, tr.permissionStays, onTap: c.disconnectHealth),
           ],
         ]),
+        if (security.reminders != null && security.reminders!.supported) _section(tr.remindersCaps, _reminderTiles(security.reminders!)),
         _section(tr.securityCaps, [
           _switchTile(
             Icons.lock,
@@ -581,6 +616,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               security.busy ? null : _toggleEncryption,
             ),
         ]),
+        // всё о копиях — вместе: сохранить, восстановить, автокопия
+        _section(tr.backupCaps, _backupTiles(security.backup)),
+        _section(tr.dataCaps, [
+          _tile(Icons.file_download_outlined, tr.importBankStatement, tr.importBankStatementHint,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StatementImportScreen(controller: c)))),
+          _tile(Icons.table_chart_outlined, tr.openExport, tr.openExportHint, onTap: _openExport),
+          _tile(Icons.auto_awesome, tr.loadSampleData, tr.loadSampleDataHint, onTap: _loadDemo),
+          _tile(Icons.delete_forever, tr.resetAllData, tr.startFromScratch, danger: true, onTap: _reset),
+        ]),
         _section(tr.sectionsCaps, [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -596,35 +640,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               title: Text(s.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
               subtitle: Text(s.where, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
             ),
-        ]),
-        _section(tr.openExportCaps, [
-          // читается без Catenna: Excel, LibreOffice, любой текстовый редактор; это не резервная копия
-          _tile(Icons.article_outlined, tr.chronicleMarkdown, tr.chronicleMarkdownHint, onTap: () => _exportData(tr.chronicle, c.exportChronicleMarkdown, 'chronicle.md')),
-          for (final e in {
-            'events': (tr.exportEvents, tr.exportEventsHint),
-            'checkins': (tr.exportCheckins, tr.exportCheckinsHint),
-            'transactions': (tr.exportTransactions, tr.exportTransactionsHint),
-            'days': (tr.exportDays, tr.exportDaysHint),
-            'weights': (tr.exportWeight, tr.exportWeightHint),
-            'sets': (tr.exportSets, tr.exportSetsHint),
-          }.entries)
-            _tile(Icons.table_chart_outlined, e.value.$1, e.value.$2, onTap: () => _exportData(e.value.$1, () => c.exportCsv(e.key)!, '${e.key}.csv')),
-        ]),
-        if (security.reminders != null && security.reminders!.supported) _section(tr.remindersCaps, _reminderTiles(security.reminders!)),
-        _section(tr.backupCaps, _backupTiles(security.backup)),
-        _section(tr.dataCaps, [
-          _tile(Icons.file_download_outlined, tr.importBankStatement, tr.importBankStatementHint,
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StatementImportScreen(controller: c)))),
-          _tile(Icons.upload_file, tr.backupExport, tr.backupExportHint,
-              onTap: () async {
-            if (!await _confirmed(tr.lockConfirmExport) || !mounted) return;
-            await exportBackup(context, c, cipher: security.backupCipher, storage: security.backup?.storage);
-          }),
-          _tile(Icons.download, tr.copyFromClipboard, tr.copyFromClipboardHint, onTap: () async {
-            if (await _confirmed(tr.lockConfirmReplace) && mounted) await importBackupDialog(context, c, cipher: security.backupCipher);
-          }),
-          _tile(Icons.auto_awesome, tr.loadSampleData, tr.loadSampleDataHint, onTap: _loadDemo),
-          _tile(Icons.delete_forever, tr.resetAllData, tr.startFromScratch, danger: true, onTap: _reset),
         ]),
         _section(tr.aboutCaps, [
           _tile(Icons.info_outline, tr.version, appVersionLabel()),

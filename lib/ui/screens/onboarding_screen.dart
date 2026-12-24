@@ -4,6 +4,7 @@ import '../theme.dart';
 import '../../core/currency.dart';
 import '../../core/utils.dart';
 import '../../state/app_controller.dart';
+import '../widgets/form_dialog.dart' show checkAmount, checkInt;
 import '../widgets/health_actions.dart';
 import '../../l10n/l10n.dart';
 
@@ -46,11 +47,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _pageCtrl.animateToPage(page, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
   }
 
-  void _next() => _page < _pages - 1 ? _go(_page + 1) : _finish();
+  /// Почему число не подходит; пусто — «не указано». Поле подписано ошибкой сразу, а не молча пропущено в конце.
+  Map<TextEditingController, String? Function(String)> get _checks => {
+        _steps: checkInt(1, 100000, optional: true),
+        _protein: checkInt(1, 1000, optional: true),
+        _worth: checkAmount(min: -kMaxAmount, optional: true),
+        _income: checkAmount(min: 0, optional: true),
+        _expense: checkAmount(min: 0, optional: true),
+      };
 
-  void _skip() => c.completeOnboarding(userName: _name.text);
+  String? _error(TextEditingController t) => _checks[t]?.call(t.text.trim());
 
+  void _next() {
+    if (_page == _pages - 1) return _finish();
+    if (_pageOf.entries.any((e) => e.value == _page && _error(e.key) != null)) return; // причина уже под полем
+    _go(_page + 1);
+  }
+
+  Map<TextEditingController, int> get _pageOf => {_steps: 1, _protein: 1, _worth: 2, _income: 2, _expense: 2};
+
+  /// Завершить на любом шаге: введённое сохраняется, примеры — только по явному выбору на последнем.
   void _finish() {
+    for (final e in _pageOf.entries) {
+      if (_error(e.key) != null) return _go(e.value); // непонятое число не выбрасывается молча
+    }
     c.completeOnboarding(
       userName: _name.text,
       stepsGoal: parseInt(_steps.text),
@@ -65,13 +85,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final last = _page == _pages - 1;
-    return Scaffold(
+    // «Назад» — на предыдущий шаг, а не вон из приложения вместе с введённым
+    return PopScope<Object?>(
+      canPop: _page == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _go(_page - 1);
+      },
+      child: Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(onPressed: _skip, child: Text(tr.skip, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
+              // на последнем шаге пропускать нечего — там «Начать»
+              child: TextButton(onPressed: last ? null : _finish, child: Text(last ? '' : tr.skip, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
             ),
             Expanded(
               child: PageView(
@@ -114,6 +141,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -141,15 +169,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  Widget _field(TextEditingController ctrl, String label, {bool numeric = false, int? maxLength}) {
+  Widget _field(TextEditingController ctrl, String label, {bool numeric = false, bool signed = false, int? maxLength}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextField(
         enableIMEPersonalizedLearning: false,
         controller: ctrl,
         maxLength: maxLength,
-        keyboardType: numeric ? const TextInputType.numberWithOptions(signed: true) : TextInputType.text,
-        decoration: InputDecoration(labelText: label, counterText: ''),
+        keyboardType: numeric ? TextInputType.numberWithOptions(decimal: true, signed: signed) : TextInputType.text,
+        textCapitalization: numeric ? TextCapitalization.none : TextCapitalization.sentences,
+        decoration: InputDecoration(labelText: label, counterText: '', errorText: _error(ctrl)),
+        onChanged: (_) => setState(() {}),
       ),
     );
   }
@@ -190,7 +220,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         tr.moneyOptional,
         tr.moneyOptionalBody,
         [
-          _field(_worth, tr.netWorthCur(cur), numeric: true),
+          _field(_worth, tr.netWorthCur(cur), numeric: true, signed: true),
           _field(_income, tr.incomePerMonthCur(cur), numeric: true),
           _field(_expense, tr.expensesPerMonthCur(cur), numeric: true),
         ],

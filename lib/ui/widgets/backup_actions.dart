@@ -6,7 +6,6 @@ import '../../core/app_log.dart';
 import '../../core/backup_schedule.dart';
 import '../../data/backup_storage.dart';
 import '../../security/sensitive_clipboard.dart';
-import '../theme.dart';
 import '../../security/backup_cipher.dart';
 import '../../state/app_controller.dart';
 import '../../core/text_decoding.dart';
@@ -35,6 +34,18 @@ Future<bool> confirmExportable(BuildContext context, AppController c) async {
   return ok;
 }
 
+/// Новый пароль копии и его повтор: почему не подходит — под своим полем, введённое остаётся.
+List<FieldSpec> passwordFields({bool Function(Map<String, String> v)? visibleIf}) {
+  String typed = '';
+  return [
+    FieldSpec('p', tr.password, help: tr.passwordRule, obscure: true, visibleIf: visibleIf, check: (v) {
+      typed = v;
+      return BackupCipher.isStrongPassphrase(v) ? null : tr.passwordRejected;
+    }),
+    FieldSpec('p2', tr.repeatPassword, obscure: true, visibleIf: visibleIf, check: (v) => v == typed ? null : tr.passwordsDiffer),
+  ];
+}
+
 /// Резервная копия: экспорт файлом через системное «Сохранить как» (по умолчанию, где оно есть) или в буфер обмена,
 /// по желанию — с шифрованием паролем. Зашифрованная копия — JSON-контейнер AES-256-GCM; без пароля её не прочитать,
 /// а пароль не восстановить. Файл не проходит через буфер обмена: его не сохранит история клавиатуры.
@@ -56,11 +67,8 @@ Future<void> exportBackup(
         'enc': tr.encryptWithPassword,
         'plain': tr.noEncryptionReadable,
       }),
-      FieldSpec('p', tr.password, help: tr.passwordHelp, obscure: true),
-      FieldSpec('p2', tr.repeatPassword, obscure: true),
+      ...passwordFields(visibleIf: (v) => v['mode'] == 'enc'),
     ],
-    validate: (v) => v['mode'] == 'plain' || (BackupCipher.isStrongPassphrase(v['p']!) && v['p'] == v['p2']),
-    invalidHint: tr.passwordRejected,
   );
   if (r == null || !context.mounted) return;
 
@@ -110,12 +118,15 @@ Future<void> importBackupDialog(BuildContext context, AppController c, {BackupCi
     context,
     title: tr.backupImport,
     actionLabel: tr.next,
-    accent: AppColors.red,
-    actionTextColor: Colors.white,
-    fields: [FieldSpec('json', tr.pasteBackup, help: tr.plainOrEncrypted, lines: 6)],
-    validate: (v) => v['json']!.isNotEmpty,
+    fields: [
+      FieldSpec('json', tr.pasteBackup, help: tr.plainOrEncrypted, lines: 6,
+          check: (v) => v.isEmpty ? tr.fillIn : (v.startsWith('{') ? null : tr.notCatennaBackupText)),
+    ],
   );
   if (r == null || !context.mounted) return;
+  final ok = await confirmDialog(context, title: tr.restoreFromClipboardQ, message: tr.restoreReplaces, confirmLabel: tr.continueAction, danger: true);
+  if (!ok) AppLog.i('backup', 'restore from the clipboard cancelled at confirmation');
+  if (!ok || !context.mounted) return;
   await importBackupText(context, c, r['json']!, cipher: cipher);
 }
 
@@ -158,32 +169,32 @@ Future<void> importBackupText(BuildContext context, AppController c, String raw,
   if (c.restoreBlocked) return showToast(context, c.storageProblem ?? tr.storageCheckFailed);
   var text = raw.trim();
   if (BackupCipher.looksEncrypted(text)) {
+    String? opened;
     final pr = await showFormDialog(
       context,
       title: tr.backupEncrypted,
       actionLabel: tr.decryptAndReplace,
-      accent: AppColors.red,
-      actionTextColor: Colors.white,
-      fields: [FieldSpec('p', tr.password, obscure: true)],
-      validate: (v) => v['p']!.isNotEmpty,
+      danger: true,
+      fields: [FieldSpec('p', tr.password, obscure: true, check: checkFilled)],
+      // пароль с опечаткой — окно остаётся: файл не приходится выбирать заново
+      onSubmit: (v) async {
+        try {
+          opened = await runWithProgress(context, tr.decryptingProgress, () => cipher.decrypt(text, v['p']!));
+          return null;
+        } on BackupDecryptException catch (e) {
+          AppLog.w('import', 'encrypted backup not opened', {'reason': e.reason.name});
+          return switch (e.reason) {
+            DecryptFailure.notBackup => tr.backupNotEncrypted,
+            DecryptFailure.otherVersion => tr.backupOtherVersion,
+            DecryptFailure.badHeader => tr.backupBadHeader,
+            DecryptFailure.wrongPassword => tr.backupWrongPassword,
+          };
+        }
+      },
     );
     if (pr == null) return AppLog.i('import', 'encrypted backup: password entry cancelled');
     if (!context.mounted) return;
-    try {
-      text = await runWithProgress(context, tr.decryptingProgress, () => cipher.decrypt(text, pr['p']!));
-    } on BackupDecryptException catch (e) {
-      AppLog.w('import', 'encrypted backup not opened', {'reason': e.reason.name});
-      if (context.mounted) {
-        showToast(context, switch (e.reason) {
-          DecryptFailure.notBackup => tr.backupNotEncrypted,
-          DecryptFailure.otherVersion => tr.backupOtherVersion,
-          DecryptFailure.badHeader => tr.backupBadHeader,
-          DecryptFailure.wrongPassword => tr.backupWrongPassword,
-        });
-      }
-      return;
-    }
-    if (!context.mounted) return;
+    text = opened!;
   }
 
   if (!c.importBackup(text)) return showToast(context, tr.backupReadFailed);

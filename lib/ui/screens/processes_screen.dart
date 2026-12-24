@@ -1,12 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
-import '../../models/life_event.dart';
 import '../../models/life_process.dart';
 import '../../state/app_controller.dart';
-import '../widgets/event_dialog.dart';
 import '../widgets/process_ui.dart';
-import '../widgets/toast.dart';
+import '../widgets/section_header.dart';
 import 'events_screen.dart';
 import '../../l10n/l10n.dart';
 
@@ -23,21 +21,6 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
   AppController get c => widget.controller;
   String? _dimension;
 
-  Future<void> _add() async {
-    final d = await showProcessDialog(context, now: c.now, goals: c.goalChoices());
-    if (d == null || !mounted) return;
-    final id = c.addProcess(
-      title: d.title,
-      dimensions: d.dimensions,
-      description: d.description,
-      goalIds: d.goalIds,
-      startedAt: d.startedAt,
-      defaultMinutes: d.defaultMinutes,
-      rhythm: d.rhythm,
-    );
-    if (id == null) showToast(context, tr.processNotSaved);
-  }
-
   void _open(LifeProcess p) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EventsScreen(controller: c, processId: p.id)));
 
@@ -51,10 +34,9 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('add_process'),
-        foregroundColor: Colors.black,
         icon: const Icon(Icons.add),
         label: Text(tr.process, style: const TextStyle(fontWeight: FontWeight.bold)),
-        onPressed: _add,
+        onPressed: () => showProcessSheet(context, c),
       ),
       body: ListenableBuilder(listenable: c, builder: (context, _) => _content()),
     );
@@ -72,19 +54,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
       children: [
-        Wrap(
-          spacing: 8,
-          children: [
-            ChoiceChip(label: Text(tr.all), selected: _dimension == null, onSelected: (_) => setState(() => _dimension = null)),
-            for (final d in LifeDimension.all)
-              ChoiceChip(
-                label: Text(LifeDimension.labels[d]!),
-                selected: _dimension == d,
-                selectedColor: dimensionColor(d).withValues(alpha: 0.3),
-                onSelected: (_) => setState(() => _dimension = d),
-              ),
-          ],
-        ),
+        DimensionFilter(value: _dimension, onChanged: (d) => setState(() => _dimension = d)),
         if (list.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 32),

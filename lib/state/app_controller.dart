@@ -521,12 +521,13 @@ class AppController extends ChangeNotifier {
 
   /// Снимок текущего дня = текущие значения. Нулевые шаги, калории и белок считаются «не введено», пока за день не было
   /// значения (после него ноль — исправление) и человек не ввёл ноль сам ([typed] — поля, которые он сейчас заполнил).
-  void _touchToday({String? activitySource, Set<String> typed = const {}}) {
+  /// [clear] — поля, которые он очистил: снова «не указано».
+  void _touchToday({String? activitySource, Set<String> typed = const {}, Set<String> clear = const {}}) {
     final key = _d.lastDay; // день, которому принадлежат счётчики, а не показания часов
     final existing = _d.snapshots[key];
     final x = existing ?? DaySnapshot(day: key);
     final before = existing?.signature;
-    int? keep(int v, int? old, String field) => v > 0 || old != null || typed.contains(field) ? v : null;
+    int? keep(int v, int? old, String field) => !clear.contains(field) && (v > 0 || old != null || typed.contains(field)) ? v : null;
     x
       ..steps = keep(_d.dailySteps, x.steps, 'steps')
       ..activeCalories = keep(_d.activeCalories, x.activeCalories, 'calories')

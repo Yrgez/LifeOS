@@ -109,15 +109,23 @@ extension BodyOps on AppController {
     m.lastSets = [...own.reversed.take(6).map((s) => s.label), ...m.baseSets].take(6).toList();
   }
 
-  void updateHealth({int? steps, int? calories, int? protein}) => _commit(() {
-        if (steps != null) _d.dailySteps = max(0, steps);
-        if (calories != null) _d.activeCalories = max(0, calories);
-        if (protein != null) _d.proteinGrams = max(0, protein);
-        _touchToday(
-          activitySource: steps != null || calories != null ? 'manual' : null,
-          typed: {if (steps != null) 'steps', if (calories != null) 'calories', if (protein != null) 'protein'},
-        );
-      });
+  /// Числа за сегодня вручную. null — не менять; [clear] ('steps', 'calories', 'protein') — снова «не указано».
+  bool updateHealth({int? steps, int? calories, int? protein, Set<String> clear = const {}}) {
+    if ((steps ?? 0) < 0 || (steps ?? 0) > DaySnapshot.maxSteps) return _reject('updateHealth', 'steps out of range');
+    if ((calories ?? 0) < 0 || (calories ?? 0) > DaySnapshot.maxCalories) return _reject('updateHealth', 'calories out of range');
+    if ((protein ?? 0) < 0 || (protein ?? 0) > DaySnapshot.maxProtein) return _reject('updateHealth', 'protein out of range');
+    _commit(() {
+      if (steps != null || clear.contains('steps')) _d.dailySteps = steps ?? 0;
+      if (calories != null || clear.contains('calories')) _d.activeCalories = calories ?? 0;
+      if (protein != null || clear.contains('protein')) _d.proteinGrams = protein ?? 0;
+      _touchToday(
+        activitySource: steps != null || calories != null ? 'manual' : null,
+        typed: {if (steps != null) 'steps', if (calories != null) 'calories', if (protein != null) 'protein'},
+        clear: clear,
+      );
+    });
+    return true;
+  }
 
   // ---------------- тело: вес, рост, цель ----------------
 

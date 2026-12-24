@@ -38,6 +38,10 @@ void main() {
     expect(offenders(RegExp(r'(?:BorderRadius\.circular|tileDecoration\(radius:) ?\(?\d')), isEmpty);
   });
 
+  test('сообщения — только через showToast: одна полоса, исчезает сама', () {
+    expect(offenders(RegExp(r'\bshowSnackBar\(|\bSnackBar\(')).where((o) => !o.startsWith('lib/ui/widgets/toast.dart')), isEmpty);
+  });
+
   test('цвет текста — из палитры, а не полупрозрачный белый', () {
     expect(offenders(RegExp(r'Colors\.white(?:60|70)\b')), isEmpty);
   });

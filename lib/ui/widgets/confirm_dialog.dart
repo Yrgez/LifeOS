@@ -15,6 +15,8 @@ Future<bool> confirmDialog(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: AppColors.card,
+      insetPadding: const EdgeInsets.all(16),
+      scrollable: true,
       title: Text(title, style: const TextStyle(fontSize: 16)),
       content: Text(message, style: const TextStyle(color: AppColors.text, fontSize: 13)),
       actions: [
@@ -28,4 +30,22 @@ Future<bool> confirmDialog(
     ),
   );
   return r ?? false;
+}
+
+/// Закрытие с несохранённым вводом («Назад», касание мимо окна) — только после вопроса. Ничего не введено — закрывается сразу.
+class UnsavedGuard extends StatelessWidget {
+  final bool Function() dirty;
+  final Widget child;
+  const UnsavedGuard({super.key, required this.dirty, required this.child});
+
+  @override
+  Widget build(BuildContext context) => PopScope<Object?>(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          if (dirty() && !await confirmDialog(context, title: tr.discardQ, message: tr.discardMsg, confirmLabel: tr.close)) return;
+          if (context.mounted) Navigator.pop(context);
+        },
+        child: child,
+      );
 }

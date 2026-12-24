@@ -301,8 +301,8 @@ void main() {
       final s = summarizeEvents([
         for (final m in [30, null, null]) LifeEvent(id: 'e$m', at: now, recordedAt: now, kind: LifeEventKind.action, title: 'x', dimensions: const ['mind'], cost: ResourceCost(minutes: m, money: 700)),
       ]);
-      expect(resourceLine(s), 'событий 3 · 30 мин (указано в 1 из 3) · ${fmtCur(2100)}');
-      expect(resourceLine(s, money: false), 'событий 3 · 30 мин (указано в 1 из 3)');
+      expect(resourceLine(s), '3 события · 30 мин (указано в 1 из 3) · ${fmtCur(2100)}');
+      expect(resourceLine(s, money: false), '3 события · 30 мин (указано в 1 из 3)');
     });
 
     test('энергия: сколько событий с какой оценкой, без среднего', () {

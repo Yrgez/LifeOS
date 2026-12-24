@@ -6,6 +6,7 @@ import '../../core/body_stats.dart';
 import '../../core/chart_text.dart';
 import '../theme.dart';
 import '../../core/utils.dart';
+import '../../core/workout_stats.dart' show dateOnly;
 import '../../models/body.dart';
 import '../../state/app_controller.dart';
 import '../painters/chart_painters.dart';
@@ -25,42 +26,30 @@ class BodyMetrics extends StatelessWidget {
 
   Future<void> _addWeight(BuildContext context) async {
     final last = c.latestWeightEntry;
-    final r = await showFormDialog(
+    await showFormDialog(
       context,
       title: tr.weightMeasurement,
       actionLabel: tr.record,
       fields: [
-        FieldSpec('w', tr.weightKg, numeric: true, initial: last == null ? '' : fmtDec(last.kg)),
-        FieldSpec('d', tr.dateField, help: tr.emptyToday, initial: ''),
+        FieldSpec('w', tr.weightKg, numeric: true, initial: last == null ? '' : fmtDec(last.kg), check: checkDecimal(WeightEntry.minKg, WeightEntry.maxKg)),
+        FieldSpec('d', tr.date, initial: fmtDate(c.now), dates: pastDays(c.now)),
       ],
-      validate: (v) {
-        final kg = parseNum(v['w']!);
-        final dOk = v['d']!.trim().isEmpty || parseDate(v['d']!) != null;
-        return kg != null && kg >= WeightEntry.minKg && kg <= WeightEntry.maxKg && dOk;
+      onSubmit: (v) {
+        final day = parseDate(v['d']!)!, now = c.now;
+        final at = day == dateOnly(now) ? null : DateTime(day.year, day.month, day.day, now.hour, now.minute);
+        return c.addWeight(parseNum(v['w']!)!, at: at) == null ? tr.notSavedCheckFields : null;
       },
     );
-    if (r == null || !context.mounted) return;
-    final day = r['d']!.trim().isEmpty ? null : parseDate(r['d']!);
-    final now = c.now;
-    final at = day == null ? null : DateTime(day.year, day.month, day.day, now.hour, now.minute);
-    final id = c.addWeight(parseNum(r['w']!)!, at: at);
-    if (id == null) showToast(context, tr.weightNotSaved);
   }
 
   Future<void> _editHeight(BuildContext context) async {
-    final r = await showFormDialog(
+    await showFormDialog(
       context,
       title: tr.height,
       actionLabel: tr.save,
-      fields: [FieldSpec('h', tr.heightCm, help: tr.emptyNotSpecified, numeric: true, initial: c.heightCm?.toString() ?? '')],
-      validate: (v) {
-        if (v['h']!.trim().isEmpty) return true;
-        final h = parseInt(v['h']!);
-        return h != null && h >= 50 && h <= 272;
-      },
+      fields: [FieldSpec('h', tr.heightCm, help: tr.emptyNotSpecified, numeric: true, initial: c.heightCm?.toString() ?? '', check: checkInt(50, 272, optional: true))],
+      onSubmit: (v) => c.setHeight(parseInt(v['h']!)) ? null : tr.notSavedCheckFields,
     );
-    if (r == null) return;
-    c.setHeight(r['h']!.trim().isEmpty ? null : parseInt(r['h']!));
   }
 
   void _history(BuildContext context) {
@@ -206,6 +195,8 @@ class BodyMetrics extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 8),
+              Text(tr.weightGoalHelp, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
             ],
           ),
         ),
@@ -266,11 +257,7 @@ class _WeightHistoryScreen extends StatelessWidget {
                       icon: const Icon(Icons.close, size: 18, color: AppColors.muted),
                       onPressed: () {
                         final removed = c.removeWeight(w.id);
-                        if (removed == null) return;
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content: Text(tr.measurementDeleted),
-                          action: SnackBarAction(label: tr.undo, onPressed: () => c.restoreWeight(removed)),
-                        ));
+                        if (removed != null) showToast(context, tr.measurementDeleted, action: tr.undo, onAction: () => c.restoreWeight(removed));
                       },
                     ),
                   ],

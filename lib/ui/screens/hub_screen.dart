@@ -18,6 +18,7 @@ import '../../state/app_controller.dart';
 import '../widgets/adaptive_pair.dart';
 import '../widgets/event_dialog.dart';
 import '../widgets/health_card.dart';
+import '../widgets/log_set_dialog.dart';
 import '../widgets/process_ui.dart';
 import '../widgets/task_ui.dart';
 import '../widgets/toast.dart';
@@ -25,6 +26,7 @@ import 'bills_screen.dart';
 import 'checkin_screen.dart';
 import 'events_screen.dart';
 import 'experiments_screen.dart';
+import 'finance_screen.dart' show showTransactionDialog;
 import 'processes_screen.dart';
 import 'resources_screen.dart';
 import 'review_screen.dart';
@@ -42,26 +44,6 @@ class HubScreen extends StatelessWidget {
   AppController get c => controller;
 
   void _push(BuildContext context, Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
-
-  Future<void> _quickEvent(BuildContext context) async {
-    if (c.eventsFull) {
-      showToast(context, tr.eventsFull);
-      return;
-    }
-    final d = await showEventDialog(context, now: c.now, goals: c.goalChoices(), processes: c.processes);
-    if (d == null || !context.mounted) return;
-    final id = c.addEvent(
-      title: d.title,
-      dimensions: d.dimensions,
-      kind: d.kind,
-      at: d.at,
-      note: d.note,
-      cost: d.cost,
-      goalIds: d.goalIds,
-      processIds: d.processIds,
-    );
-    showToast(context, id == null ? tr.eventNotSaved : tr.eventSaved);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +88,23 @@ class HubScreen extends StatelessWidget {
                 onTap: () => _push(context, SettingsScreen(controller: c, security: security)),
               ),
               const SizedBox(width: 10),
-              _RoundButton(key: const ValueKey('quick_event'), icon: Icons.add, tooltip: tr.recordEvent, filled: true, onTap: () => _quickEvent(context)),
+              // запись любого вида — отсюда: не нужно искать, на какой вкладке живёт расход или подход
+              PopupMenuButton<VoidCallback>(
+                key: const ValueKey('quick_add'),
+                tooltip: tr.recordNew,
+                position: PopupMenuPosition.under,
+                onSelected: (run) => run(),
+                itemBuilder: (_) => [
+                  _addItem('event', Icons.timeline, tr.event, () => showEventSheet(context, c)),
+                  if (c.isShown(Sections.tasks)) _addItem('task', Icons.check_circle_outline, tr.task, () => showTaskSheet(context, c)),
+                  _addItem('tx', Icons.receipt_long_outlined, tr.kindTransactionLabel, () => showTransactionDialog(context, c)),
+                  if (c.isShown(Sections.workouts)) _addItem('set', Icons.fitness_center, tr.setWord, () => showLogSetDialog(context, c)),
+                ],
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
+                  child: SizedBox(width: 48, height: 48, child: Icon(Icons.add, size: 21, color: Colors.black)),
+                ),
+              ),
             ],
           ),
           if (c.weekReviewDue && c.isShown(Sections.review)) ...[
@@ -215,12 +213,13 @@ class HubScreen extends StatelessWidget {
                 icon: const Icon(Icons.timeline, size: 18),
                 label: Text(tr.events),
               ),
-              OutlinedButton.icon(
-                key: const ValueKey('open_processes'),
-                onPressed: () => _push(context, ProcessesScreen(controller: c)),
-                icon: const Icon(Icons.autorenew, size: 18),
-                label: Text(tr.processes),
-              ),
+              if (active.isNotEmpty) // без идущих процессов туда же ведёт плитка выше
+                OutlinedButton.icon(
+                  key: const ValueKey('open_processes'),
+                  onPressed: () => _push(context, ProcessesScreen(controller: c)),
+                  icon: const Icon(Icons.autorenew, size: 18),
+                  label: Text(tr.processes),
+                ),
             ],
           ),
         ],
@@ -228,15 +227,20 @@ class HubScreen extends StatelessWidget {
     );
   }
 
+  static PopupMenuItem<VoidCallback> _addItem(String id, IconData icon, String label, VoidCallback run) => PopupMenuItem(
+        key: ValueKey('quick_$id'),
+        value: run,
+        child: Row(children: [Icon(icon, size: 20, color: AppColors.muted), const SizedBox(width: 12), Flexible(child: Text(label))]),
+      );
+
   static String _weekday(DateTime d) => [tr.monday, tr.tuesday, tr.wednesday, tr.thursday, tr.friday, tr.saturday, tr.sunday][d.weekday - 1];
 }
 
 class _RoundButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
-  final bool filled;
   final VoidCallback onTap;
-  const _RoundButton({super.key, required this.icon, required this.tooltip, required this.onTap, this.filled = false});
+  const _RoundButton({super.key, required this.icon, required this.tooltip, required this.onTap});
 
   @override
   // 48 px — минимальная область нажатия по рекомендации Android; название кнопки читается из подсказки
@@ -245,12 +249,12 @@ class _RoundButton extends StatelessWidget {
         child: Tooltip(
           message: tooltip,
           child: Material(
-            color: filled ? AppColors.accent : AppColors.raised,
-            shape: CircleBorder(side: BorderSide(color: filled ? AppColors.accent : AppColors.border)),
+            color: AppColors.raised,
+            shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
-              child: SizedBox(width: 48, height: 48, child: Icon(icon, size: 21, color: filled ? Colors.black : AppColors.text)),
+              child: SizedBox(width: 48, height: 48, child: Icon(icon, size: 21, color: AppColors.text)),
             ),
           ),
         ),
@@ -353,29 +357,27 @@ class _StepsTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(steps == null ? '—' : fmtMoney(steps), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -1)),
-                const SizedBox(width: 6),
-                Text(tr.stepsUnit, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-              ],
+          // той же высоты, что кольцо соседней плитки: подписи обеих стоят на одной линии
+          SizedBox(
+            height: 52,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(steps == null ? '—' : fmtMoney(steps), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -1)),
             ),
           ),
           const SizedBox(height: 28),
+          Text(tr.steps, style: _label),
+          const SizedBox(height: 2),
+          Text(goal == null ? src : tr.goalSource(fmtMoney(goal), src), style: _sub, maxLines: 2),
           // цель не поставлена — и полосы нет: мерить не от чего
           if (goal != null) ...[
+            const SizedBox(height: 8),
             ClipRRect(
               borderRadius: BorderRadius.circular(AppRadii.bar),
               child: LinearProgressIndicator(value: ((steps ?? 0) / goal).clamp(0.0, 1.0), minHeight: 4),
             ),
-            const SizedBox(height: 8),
           ],
-          Text(goal == null ? src : tr.goalSource(fmtMoney(goal), src), style: _sub, maxLines: 2),
         ],
       ),
     );
@@ -396,6 +398,7 @@ class _ProcessesTile extends StatelessWidget {
     final c = controller;
     if (active.isEmpty) {
       return _Tile(
+        key: const ValueKey('processes_tile'),
         onTap: onAll,
         child: Row(
           children: [
@@ -620,6 +623,7 @@ class _TasksTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final list = c.tasksForToday;
+    final someday = c.tasksSomeday.length;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: _Tile(
@@ -631,7 +635,15 @@ class _TasksTile extends StatelessWidget {
             Row(
               children: [
                 const SizedBox(width: 4),
-                Expanded(child: Text(list.isEmpty ? tr.noTasksToday : tr.tasksToday(list.length), style: _label)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(list.isEmpty ? tr.noTasksToday : tr.tasksToday(list.length), style: _label),
+                      if (someday > 0) Text(tr.tasksNoDate(someday), style: _sub),
+                    ],
+                  ),
+                ),
                 IconButton(key: const ValueKey('hub_add_task'), tooltip: tr.taskNew, icon: const Icon(Icons.add), onPressed: () => showTaskSheet(context, c)),
                 IconButton(
                   key: const ValueKey('open_tasks'),
@@ -727,12 +739,8 @@ class _CheckInTile extends StatelessWidget {
                 keyPrefix: 'hub_rating',
                 onSelected: (r) {
                   c.setCheckIn(ask, rating: r);
-                  ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(SnackBar(
-                      content: Text(tr.dayRatingLine(checkInDayLabel(ask, now), r, DayCheckIn.maxRating)),
-                      action: SnackBarAction(label: tr.tagsAndNote, onPressed: () => push(CheckInScreen(controller: c, day: ask))),
-                    ));
+                  showToast(context, tr.dayRatingLine(checkInDayLabel(ask, now), r, DayCheckIn.maxRating),
+                      action: tr.tagsAndNote, onAction: () => push(CheckInScreen(controller: c, day: ask)));
                 },
               ),
             ],

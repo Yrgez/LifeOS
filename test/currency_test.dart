@@ -27,11 +27,11 @@ void main() {
     final c = make(MemoryAppRepository());
     await c.load();
     c.updateWealth(netWorth: 1500);
-    expect(fmtCur(c.netWorth!), '1 500 ₽');
+    expect(fmtCur(c.netWorth!), '1\u00A0500\u00A0₽');
     expect(c.setCurrency('XYZ'), isFalse);
     expect(c.setCurrency('USD'), isTrue);
     expect(c.netWorth, 1500); // сумма не пересчитана
-    expect(fmtCur(c.netWorth!), '1 500 \$');
+    expect(fmtCur(c.netWorth!), '1\u00A0500\u00A0\$');
     c.resetAllData();
     expect(c.currency, 'USD'); // настройка переживает сброс данных
   });

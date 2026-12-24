@@ -10,6 +10,7 @@ import '../../state/app_controller.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/event_dialog.dart';
 import '../widgets/process_ui.dart';
+import '../widgets/section_header.dart';
 import '../widgets/toast.dart';
 import '../widgets/task_ui.dart';
 import '../../l10n/l10n.dart';
@@ -34,51 +35,12 @@ class _EventsScreenState extends State<EventsScreen> {
   String? _dimension; // null — все измерения
   int _shown = 50;
 
-  Future<void> _add() async {
-    if (c.eventsFull) {
-      showToast(context, tr.eventsFull);
-      return;
-    }
-    final d = await showEventDialog(
-      context,
-      now: c.now,
-      goals: c.goalChoices(),
-      processes: c.processes,
-      presetDimension: _dimension,
-      presetProcessId: widget.processId,
-      presetGoalId: widget.goalId,
-      presetKind: widget.kind,
-    );
-    if (d == null || !mounted) return;
-    final id = c.addEvent(
-      title: d.title,
-      dimensions: d.dimensions,
-      kind: d.kind,
-      at: d.at,
-      note: d.note,
-      cost: d.cost,
-      goalIds: d.goalIds,
-      processIds: d.processIds,
-    );
-    showToast(context, id == null ? tr.eventNotSaved : tr.eventSaved);
-  }
+  bool get _milestones => widget.kind == LifeEventKind.milestone;
 
-  Future<void> _revise(LifeEvent e) async {
-    final d = await showEventDialog(context, now: c.now, goals: c.goalChoices(e.goalIds), processes: c.processes, initial: e);
-    if (d == null || !mounted) return;
-    final id = c.reviseEvent(
-      e.id,
-      title: d.title,
-      dimensions: d.dimensions,
-      kind: d.kind,
-      at: d.at,
-      note: d.note,
-      cost: d.cost,
-      goalIds: d.goalIds,
-      processIds: d.processIds,
-    );
-    showToast(context, id == null ? tr.versionNotSaved : tr.versionSaved);
-  }
+  Future<void> _add() =>
+      showEventSheet(context, c, presetDimension: _dimension, presetProcessId: widget.processId, presetGoalId: widget.goalId, presetKind: widget.kind);
+
+  Future<void> _revise(LifeEvent e) => showEventSheet(context, c, initial: e);
 
   void _repeat(LifeEvent e) {
     final id = c.repeatEvent(e.id);
@@ -87,10 +49,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
   void _void(LifeEvent e) {
     if (!c.voidEvent(e.id)) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(tr.eventVoided),
-      action: SnackBarAction(label: tr.restore, onPressed: () => c.unvoidEvent(e.id)),
-    ));
+    showToast(context, tr.eventVoided, action: tr.undo, onAction: () => c.unvoidEvent(e.id));
   }
 
   Future<void> _purge(LifeEvent e) async {
@@ -149,10 +108,9 @@ class _EventsScreenState extends State<EventsScreen> {
                 ? (c.processById(widget.processId!)?.title ?? tr.process)
                 : widget.goalId != null
                     ? (c.goals.where((g) => g.id == widget.goalId).firstOrNull?.title ?? tr.goal)
-                    : widget.kind != null
-                        ? (LifeEventKind.labels[widget.kind] == null ? tr.events : tr.kindTitle(LifeEventKind.labels[widget.kind]))
+                    : _milestones
+                        ? tr.milestones
                         : tr.events,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1),
           ),
         ),
         backgroundColor: AppColors.panel,
@@ -160,9 +118,8 @@ class _EventsScreenState extends State<EventsScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('add_event'),
-        foregroundColor: Colors.black,
         icon: const Icon(Icons.add),
-        label: Text(tr.event, style: const TextStyle(fontWeight: FontWeight.bold)),
+        label: Text(_milestones ? tr.milestone : tr.event, style: const TextStyle(fontWeight: FontWeight.bold)),
         onPressed: _add,
       ),
       body: ListenableBuilder(listenable: c, builder: (context, _) => _content()),
@@ -185,26 +142,14 @@ class _EventsScreenState extends State<EventsScreen> {
       children: [
         if (process != null) ...[ProcessHeader(controller: c, process: process), const SizedBox(height: 12)],
         if (pid != null || gid != null) ...[_TasksBlock(controller: c, processId: pid, goalId: gid), const SizedBox(height: 12)],
-        Wrap(
-          spacing: 8,
-          children: [
-            ChoiceChip(label: Text(tr.all), selected: _dimension == null, onSelected: (_) => setState(() => _dimension = null)),
-            for (final d in LifeDimension.all)
-              ChoiceChip(
-                label: Text(LifeDimension.labels[d]!),
-                selected: _dimension == d,
-                selectedColor: dimensionColor(d).withValues(alpha: 0.3),
-                onSelected: (_) => setState(() => _dimension = d),
-              ),
-          ],
-        ),
+        DimensionFilter(value: _dimension, onChanged: (d) => setState(() => _dimension = d)),
         const SizedBox(height: 12),
         if (widget.kind == null) ...[_WeekCard(inWeek), const SizedBox(height: 12)],
         if (all.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 32),
             child: Text(
-              tr.eventsEmpty,
+              _milestones ? tr.milestonesEmpty : tr.eventsEmpty,
               textAlign: TextAlign.center,
               style: const TextStyle(color: AppColors.muted, fontSize: 13),
             ),
@@ -280,8 +225,15 @@ class _EventTile extends StatelessWidget {
     ];
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
       decoration: tileDecoration(radius: AppRadii.card),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: ValueKey('event_${e.id}'),
+          onTap: () => onRevise(e),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -309,7 +261,7 @@ class _EventTile extends StatelessWidget {
                   ),
                 if (e.processIds.isNotEmpty)
                   Text(
-                    '⟳ ${e.processIds.map((id) => processTitles[id] ?? tr.processDeleted).join(', ')}',
+                    (e.processIds.length == 1 ? tr.processTitle : tr.processesList)(e.processIds.map((id) => processTitles[id] ?? tr.processDeleted).join(', ')),
                     style: const TextStyle(color: AppColors.muted, fontSize: 11),
                   ),
                 if (e.note.isNotEmpty)
@@ -338,6 +290,9 @@ class _EventTile extends StatelessWidget {
             ],
           ),
         ],
+      ),
+          ),
+        ),
       ),
     );
   }

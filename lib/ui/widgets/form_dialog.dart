@@ -1,43 +1,89 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/currency.dart';
+import '../../core/utils.dart';
+import '../../core/workout_stats.dart' show dateOnly;
 import '../theme.dart';
 import '../../l10n/l10n.dart';
+import 'confirm_dialog.dart';
+import 'input_sheet.dart' show revealField;
 
+/// Поле окна ввода: текст, число, список ([options]) или день ([dates]).
 class FieldSpec {
   final String key;
-  final String label;
+  final String label; // короткая: длинная обрезается многоточием, пояснение — в [help]
   final String initial;
   final bool numeric;
+  final bool signed; // число бывает отрицательным (долг) — на клавиатуре нужен минус
   final int lines;
   final bool obscure; // скрывать ввод (пароли)
   final Map<String, String>? options; // если задано — выпадающий список (value -> подпись)
+  final ({DateTime first, DateTime last})? dates; // день выбирают в календаре; значение — как у [fmtDate]
+  final bool clearable; // день можно убрать
   final String? help; // пояснение под полем: переносится по строкам, а не обрезает подпись многоточием
-  const FieldSpec(this.key, this.label, {this.initial = '', this.numeric = false, this.lines = 1, this.obscure = false, this.options, this.help});
+  final bool Function(Map<String, String> v)? visibleIf; // поле нужно не при всяком выборе выше
+  final String? Function(String value)? check; // причина, почему значение не подходит; null — подходит
+  const FieldSpec(this.key, this.label,
+      {this.initial = '', this.numeric = false, this.signed = false, this.lines = 1, this.obscure = false, this.options, this.dates, this.clearable = false, this.help, this.visibleIf, this.check});
+
+  bool get _typed => options == null && dates == null;
 }
 
+/// Проверки для [FieldSpec.check]: null — принято, иначе причина словами. [optional] — поле можно оставить пустым.
+String? checkFilled(String v) => v.isEmpty ? tr.fillIn : null;
+
+/// Текст от [min] до [max] знаков: длиннее хранить нельзя, а обрезать молча — терять написанное.
+String? Function(String) checkText(int max, {int min = 1, bool optional = false}) => (v) {
+      if (v.isEmpty) return optional ? null : tr.fillIn;
+      return v.length < min ? tr.textTooShort(min) : (v.length > max ? tr.textTooLong(max, v.length) : null);
+    };
+
+/// Сумма: разбор [parseAmount] — один на все поля с деньгами.
+String? Function(String) checkAmount({int min = 1, int max = kMaxAmount, bool optional = false}) => (v) {
+      if (v.isEmpty) return optional ? null : tr.fillIn;
+      final n = parseAmount(v);
+      if (n == null && parseNum(v) == null) return tr.numberNeeded(fmtMoney(1500));
+      return n == null || n < min || n > max ? tr.rangeAllowed(fmtCur(min), fmtCur(max)) : null; // null — число, но больше предела
+    };
+
+/// Целое число от [min] до [max].
+String? Function(String) checkInt(int min, int max, {bool optional = false}) => (v) {
+      if (v.isEmpty) return optional ? null : tr.fillIn;
+      final n = parseInt(v);
+      if (n == null) return tr.numberNeeded('${clampI(10, min, max)}');
+      return n < min || n > max ? tr.rangeAllowed(fmtMoney(min), fmtMoney(max)) : null;
+    };
+
+/// Дробное число от [min] до [max], например вес.
+String? Function(String) checkDecimal(double min, double max, {bool optional = false}) => (v) {
+      if (v.isEmpty) return optional ? null : tr.fillIn;
+      final n = parseNum(v);
+      if (n == null || !n.isFinite) return tr.numberNeeded(fmtDec(clampD(72.5, min, max)));
+      return n < min || n > max ? tr.rangeAllowed(fmtDec(min), fmtDec(max)) : null;
+    };
+
+/// Прошедшие дни и сегодня: дата факта (операции, замера) не бывает в будущем. [keep] — уже записанный день позже.
+({DateTime first, DateTime last}) pastDays(DateTime now, {DateTime? keep}) {
+  final today = dateOnly(now);
+  return (first: DateTime(1900), last: keep != null && keep.isAfter(today) ? dateOnly(keep) : today);
+}
+
+/// Окно ввода. Закрывается, только если [onSubmit] записал введённое (вернул null); отказ — причина словами, и окно с введённым
+/// остаётся. Ошибка поля — под самим полем. Закрыть с введённым («Назад», касание мимо) — после вопроса.
 Future<Map<String, String>?> showFormDialog(
   BuildContext context, {
   required String title,
   required List<FieldSpec> fields,
   required String actionLabel,
-  Color accent = AppColors.accent,
-  Color actionTextColor = Colors.black,
-  bool Function(Map<String, String>)? validate,
-  String? invalidHint, // что показать, если [validate] не принял ввод; по умолчанию — «проверьте поля»
+  FutureOr<String?> Function(Map<String, String> v)? onSubmit,
   String? footer,
+  bool danger = false, // стирает или заменяет данные — кнопка красная, как в [confirmDialog]
 }) {
   return showDialog<Map<String, String>>(
     context: context,
-    builder: (_) => _FormDialog(
-      title: title,
-      footer: footer,
-      fields: fields,
-      actionLabel: actionLabel,
-      accent: accent,
-      actionTextColor: actionTextColor,
-      validate: validate,
-      invalidHint: invalidHint,
-    ),
+    builder: (_) => _FormDialog(title: title, footer: footer, fields: fields, actionLabel: actionLabel, danger: danger, onSubmit: onSubmit),
   );
 }
 
@@ -45,22 +91,11 @@ class _FormDialog extends StatefulWidget {
   final String title;
   final List<FieldSpec> fields;
   final String actionLabel;
-  final Color accent;
-  final Color actionTextColor;
-  final bool Function(Map<String, String>)? validate;
-  final String? invalidHint;
+  final FutureOr<String?> Function(Map<String, String>)? onSubmit;
+  final bool danger;
   final String? footer; // пояснение под полями (например, журнал правок записи)
 
-  const _FormDialog({
-    required this.title,
-    this.footer,
-    required this.fields,
-    required this.actionLabel,
-    required this.accent,
-    required this.actionTextColor,
-    this.validate,
-    this.invalidHint,
-  });
+  const _FormDialog({required this.title, this.footer, required this.fields, required this.actionLabel, required this.danger, this.onSubmit});
 
   @override
   State<_FormDialog> createState() => _FormDialogState();
@@ -68,25 +103,37 @@ class _FormDialog extends StatefulWidget {
 
 class _FormDialogState extends State<_FormDialog> {
   final Map<String, TextEditingController> _ctrls = {};
+  final Map<String, FocusNode> _focus = {};
+  final Map<String, GlobalKey> _rows = {};
   final Map<String, String> _choices = {};
-  bool _invalid = false; // последнее нажатие «Сохранить» не принято
+  final _refusalKey = GlobalKey();
+  late final Map<String, String> _initial;
+  Map<String, String> _errors = const {}; // поле → причина
+  String? _refusal; // почему не записано всё вместе
+  bool _busy = false;
 
   @override
   void initState() {
     super.initState();
     for (final f in widget.fields) {
+      _rows[f.key] = GlobalKey();
       if (f.options != null) {
         _choices[f.key] = f.options!.containsKey(f.initial) ? f.initial : f.options!.keys.first;
       } else {
         _ctrls[f.key] = TextEditingController(text: f.initial);
+        if (f._typed) _focus[f.key] = FocusNode();
       }
     }
+    _initial = _collect();
   }
 
   @override
   void dispose() {
     for (final c in _ctrls.values) {
       c.dispose();
+    }
+    for (final n in _focus.values) {
+      n.dispose();
     }
     super.dispose();
   }
@@ -96,71 +143,163 @@ class _FormDialogState extends State<_FormDialog> {
         ..._choices,
       };
 
+  bool get _dirty => _collect().entries.any((e) => e.value != _initial[e.key]);
+
+  List<FieldSpec> _shown() {
+    final v = _collect();
+    return [for (final f in widget.fields) if (f.visibleIf?.call(v) ?? true) f];
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final v = _collect();
+    final errors = <String, String>{};
+    for (final f in _shown()) {
+      final e = f.check?.call(v[f.key]!);
+      if (e != null) errors[f.key] = e;
+    }
+    setState(() {
+      _errors = errors;
+      _refusal = null;
+    });
+    if (errors.isNotEmpty) {
+      _focus[errors.keys.first]?.requestFocus();
+      return revealField(_rows[errors.keys.first]!);
+    }
+    _busy = true;
+    try {
+      final refusal = await widget.onSubmit?.call(v);
+      if (!mounted) return;
+      if (refusal == null) return Navigator.pop(context, v);
+      setState(() => _refusal = refusal);
+      revealField(_refusalKey);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  void _changed(FieldSpec f) {
+    if (_errors.containsKey(f.key) || _refusal != null) {
+      setState(() {
+        _errors = {..._errors}..remove(f.key);
+        _refusal = null;
+      });
+    }
+  }
+
+  Future<void> _pickDay(FieldSpec f) async {
+    final (:first, :last) = f.dates!;
+    final ctrl = _ctrls[f.key]!;
+    final now = DateTime.now();
+    final day = await showDatePicker(
+      context: context,
+      initialDate: parseDate(ctrl.text) ?? (now.isBefore(first) ? first : (now.isAfter(last) ? last : now)),
+      firstDate: first,
+      lastDate: last,
+    );
+    if (day == null || !mounted) return;
+    setState(() => ctrl.text = fmtDate(day));
+    _changed(f);
+  }
+
+  Widget _field(FieldSpec f, List<FieldSpec> shown) {
+    if (f.options != null) {
+      return LabeledDropdown(
+        label: f.label,
+        help: f.help,
+        error: _errors[f.key],
+        value: _choices[f.key]!,
+        items: f.options!,
+        onChanged: (v) {
+          setState(() => _choices[f.key] = v);
+          _changed(f);
+        },
+      );
+    }
+    final ctrl = _ctrls[f.key]!;
+    final decoration = InputDecoration(labelText: f.label, helperText: f.help, errorText: _errors[f.key]);
+    if (f.dates != null) {
+      return TextField(
+        enableIMEPersonalizedLearning: false,
+        key: ValueKey('date_${f.key}'),
+        controller: ctrl,
+        readOnly: true,
+        onTap: () => _pickDay(f),
+        decoration: decoration.copyWith(
+          suffixIcon: f.clearable && ctrl.text.isNotEmpty
+              ? IconButton(
+                  tooltip: tr.clear,
+                  icon: const Icon(Icons.close, size: 18, color: AppColors.muted),
+                  onPressed: () => setState(ctrl.clear),
+                )
+              : const ExcludeSemantics(child: Icon(Icons.event, size: 18, color: AppColors.muted)),
+        ),
+      );
+    }
+    final typed = [for (final x in shown) if (x._typed) x];
+    final next = typed.skipWhile((x) => x != f).skip(1).firstOrNull;
+    return TextField(
+      enableIMEPersonalizedLearning: false,
+      controller: ctrl,
+      focusNode: _focus[f.key],
+      autofocus: f == typed.first,
+      keyboardType: f.numeric ? TextInputType.numberWithOptions(decimal: true, signed: f.signed) : (f.lines > 1 ? TextInputType.multiline : TextInputType.text),
+      textCapitalization: f.numeric || f.obscure ? TextCapitalization.none : TextCapitalization.sentences,
+      textInputAction: f.lines > 1 ? TextInputAction.newline : (next == null ? TextInputAction.done : TextInputAction.next),
+      onEditingComplete: f.lines > 1 ? null : () => next == null ? _submit() : _focus[next.key]!.requestFocus(),
+      onChanged: (_) => _changed(f),
+      obscureText: f.obscure,
+      autocorrect: !f.obscure, // пароль не должен попасть в подсказки и словарь клавиатуры
+      enableSuggestions: !f.obscure,
+      minLines: f.obscure ? 1 : f.lines,
+      maxLines: f.obscure ? 1 : f.lines,
+      scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 60), // вместе с полем видна и причина под ним
+      decoration: decoration,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.card,
-      title: Text(widget.title, style: const TextStyle(fontSize: 16)),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final f in widget.fields)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: f.options != null
-                    ? LabeledDropdown(
-                        label: f.label,
-                        help: f.help,
-                        value: _choices[f.key]!,
-                        items: f.options!,
-                        onChanged: (v) => setState(() => _choices[f.key] = v),
-                      )
-                    : TextField(
-                        enableIMEPersonalizedLearning: false,
-                        controller: _ctrls[f.key],
-                        keyboardType: f.numeric
-                            ? const TextInputType.numberWithOptions(decimal: true)
-                            : (f.lines > 1 ? TextInputType.multiline : TextInputType.text),
-                        obscureText: f.obscure,
-                        autocorrect: !f.obscure, // пароль не должен попасть в подсказки и словарь клавиатуры
-                        enableSuggestions: !f.obscure,
-                        minLines: f.obscure ? 1 : f.lines,
-                        maxLines: f.obscure ? 1 : f.lines,
-                        decoration: InputDecoration(labelText: f.label, helperText: f.help, helperMaxLines: 3),
-                      ),
-              ),
-            if (_invalid)
-              Semantics(
-                liveRegion: true, // программа чтения экрана называет причину сразу
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(widget.invalidHint ?? tr.notSavedCheckFields, key: const ValueKey('form_invalid'), style: const TextStyle(color: AppColors.text, fontSize: 13)),
+    final shown = _shown();
+    return UnsavedGuard(
+      dirty: () => _dirty,
+      child: AlertDialog(
+        backgroundColor: AppColors.card,
+        insetPadding: const EdgeInsets.all(16),
+        scrollable: true, // заголовок прокручивается вместе с полями: набок и с клавиатурой места едва хватает на одно поле
+        title: Text(widget.title, style: const TextStyle(fontSize: 16)),
+        content: SizedBox(
+          width: 400,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final f in shown) Padding(key: _rows[f.key], padding: const EdgeInsets.only(top: 6, bottom: 8), child: _field(f, shown)),
+              if (_refusal != null)
+                Semantics(
+                  key: _refusalKey,
+                  liveRegion: true, // программа чтения экрана называет причину сразу
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(_refusal!, key: const ValueKey('form_refusal'), style: const TextStyle(color: AppColors.text, fontSize: 13)),
+                  ),
                 ),
-              ),
-            if (widget.footer != null)
-              Align(alignment: Alignment.centerLeft, child: Text(widget.footer!, style: const TextStyle(color: AppColors.muted, fontSize: 11))),
-          ],
+              if (widget.footer != null)
+                Align(alignment: Alignment.centerLeft, child: Text(widget.footer!, style: const TextStyle(color: AppColors.muted, fontSize: 11))),
+            ],
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(tr.cancel, style: const TextStyle(color: AppColors.muted)),
+          ),
+          ElevatedButton(
+            style: widget.danger ? ElevatedButton.styleFrom(backgroundColor: AppColors.red) : null,
+            onPressed: _submit,
+            child: Text(widget.actionLabel, style: TextStyle(color: widget.danger ? Colors.white : null, fontWeight: FontWeight.bold)),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(tr.cancel, style: const TextStyle(color: AppColors.muted)),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: widget.accent),
-          onPressed: () {
-            final v = _collect();
-            if (widget.validate?.call(v) ?? true) {
-              Navigator.pop(context, v);
-            } else {
-              setState(() => _invalid = true);
-            }
-          },
-          child: Text(widget.actionLabel, style: TextStyle(color: widget.actionTextColor, fontWeight: FontWeight.bold)),
-        ),
-      ],
     );
   }
 }
@@ -169,6 +308,7 @@ class _FormDialogState extends State<_FormDialog> {
 class LabeledDropdown extends StatelessWidget {
   final String label;
   final String? help; // пояснение под списком
+  final String? error; // почему выбор не подходит
   final Color? labelColor;
   final String value;
   final Map<String, String> items;
@@ -182,6 +322,7 @@ class LabeledDropdown extends StatelessWidget {
     required this.onChanged,
     this.labelColor,
     this.help,
+    this.error,
   });
 
   @override
@@ -193,7 +334,7 @@ class LabeledDropdown extends StatelessWidget {
         decoration: InputDecoration(
           labelText: label,
           helperText: help,
-          helperMaxLines: 3,
+          errorText: error,
           labelStyle: labelColor == null ? null : TextStyle(color: labelColor, fontSize: 11),
           contentPadding: const EdgeInsets.symmetric(horizontal: 10),
         ),
@@ -201,9 +342,10 @@ class LabeledDropdown extends StatelessWidget {
           child: DropdownButton<String>(
             value: items.containsKey(value) ? value : null,
             isExpanded: true,
+            itemHeight: null, // длинный вариант переносится на вторую строку, а не обрезается
             dropdownColor: AppColors.field,
             items: [
-              for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis)),
+              for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
             ],
             onChanged: (v) {
               if (v != null) onChanged(v);

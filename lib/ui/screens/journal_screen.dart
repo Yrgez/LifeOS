@@ -12,7 +12,9 @@ import '../widgets/chart_semantics.dart';
 import '../widgets/log_set_dialog.dart';
 import '../widgets/segment_pill.dart';
 import '../widgets/adaptive_pair.dart';
+import '../widgets/section_header.dart';
 import '../widgets/stat_tile.dart';
+import '../widgets/toast.dart';
 import '../../l10n/l10n.dart';
 
 /// Журнал тренировок: история подходов, прогрессия и объём нагрузки.
@@ -41,7 +43,6 @@ class _JournalScreenState extends State<JournalScreen> {
         elevation: 0,
       ),
       floatingActionButton: FloatingActionButton.extended(
-        foregroundColor: Colors.black,
         icon: const Icon(Icons.add),
         label: Text(tr.setWord, style: const TextStyle(fontWeight: FontWeight.bold)),
         onPressed: () => showLogSetDialog(context, c, muscleId: _muscleFilter == 'all' ? null : _muscleFilter),
@@ -94,34 +95,13 @@ class _JournalScreenState extends State<JournalScreen> {
   Widget _muscleChips(Set<String> ids, String filter) {
     // порядок — как в списке мышц, только те, где есть записи
     final present = [for (final e in c.muscles.entries) if (ids.contains(e.key)) e];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          _chip('all', tr.all, filter),
-          for (final e in present) _chip(e.key, e.value.name, filter),
-        ],
-      ),
-    );
-  }
-
-  Widget _chip(String key, String label, String filter) {
-    final active = filter == key;
-    return GestureDetector(
-      onTap: () => setState(() {
-        _muscleFilter = key;
+    return FilterRow<String>(
+      options: {'all': tr.all, for (final e in present) e.key: e.value.name},
+      value: filter,
+      onChanged: (v) => setState(() {
+        _muscleFilter = v;
         _shown = 40;
       }),
-      child: Container(
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: active ? AppColors.accent.withValues(alpha: 0.18) : AppColors.card,
-          borderRadius: BorderRadius.circular(AppRadii.small),
-          border: Border.all(color: active ? AppColors.accent : Colors.white12),
-        ),
-        child: Text(label, style: TextStyle(color: active ? AppColors.accent : AppColors.muted, fontSize: 11, fontWeight: active ? FontWeight.bold : FontWeight.normal)),
-      ),
     );
   }
 
@@ -311,13 +291,7 @@ class _JournalScreenState extends State<JournalScreen> {
             tooltip: tr.setDelete,
             onPressed: () {
               final removed = c.deleteSet(s.id);
-              if (removed == null) return;
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(SnackBar(
-                  content: Text(tr.setDeleted),
-                  action: SnackBarAction(label: tr.undo, onPressed: () => c.restoreSet(removed)),
-                ));
+              if (removed != null) showToast(context, tr.setDeleted, action: tr.undo, onAction: () => c.restoreSet(removed));
             },
           ),
         ],

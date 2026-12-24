@@ -36,6 +36,8 @@ import 'package:catenna/ui/screens/statement_import_screen.dart';
 import 'package:catenna/ui/screens/tasks_screen.dart';
 import 'package:catenna/ui/widgets/event_dialog.dart';
 import 'package:catenna/ui/widgets/goals_ui.dart';
+import 'package:catenna/ui/widgets/graph_panels.dart';
+import 'package:catenna/ui/widgets/health_card.dart';
 import 'package:catenna/ui/widgets/lock_layer.dart';
 import 'package:catenna/ui/widgets/log_set_dialog.dart';
 import 'package:catenna/ui/widgets/process_ui.dart';
@@ -185,6 +187,7 @@ void _suite(double scale, {String language = 'ru'}) {
     'Граф': (c) => GraphScreen(controller: c),
     'Журнал тренировок': (c) => JournalScreen(controller: c),
     'Знакомство': (c) => OnboardingScreen(controller: c),
+    'Регулярные платежи': (c) => RecurringScreen(controller: c),
     'Процессы': (c) => ProcessesScreen(controller: c),
     'Ресурсы': (c) => ResourcesScreen(controller: c),
     'Обзор недели': (c) => ReviewScreen(controller: c),
@@ -227,9 +230,9 @@ void _suite(double scale, {String language = 'ru'}) {
   }
 
   final dialogs = <String, void Function(BuildContext, AppController)>{
-    'событие': (ctx, c) => showEventDialog(ctx, now: c.now, goals: c.goals, processes: c.processes),
-    'правка события': (ctx, c) => showEventDialog(ctx, now: c.now, goals: c.goals, processes: c.processes, initial: c.allEvents.first),
-    'процесс': (ctx, c) => showProcessDialog(ctx, now: c.now, goals: c.goals),
+    'событие': showEventSheet,
+    'правка события': (ctx, c) => showEventSheet(ctx, c, initial: c.allEvents.first),
+    'процесс': showProcessSheet,
     'задача': showTaskSheet,
     'подход': (ctx, c) => showLogSetDialog(ctx, c, muscleId: 'chest'),
     'новая цель': showNewGoalDialog,
@@ -243,7 +246,10 @@ void _suite(double scale, {String language = 'ru'}) {
     'лимиты': showBudgetDialog,
     'капитал прошедшего дня': showNetWorthFixDialog,
     'регулярный платёж': showRecurringDialog,
-    'регулярные платежи': showRecurringSheet,
+    'правило выписки': showImportRuleDialog,
+    'узел графа': showAddNodeDialog,
+    'правка узла': (ctx, c) => showEditNodeDialog(ctx, c, c.graphNodes.first),
+    'связь узлов': showAddEdgeDialog,
   };
 
   for (final e in dialogs.entries) {
@@ -253,6 +259,45 @@ void _suite(double scale, {String language = 'ru'}) {
       await tester.pumpAndSettle();
       await scrollThrough(tester);
       expectClean(e.key);
+      await shutdown(tester, c);
+    });
+  }
+
+  // окна, которые открываются только с экрана: вкладка или экран → что нажать
+  for (final (name, tab, screen, opener) in <(String, String, Widget Function(AppController)?, Finder Function())>[
+    ('показатели дня', 'tab_body', (c) => Scaffold(body: ListView(padding: const EdgeInsets.all(16), children: [HealthCard(controller: c)])), () => find.byTooltip(tr.enterManually)),
+    ('капитал, доход и траты', 'tab_material', null, () => find.byIcon(Icons.edit_outlined)),
+    ('счёт', 'tab_material', null, () => find.text(tr.account)),
+    ('зарплата', 'tab_material', null, () => find.byKey(const ValueKey('add_salary'))),
+    ('счёт к оплате', 'tab_material', (c) => BillsScreen(controller: c), () => find.byType(FloatingActionButton)),
+    ('категория', 'tab_material', (c) => CategoriesScreen(controller: c), () => find.byIcon(Icons.add)),
+    ('копия с паролем', 'tab_today', (c) => SettingsScreen(controller: c, security: SecurityService.disabled()), () => find.text(tr.backupExport)),
+    ('сброс данных', 'tab_today', (c) => SettingsScreen(controller: c, security: SecurityService.disabled()), () => find.text(tr.resetAllData)),
+  ]) {
+    testWidgets('окно «$name»', (tester) async {
+      final c = await boot(tester);
+      await tester.tap(find.byKey(ValueKey(tab)));
+      await tester.pumpAndSettle();
+      if (screen != null) {
+        tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => screen(c)));
+        await tester.pumpAndSettle();
+      }
+      try {
+        for (var i = 0; i < 60 && opener().evaluate().isEmpty; i++) {
+          await tester.drag(find.byType(Scrollable).hitTestable().first, const Offset(0, -250));
+          await tester.pumpAndSettle();
+        }
+        await tester.ensureVisible(opener().first);
+        await tester.pumpAndSettle();
+        await tester.tap(opener().first);
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+      } catch (_) {
+        FlutterError.onError = savedOnError; // иначе провал теста подвесил бы весь файл
+        rethrow;
+      }
+      await scrollThrough(tester);
+      expectClean(name);
       await shutdown(tester, c);
     });
   }

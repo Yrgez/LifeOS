@@ -391,9 +391,11 @@ void main() {
       await tester.pumpAndSettle();
       tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(controller: c, security: security)));
       await tester.pumpAndSettle();
-      final tile = find.text('События (CSV)');
+      final tile = find.text(tr.openExport);
       await tester.scrollUntilVisible(tile, 300, scrollable: find.byType(Scrollable).first);
       await tester.tap(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('export_events.csv')));
       await tester.pumpAndSettle();
       final file = storage.savedAs['catenna-events-2026-11-18.csv']!;
       expect(file.take(3), [0xEF, 0xBB, 0xBF]);
@@ -403,6 +405,8 @@ void main() {
       ScaffoldMessenger.of(tester.element(tile)).hideCurrentSnackBar();
       await tester.pumpAndSettle();
       await tester.tap(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('export_events.csv')));
       await tester.pumpAndSettle();
       expect(find.textContaining('сохранён'), findsNothing);
       await tester.pumpWidget(const SizedBox());
@@ -429,8 +433,9 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        for (final what in [tr.backupExport, tr.exportEvents]) {
+        for (final what in [tr.backupExport, tr.openExport]) {
           await tap(what);
+          if (what == tr.openExport) await tap(tr.exportEvents);
           if (readable) {
             expect(find.text(tr.exportPartialMsg), findsOneWidget);
             await tap(tr.cancel);

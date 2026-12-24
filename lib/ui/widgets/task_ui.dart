@@ -4,10 +4,12 @@ import '../theme.dart';
 import '../../core/utils.dart';
 import '../../models/day_snapshot.dart' show dayFromKey;
 import '../../models/life_event.dart';
-import '../../models/life_process.dart';
 import '../../models/life_task.dart';
 import '../../state/app_controller.dart';
 import 'confirm_dialog.dart';
+import 'event_dialog.dart';
+import 'form_dialog.dart';
+import 'input_sheet.dart';
 import 'toast.dart';
 import '../../l10n/l10n.dart';
 
@@ -36,12 +38,7 @@ class TaskRow extends StatelessWidget {
       showToast(context, tr.taskMarkFailed);
       return;
     }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(tr.taskDoneRecorded),
-        action: SnackBarAction(label: tr.undo, onPressed: () => c.reopenTask(task.id)),
-      ));
+    showToast(context, tr.taskDoneRecorded, action: tr.undo, onAction: () => c.reopenTask(task.id));
   }
 
   Future<void> _menu(BuildContext context, String v) async {
@@ -123,14 +120,8 @@ class TaskRow extends StatelessWidget {
 }
 
 /// Новая задача или правка описания. День новой задачи выбирается здесь; у существующей — переносом из меню.
-Future<void> showTaskSheet(BuildContext context, AppController c, {LifeTask? initial, String? presetProcessId, String? presetGoalId}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (_) => _TaskSheet(controller: c, initial: initial, presetProcessId: presetProcessId, presetGoalId: presetGoalId),
-  );
-}
+Future<void> showTaskSheet(BuildContext context, AppController c, {LifeTask? initial, String? presetProcessId, String? presetGoalId}) =>
+    showInputSheet(context, (_) => _TaskSheet(controller: c, initial: initial, presetProcessId: presetProcessId, presetGoalId: presetGoalId));
 
 class _TaskSheet extends StatefulWidget {
   final AppController controller;
@@ -145,7 +136,7 @@ class _TaskSheet extends StatefulWidget {
 
 enum _Day { today, tomorrow, date, none }
 
-class _TaskSheetState extends State<_TaskSheet> {
+class _TaskSheetState extends State<_TaskSheet> with InputErrors {
   AppController get c => widget.controller;
   late final TextEditingController _title = TextEditingController(text: widget.initial?.title ?? '');
   late final TextEditingController _note = TextEditingController(text: widget.initial?.note ?? '');
@@ -155,6 +146,16 @@ class _TaskSheetState extends State<_TaskSheet> {
   late final Set<String> _dims = {...?widget.initial?.dimensions};
   _Day _day = _Day.today;
   DateTime? _date;
+  late final Object _opened;
+
+  @override
+  void initState() {
+    super.initState();
+    _opened = _entered;
+  }
+
+  /// Введённое целиком — чтобы узнать, есть ли что терять.
+  Object get _entered => (_title.text, _note.text, _minutes.text, _processId, _goalId, (_dims.toList()..sort()).join(','), _day, _date);
 
   @override
   void dispose() {
@@ -163,12 +164,6 @@ class _TaskSheetState extends State<_TaskSheet> {
     _minutes.dispose();
     super.dispose();
   }
-
-  int? get _min => _minutes.text.trim().isEmpty ? null : parseInt(_minutes.text);
-  bool get _minOk => _minutes.text.trim().isEmpty || ((_min ?? 0) > 0 && _min! <= ResourceCost.maxMinutes);
-
-  /// Измерения можно не выбирать, если есть процесс или цель — возьмутся от них.
-  bool get _ok => _title.text.trim().isNotEmpty && _minOk && (_dims.isNotEmpty || _processId != null || _goalId != null);
 
   DateTime? get _pickedDay {
     final n = c.now;
@@ -180,134 +175,130 @@ class _TaskSheetState extends State<_TaskSheet> {
     };
   }
 
-  void _save() {
+  bool _save() {
+    // измерения можно не выбирать, если есть процесс или цель — возьмутся от них
     final dims = _dims.isNotEmpty
         ? _dims
-        : _processId != null
-            ? c.processById(_processId!)?.dimensions ?? const <String>[]
-            : c.goalFactOf(_goalId!).dimensions;
-    final ok = widget.initial == null
-        ? c.addTask(title: _title.text, dimensions: dims, day: _pickedDay, processId: _processId, goalId: _goalId, minutes: _min, note: _note.text) != null
-        : c.updateTask(widget.initial!.id, title: _title.text, dimensions: dims, note: _note.text, processId: _processId, goalId: _goalId, minutes: _min);
-    if (!ok) {
-      showToast(context, tr.taskNotSaved);
-      return;
+        : {
+            if (_processId != null) ...?c.processById(_processId!)?.dimensions,
+            if (_processId == null && _goalId != null) ...c.goalFactOf(_goalId!).dimensions,
+          };
+    if (!passes({
+      'title': checkFilled(_title.text.trim()),
+      'dims': dims.isEmpty ? tr.chooseDimension : null,
+      'minutes': checkInt(1, ResourceCost.maxMinutes, optional: true)(_minutes.text.trim()),
+    })) {
+      return false;
     }
-    Navigator.of(context).pop();
+    final minutes = parseInt(_minutes.text);
+    final ok = widget.initial == null
+        ? c.addTask(title: _title.text, dimensions: dims, day: _pickedDay, processId: _processId, goalId: _goalId, minutes: minutes, note: _note.text) != null
+        : c.updateTask(widget.initial!.id, title: _title.text, dimensions: dims, note: _note.text, processId: _processId, goalId: _goalId, minutes: minutes);
+    if (!ok) setState(() => errors = {'': tr.taskNotSaved});
+    return ok;
   }
 
   @override
   Widget build(BuildContext context) {
     final processes = [for (final p in c.processes) if (p.isOpen || p.id == _processId) p];
+    final goals = c.goalChoices([_goalId]);
     final editing = widget.initial != null;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(editing ? tr.task : tr.taskNew, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12),
-            TextField(
-              enableIMEPersonalizedLearning: false,
-              key: const ValueKey('task_title'),
-              controller: _title,
-              autofocus: !editing,
-              maxLength: LifeTask.maxTitle,
-              decoration: InputDecoration(hintText: tr.whatToDo, counterText: ''),
-              onChanged: (_) => setState(() {}),
-            ),
-            if (!editing) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  for (final (d, label) in [(_Day.today, tr.tabToday), (_Day.tomorrow, tr.tomorrowCap), (_Day.none, tr.noDateCap)])
-                    ChoiceChip(key: ValueKey('task_day_${d.name}'), label: Text(label), selected: _day == d, onSelected: (_) => setState(() => _day = d)),
-                  ChoiceChip(
-                    label: Text(_day == _Day.date && _date != null ? fmtDate(_date!) : tr.dateEllipsis),
-                    selected: _day == _Day.date,
-                    onSelected: (_) async {
-                      final n = c.now;
-                      final d = await showDatePicker(context: context, initialDate: n, firstDate: n, lastDate: DateTime(n.year + 5));
-                      if (d != null) {
-                        setState(() {
-                          _day = _Day.date;
-                          _date = d;
-                        });
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ],
-            if (processes.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              DropdownButton<String?>(
-                isExpanded: true,
-                value: _processId,
-                hint: Text(tr.processOptional),
-                items: [
-                  DropdownMenuItem<String?>(value: null, child: Text(tr.noProcess)),
-                  for (final LifeProcess p in processes) DropdownMenuItem<String?>(value: p.id, child: Text(p.title, overflow: TextOverflow.ellipsis)),
-                ],
-                onChanged: (v) => setState(() => _processId = v),
-              ),
-            ],
-            if (c.goalChoices([_goalId]).isNotEmpty)
-              DropdownButton<String?>(
-                isExpanded: true,
-                value: c.goalChoices([_goalId]).any((g) => g.id == _goalId) ? _goalId : null,
-                hint: Text(tr.goalOptional),
-                items: [
-                  DropdownMenuItem<String?>(value: null, child: Text(tr.noGoal)),
-                  for (final g in c.goalChoices([_goalId])) DropdownMenuItem<String?>(value: g.id, child: Text(g.title, overflow: TextOverflow.ellipsis)),
-                ],
-                onChanged: (v) => setState(() => _goalId = v),
-              ),
-            const SizedBox(height: 8),
-            Text(_processId != null || _goalId != null ? tr.dimensionsDefault : tr.dimensions,
-                style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-            Wrap(
-              spacing: 6,
-              children: [
-                for (final d in LifeDimension.all)
-                  FilterChip(
-                    key: ValueKey('task_dim_$d'),
-                    label: Text(LifeDimension.labels[d]!),
-                    selected: _dims.contains(d),
-                    onSelected: (v) => setState(() => v ? _dims.add(d) : _dims.remove(d)),
-                  ),
-              ],
-            ),
-            TextField(
-              enableIMEPersonalizedLearning: false,
-              controller: _minutes,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(hintText: tr.approxMinutesOptional),
-              onChanged: (_) => setState(() {}),
-            ),
-            TextField(
-              enableIMEPersonalizedLearning: false,
-              controller: _note,
-              maxLines: 3,
-              minLines: 1,
-              maxLength: LifeTask.maxNote,
-              decoration: InputDecoration(hintText: tr.noteOptional, counterText: ''),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              key: const ValueKey('task_save'),
-              style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.black, minimumSize: const Size.fromHeight(48)),
-              onPressed: _ok ? _save : null,
-              child: Text(tr.save),
-            ),
-          ],
+    return InputSheet(
+      title: editing ? tr.task : tr.taskNew,
+      dirty: () => _entered != _opened,
+      saveKey: const ValueKey('task_save'),
+      saveLabel: tr.save,
+      onSave: _save,
+      refusal: errors[''],
+      children: [
+        KeyedSubtree(
+          key: anchor('title'),
+          child: TextField(
+            enableIMEPersonalizedLearning: false,
+            key: const ValueKey('task_title'),
+            controller: _title,
+            autofocus: !editing,
+            maxLength: LifeTask.maxTitle,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(labelText: tr.whatToDo, errorText: errors['title'], counterText: ''),
+            onChanged: (_) => fixing('title'),
+          ),
         ),
-      ),
+        if (!editing) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final (d, label) in [(_Day.today, tr.tabToday), (_Day.tomorrow, tr.tomorrowCap), (_Day.none, tr.noDateCap)])
+                ChoiceChip(key: ValueKey('task_day_${d.name}'), label: Text(label), selected: _day == d, onSelected: (_) => setState(() => _day = d)),
+              ChoiceChip(
+                label: Text(_day == _Day.date && _date != null ? fmtDate(_date!) : tr.dateEllipsis),
+                selected: _day == _Day.date,
+                onSelected: (_) async {
+                  final n = c.now;
+                  final d = await showDatePicker(context: context, initialDate: _date ?? n, firstDate: n, lastDate: DateTime(n.year + 5));
+                  if (d != null && mounted) {
+                    setState(() {
+                      _day = _Day.date;
+                      _date = d;
+                    });
+                  }
+                },
+              ),
+            ],
+          ),
+        ],
+        if (processes.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          LabeledDropdown(
+            label: tr.process,
+            value: _processId ?? '',
+            items: {'': tr.noProcess, for (final p in processes) p.id: p.title},
+            onChanged: (v) => setState(() => _processId = v.isEmpty ? null : v),
+          ),
+        ],
+        if (goals.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          LabeledDropdown(
+            label: tr.goal,
+            value: goals.any((g) => g.id == _goalId) ? _goalId! : '',
+            items: {'': tr.noGoal, for (final g in goals) g.id: g.title},
+            onChanged: (v) => setState(() => _goalId = v.isEmpty ? null : v),
+          ),
+        ],
+        fieldLabel(tr.dimensionsCaps),
+        if (_processId != null || _goalId != null) Text(tr.dimensionsDefault, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+        DimensionChips(
+          key: anchor('dims'),
+          keyPrefix: 'task_dim',
+          selected: _dims,
+          onChanged: (d, v) {
+            v ? _dims.add(d) : _dims.remove(d);
+            fixing('dims');
+          },
+        ),
+        FieldError(errors['dims']),
+        const SizedBox(height: 12),
+        TextField(
+          enableIMEPersonalizedLearning: false,
+          key: anchor('minutes'),
+          controller: _minutes,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(labelText: tr.timeMin, helperText: tr.approxOptional, errorText: errors['minutes']),
+          onChanged: (_) => fixing('minutes'),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          enableIMEPersonalizedLearning: false,
+          controller: _note,
+          maxLines: 3,
+          minLines: 1,
+          maxLength: LifeTask.maxNote,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(labelText: tr.note, helperText: tr.optional, counterText: ''),
+        ),
+      ],
     );
   }
 }

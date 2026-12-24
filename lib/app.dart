@@ -6,6 +6,7 @@ import 'security/security_service.dart';
 import 'state/app_controller.dart';
 import 'ui/app_shell.dart';
 import 'ui/widgets/lock_layer.dart';
+import 'ui/widgets/storage_banner.dart';
 
 class CatennaApp extends StatelessWidget {
   final AppController controller;
@@ -26,7 +27,7 @@ class CatennaApp extends StatelessWidget {
         supportedLocales: [for (final l in kLanguages) Locale(l)],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         // слой блокировки — над всем приложением, включая открытые экраны и диалоги
-        builder: (context, child) => LockLayer(lock: security.lock, child: child ?? const SizedBox()),
+        builder: (context, child) => LockLayer(lock: security.lock, child: StorageBanner(controller: controller, child: child ?? const SizedBox())),
         home: MainNavigationScreen(controller: controller, security: security),
       ),
     );

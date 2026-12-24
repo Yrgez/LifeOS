@@ -76,9 +76,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Найдено: 2'), findsOneWidget);
     final ev = c.events.single;
+    await tester.ensureVisible(find.byKey(const ValueKey('search_kind_tx')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('search_kind_tx')));
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('hit_event_${ev.id}')), findsNothing);
+    await tester.ensureVisible(find.byKey(const ValueKey('search_kind_event')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('search_kind_event')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('hit_event_${ev.id}')));

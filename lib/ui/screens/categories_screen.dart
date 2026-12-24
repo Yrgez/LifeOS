@@ -7,6 +7,7 @@ import '../../models/finance_rules.dart';
 import '../../state/app_controller.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/form_dialog.dart';
+import '../widgets/section_header.dart';
 import '../widgets/toast.dart';
 import '../../l10n/l10n.dart';
 
@@ -25,6 +26,20 @@ Map<String, String> get _iconNames => {
   'work': tr.iconWork,
 };
 
+/// Правило разбора выписки: описание содержит [pattern] → категория. true — записано.
+Future<bool> showImportRuleDialog(BuildContext context, AppController c, {String? pattern}) async =>
+    await showFormDialog(
+      context,
+      title: pattern == null ? tr.ruleTitle : tr.ruleFor(pattern),
+      actionLabel: pattern == null ? tr.save : tr.remember,
+      fields: [
+        FieldSpec('p', tr.ruleText, help: tr.ruleTextHelp, initial: pattern ?? '', check: checkText(ImportRule.maxPattern, min: 2)),
+        FieldSpec('c', tr.category, initial: 'food', options: {for (final x in pickableFinCategories()) x.id: finCategoryLabel(x)}),
+      ],
+      onSubmit: (v) => c.addImportRule(v['p']!, v['c']!) == null ? tr.ruleNotSaved : null,
+    ) !=
+    null;
+
 /// Свои категории операций и правила разбора выписки.
 class CategoriesScreen extends StatelessWidget {
   final AppController controller;
@@ -32,40 +47,28 @@ class CategoriesScreen extends StatelessWidget {
 
   AppController get c => controller;
 
-  static Map<String, String> _categoryOptions() => {for (final x in pickableFinCategories()) x.id: finCategoryLabel(x)};
-
   Future<void> _editCategory(BuildContext context, [CustomCategory? cat]) async {
-    final r = await showFormDialog(
+    await showFormDialog(
       context,
       title: cat == null ? tr.categoryNew : tr.category,
       actionLabel: tr.save,
-      accent: AppColors.accent,
       fields: [
-        FieldSpec('n', tr.name, initial: cat?.name ?? ''),
+        FieldSpec('n', tr.name, initial: cat?.name ?? '', check: checkText(CustomCategory.maxName)),
         if (cat == null) FieldSpec('t', tr.type, initial: 'exp', options: {'exp': tr.expense, 'inc': tr.income}),
         FieldSpec('i', tr.icon, initial: cat?.icon ?? 'tag', options: _iconNames),
       ],
-      validate: (v) => v['n']!.trim().isNotEmpty && v['n']!.trim().length <= CustomCategory.maxName,
+      onSubmit: (v) {
+        final isIncome = cat?.isIncome ?? v['t'] == 'inc';
+        if (c.isCategoryNameTaken(v['n']!, isIncome: isIncome, except: cat?.id)) return tr.categoryExists;
+        final ok = cat == null ? c.addCategory(v['n']!, isIncome: isIncome, icon: v['i']!) != null : c.updateCategory(cat.id, name: v['n']!, icon: v['i']);
+        return ok ? null : tr.notSavedCheckFields;
+      },
     );
-    if (r == null || !context.mounted) return;
-    final ok = cat == null ? c.addCategory(r['n']!, isIncome: r['t'] == 'inc', icon: r['i']!) != null : c.updateCategory(cat.id, name: r['n']!, icon: r['i']);
-    if (!ok) showToast(context, tr.categoryExists);
   }
 
-  Future<void> _addRule(BuildContext context) async {
-    final r = await showFormDialog(
-      context,
-      title: tr.ruleTitle,
-      actionLabel: tr.save,
-      accent: AppColors.accent,
-      fields: [
-        FieldSpec('p', tr.ruleIfContains, help: tr.ruleExample),
-        FieldSpec('c', tr.category, initial: 'food', options: _categoryOptions()),
-      ],
-      validate: (v) => v['p']!.trim().length >= 2,
-    );
-    if (r == null || !context.mounted) return;
-    if (c.addImportRule(r['p']!, r['c']!) == null) showToast(context, tr.ruleNotSaved);
+  void _removeRule(BuildContext context, int index, ImportRule r) {
+    final removed = c.removeImportRule(r.id);
+    if (removed != null) showToast(context, tr.ruleDeleted, action: tr.undo, onAction: () => c.restoreImportRule(index, removed));
   }
 
   Future<void> _apply(BuildContext context, int n) async {
@@ -90,37 +93,19 @@ class CategoriesScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              Row(
-                children: [
-                  Expanded(child: Text(tr.ownCategoriesCaption, style: AppText.caption)),
-                  TextButton.icon(
-                      key: const ValueKey('add_category'),
-                      onPressed: () => _editCategory(context),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: Text(tr.add)),
-                ],
-              ),
+              SectionHeader(tr.ownCategoriesTitle, addKey: const ValueKey('add_category'), addLabel: tr.category, onAdd: () => _editCategory(context)),
               if (cats.isEmpty)
                 Text(tr.ownCategoriesEmpty,
                     style: const TextStyle(color: AppColors.muted, fontSize: 13)),
               for (final x in cats) _categoryTile(context, x),
               const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(child: Text(tr.rulesCaption, style: AppText.caption)),
-                  TextButton.icon(
-                      key: const ValueKey('add_rule'),
-                      onPressed: () => _addRule(context),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: Text(tr.add)),
-                ],
-              ),
+              SectionHeader(tr.rulesTitle, addKey: const ValueKey('add_rule'), addLabel: tr.rule, onAdd: () => showImportRuleDialog(context, c)),
               Text(
                 tr.rulesHelp,
                 style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
               const SizedBox(height: 8),
-              for (final r in rules)
+              for (final (i, r) in rules.indexed)
                 Container(
                   key: ValueKey('rule_${r.id}'),
                   margin: const EdgeInsets.only(bottom: 6),
@@ -135,7 +120,7 @@ class CategoriesScreen extends StatelessWidget {
                       IconButton(
                         tooltip: tr.ruleDelete,
                         icon: const Icon(Icons.close, size: 18, color: AppColors.muted),
-                        onPressed: () => c.removeImportRule(r.id),
+                        onPressed: () => _removeRule(context, i, r),
                       ),
                     ],
                   ),

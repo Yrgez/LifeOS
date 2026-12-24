@@ -98,11 +98,14 @@ void main() {
   Finder dialogFields() => find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
 
   /// Заполняет текстовые поля открытого диалога по порядку (null — не трогать) и нажимает [action].
+  /// День выбирают в календаре (поле только для чтения), поэтому он ставится прямо в поле.
   Future<void> submit(WidgetTester tester, List<String?> values, String action) async {
     for (var i = 0; i < values.length; i++) {
-      if (values[i] != null) await tester.enterText(dialogFields().at(i), values[i]!);
+      final field = tester.widget<TextField>(dialogFields().at(i));
+      if (values[i] == null) continue;
+      field.readOnly ? field.controller!.text = values[i]! : await tester.enterText(dialogFields().at(i), values[i]!);
     }
-    await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text(action)));
+    await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.widgetWithText(ElevatedButton, action)));
   }
 
   Future<void> menu(WidgetTester tester, Finder button, String item) async {
@@ -164,7 +167,7 @@ void main() {
       await push(tester, Scaffold(body: ListenableBuilder(listenable: c, builder: (_, __) => ListView(children: [BodyMetrics(controller: c)]))));
 
       await tap(tester, find.byKey(const ValueKey('weight_tile'))); // замеров нет — сразу ввод
-      await submit(tester, ['72.5', ''], tr.record);
+      await submit(tester, ['72.5'], tr.record);
       expect(c.weights.single.kg, 72.5);
       await tap(tester, find.byKey(const ValueKey('add_weight')));
       await submit(tester, ['72', fmtDate(c.now.subtract(const Duration(days: 3)))], tr.record);
@@ -208,13 +211,12 @@ void main() {
       expect(a.latest.amount, 200);
 
       await tap(tester, find.text('Card'));
-      await submit(tester, ['250', 'Debit card'], tr.recordBalance);
+      await submit(tester, ['250', 'Debit card'], tr.save);
       expect(c.accounts.single.latest.amount, 250);
       expect(c.accounts.single.name, 'Debit card');
       expect(c.accounts.single.history, hasLength(2)); // прежний остаток не стёрт
 
-      await tester.longPress(find.text('Debit card'));
-      await tester.pumpAndSettle();
+      await menu(tester, find.byKey(ValueKey('account_menu_${a.id}')), tr.delete);
       await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text(tr.delete)));
       expect(c.accounts, isEmpty);
     });
@@ -225,7 +227,7 @@ void main() {
       final c = await boot(tester, data: (n) => AppData.blank(now: n));
       await tab(tester, 'tab_mind');
 
-      await tap(tester, find.byTooltip(tr.goalNew));
+      await tap(tester, find.byKey(const ValueKey('add_goal')));
       await submit(tester, ['Learn Spanish', null, fmtDate(c.now.add(const Duration(days: 30))), 'Lesson 1\nLesson 2'], tr.create);
       final g = c.goals.single;
       expect(g.checkpoints, hasLength(2));
@@ -239,7 +241,7 @@ void main() {
       await menu(tester, find.byIcon(Icons.more_vert), tr.checkpointAdd);
       await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.byType(DropdownButton<String>)).first);
       await tap(tester, find.text(tr.autoNetWorth).last);
-      await submit(tester, ['', '5000'], tr.add);
+      await submit(tester, ['5000', ''], tr.add);
       expect(c.goals.single.checkpoints.last.link?.kind, 'netWorth');
 
       await tap(tester, find.byType(Checkbox).first); // ручная точка — отмечается
@@ -250,7 +252,7 @@ void main() {
       expect(c.goals.single.plan?.minutes, 600);
 
       await menu(tester, find.byIcon(Icons.more_vert), tr.goalClose);
-      await submit(tester, ['Moved on'], tr.close);
+      await submit(tester, ['Moved on'], tr.goalClose);
       expect(c.goals.single.isClosed, isTrue);
 
       await tap(tester, find.byKey(const ValueKey('closed_goals')));
@@ -265,7 +267,7 @@ void main() {
     testWidgets('веха: запись и переход ко всем вехам', (tester) async {
       final c = await boot(tester, data: (n) => AppData.blank(now: n));
       await tab(tester, 'tab_mind');
-      await tap(tester, find.byTooltip(tr.milestoneNew));
+      await tap(tester, find.byKey(const ValueKey('add_milestone')));
       await tester.enterText(find.byKey(const ValueKey('event_title')), 'First talk');
       await tap(tester, find.byKey(const ValueKey('dim_mind')));
       await tap(tester, find.byKey(const ValueKey('event_save')));
@@ -307,6 +309,7 @@ void main() {
       await tap(tester, find.text(tr.link));
       await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text(tr.connect)));
       expect(find.text(tr.nodesAlreadyLinked), findsOneWidget); // уже связаны — сказано, второй связи нет
+      await tap(tester, find.text(tr.cancel));
       expect(c.graphEdges, hasLength(1));
 
       await tap(tester, find.byType(ActionChip));
@@ -335,13 +338,15 @@ void main() {
       final c = await boot(tester, data: (n) => AppData.blank(now: n));
       c.addProcess(title: 'Reading', dimensions: [LifeDimension.mind]);
       await push(tester, GraphScreen(controller: c));
-      await tap(tester, find.byKey(const ValueKey('graph_add_node')));
+      await menu(tester, find.byKey(const ValueKey('graph_menu')), tr.nodeAdd);
       await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.byType(DropdownButton<String>)).at(1));
       await tap(tester, find.text(tr.sphereGym).last);
       await submit(tester, ['Gym'], tr.create);
       expect(c.graphNodes.single.category, 'gym');
-      await tap(tester, find.byKey(const ValueKey('graph_from_entities')));
+      final gym = c.graphNodes.single.position;
+      await menu(tester, find.byKey(const ValueKey('graph_menu')), tr.buildFromProcesses);
       expect(c.graphNodes, hasLength(2));
+      expect(c.graphNodes.first.position, gym); // расставленное раньше остаётся на месте
       expect(find.text(tr.nodesAdded(1, 0)), findsOneWidget);
     });
   });
@@ -354,7 +359,7 @@ void main() {
       expect(find.byType(HealthCard), findsOneWidget);
 
       await tap(tester, find.byTooltip(tr.enterManually));
-      await submit(tester, ['8000', '300', '90'], tr.update);
+      await submit(tester, ['8000', '300', '90'], tr.save);
       expect((c.dailySteps, c.activeCalories, c.proteinGrams), (8000, 300, 90));
 
       await tap(tester, find.byTooltip(tr.healthConnect));
@@ -363,7 +368,7 @@ void main() {
 
       await tap(tester, find.byTooltip(tr.enterManually)); // источник подключён — вручную только белок
       expect(dialogFields(), findsOneWidget);
-      await submit(tester, ['120'], tr.update);
+      await submit(tester, ['120'], tr.save);
       expect(c.proteinGrams, 120);
     });
   });
@@ -430,6 +435,9 @@ void main() {
         expect(c.experiments.firstWhere((x) => x.id == id).conclusion, 'Worked');
         await tap(tester, find.byKey(const ValueKey('exp_end')));
         expect(c.experiments.firstWhere((x) => x.id == id).endedAt, isNotNull);
+        await tap(tester, find.text(tr.undo)); // нажали случайно — возвращается
+        expect(c.experiments.firstWhere((x) => x.id == id).endedAt, isNull);
+        await tap(tester, find.byKey(const ValueKey('exp_end')));
         await tap(tester, find.byTooltip(tr.delete));
         await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text(tr.delete)));
         expect(c.experiments.where((x) => x.id == id), isEmpty);
@@ -450,7 +458,8 @@ void main() {
       expect(c.customCategories.single.name, 'Pets');
       await tap(tester, find.byKey(const ValueKey('add_category')));
       await submit(tester, ['Pets'], tr.save);
-      expect(find.text(tr.categoryExists), findsOneWidget);
+      expect(find.text(tr.categoryExists), findsOneWidget); // окно с введённым остаётся
+      await tap(tester, find.text(tr.cancel));
 
       await tap(tester, find.byKey(const ValueKey('add_rule')));
       await submit(tester, ['coffee'], tr.save);
@@ -499,7 +508,7 @@ void main() {
       await top(tester);
       await menu(tester, longMenu(), tr.voidAction);
       expect(c.events.where((e) => e.title == 'Long walk'), isEmpty);
-      await tap(tester, find.text(tr.restore));
+      await tap(tester, find.text(tr.undo));
       expect(c.events.where((e) => e.title == 'Long walk'), hasLength(1));
 
       await top(tester);
@@ -545,7 +554,7 @@ void main() {
       await tap(tester, find.byKey(const ValueKey('fix_net_worth')));
       expect(find.widgetWithText(TextField, '1500000'), findsOneWidget); // предложен день с наибольшим капиталом
       await submit(tester, [fmtDate(daysBefore(c.now, 9)), null], tr.save);
-      expect(find.text(tr.notSavedCheckDay), findsOneWidget); // в тот день капитал не записан
+      expect(find.text(tr.netWorthNotRecorded), findsOneWidget); // в тот день капитал не записан
       await submit(tester, [fmtDate(daysBefore(c.now, 3)), '150 000'], tr.save);
       expect(c.snapshotFor(daysBefore(c.now, 3))!.netWorth, 150000);
       expect(c.snapshotFor(daysBefore(c.now, 3))!.netWorthFixes.single.was, 1500000);
@@ -557,18 +566,17 @@ void main() {
 
     testWidgets('сумма меньше единицы: диалог не закрывается и называет причину', (tester) async {
       final c = await boot(tester, data: (n) => AppData.blank(now: n));
-      final reason = find.text(tr.notSavedCheckAmount(fmtCur(1), fmtCur(kMaxAmount)));
-      final txReason = find.text(tr.notSavedCheckTx(fmtCur(1), fmtCur(kMaxAmount)));
+      final reason = find.text(tr.rangeAllowed(fmtCur(1), fmtCur(kMaxAmount)));
       await launch(tester, (ctx) => showTransactionDialog(ctx, c));
-      expect(txReason, findsNothing);
-      // меньше единицы, номер счёта вместо суммы, дата в будущем
-      for (final v in [['0,4', null], ['40817810099910004312', null], ['100', fmtDate(c.now.add(const Duration(days: 1)))]]) {
+      expect(reason, findsNothing);
+      // меньше единицы, номер счёта вместо суммы; дату в будущем календарь не предлагает
+      for (final v in [['0,4', null], ['40817810099910004312', null]]) {
         await submit(tester, v, tr.save);
-        expect(txReason, findsOneWidget);
+        expect(reason, findsOneWidget);
         expect(c.transactions, isEmpty);
       }
       await submit(tester, ['0,5', fmtDate(c.now)], tr.save);
-      expect(txReason, findsNothing);
+      expect(reason, findsNothing);
       expect(c.transactions.single.amount, 1);
 
       await launch(tester, (ctx) => showBudgetDialog(ctx, c));
@@ -592,8 +600,8 @@ void main() {
       await submit(tester, ['5000'], tr.save);
       expect(c.budgets.values.single, 5000);
 
-      await launch(tester, (ctx) => showRecurringSheet(ctx, c));
-      await tap(tester, find.text(tr.add));
+      await push(tester, RecurringScreen(controller: c));
+      await tap(tester, find.byKey(const ValueKey('add_recurring')));
       await submit(tester, ['700', '5', 'Gym'], tr.create);
       expect(c.recurring.single.amount, 700);
       await tap(tester, find.textContaining('Gym'));
@@ -601,6 +609,8 @@ void main() {
       expect(c.recurring.single.amount, 750);
       await tap(tester, find.byTooltip(tr.recurringDelete));
       expect(c.recurring, isEmpty);
+      await tap(tester, find.text(tr.undo));
+      expect(c.recurring.single.amount, 750);
     });
   });
 

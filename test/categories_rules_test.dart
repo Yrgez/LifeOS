@@ -136,7 +136,11 @@ void main() {
       c.addImportRule('Магнит', 'food');
       c.addImportRule('магнит', 'shopping');
       expect(c.importRules.single.categoryId, 'shopping');
-      expect(c.removeImportRule(c.importRules.single.id), isTrue);
+      final removed = c.removeImportRule(c.importRules.single.id)!;
+      expect(c.importRules, isEmpty);
+      c.restoreImportRule(0, removed); // «Отменить»
+      expect(c.importRules.single.id, removed.id);
+      c.removeImportRule(removed.id);
       expect(c.addImportRule('М', 'food'), isNull);
       expect(c.addImportRule('Магнит', 'нет такой'), isNull);
     });

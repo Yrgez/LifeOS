@@ -12,6 +12,12 @@ extension CategoryOps on AppController {
   /// Сколько операций в категории — чтобы показать, что архивная категория не пустая.
   int transactionsInCategory(String id) => _d.transactions.where((t) => t.categoryId == id).length;
 
+  /// Есть ли уже категория того же типа с таким названием ([except] — кроме неё самой).
+  bool isCategoryNameTaken(String name, {required bool isIncome, String? except}) {
+    final n = name.trim().toLowerCase();
+    return allFinCategories.any((x) => x.id != except && x.isIncome == isIncome && x.name.toLowerCase() == n);
+  }
+
   /// Новая своя категория. Название не должно совпадать с уже существующей того же типа. Возвращает id.
   String? addCategory(String name, {required bool isIncome, String icon = 'tag'}) {
     final n = name.trim();
@@ -19,8 +25,7 @@ extension CategoryOps on AppController {
     if (n.length > CustomCategory.maxName) return _rejectNull('addCategory', 'n.length > CustomCategory.maxName');
     if (!customCategoryIconKeys.contains(icon)) return _rejectNull('addCategory', '!customCategoryIconKeys.contains(icon)');
     if (_d.categories.length >= maxCategories) return _rejectNull('addCategory', '_d.categories.length >= maxCategories');
-    final taken = allFinCategories.any((c) => c.isIncome == isIncome && c.name.toLowerCase() == n.toLowerCase());
-    if (taken) return _rejectNull('addCategory', 'taken');
+    if (isCategoryNameTaken(n, isIncome: isIncome)) return _rejectNull('addCategory', 'the name is taken');
     final c = CustomCategory(id: _newId(CustomCategory.idPrefix), name: n, isIncome: isIncome, icon: icon);
     _commit(() => _d.categories.add(c));
     return c.id;
@@ -34,8 +39,7 @@ extension CategoryOps on AppController {
     if (n.isEmpty) return _reject('updateCategory', 'n.isEmpty');
     if (n.length > CustomCategory.maxName) return _reject('updateCategory', 'n.length > CustomCategory.maxName');
     if (icon != null && !customCategoryIconKeys.contains(icon)) return _reject('updateCategory', 'icon != null && !customCategoryIconKeys.contains(icon)');
-    final taken = allFinCategories.any((x) => x.id != id && x.isIncome == c.isIncome && x.name.toLowerCase() == n.toLowerCase());
-    if (taken) return _reject('updateCategory', 'taken');
+    if (isCategoryNameTaken(n, isIncome: c.isIncome, except: id)) return _reject('updateCategory', 'the name is taken');
     _commit(() {
       c.name = n;
       if (icon != null) c.icon = icon;
@@ -71,12 +75,20 @@ extension CategoryOps on AppController {
     return rule.id;
   }
 
-  bool removeImportRule(String id) {
+  /// Удаляет правило и возвращает его (для «Отменить»).
+  ImportRule? removeImportRule(String id) {
     final i = _d.importRules.indexWhere((r) => r.id == id);
-    if (i < 0) return _reject('removeImportRule', 'i < 0');
-    AppLog.i('data', 'statement rule deleted', {'id': id});
-    _commit(() => _d.importRules.removeAt(i));
-    return true;
+    if (i < 0) return _rejectNull('removeImportRule', 'i < 0');
+    late ImportRule removed;
+    _commit(() => removed = _d.importRules.removeAt(i));
+    AppLog.i('data', 'statement rule deleted (undo offered)', {'id': id});
+    return removed;
+  }
+
+  /// Возвращает правило на прежнее место: порядок правил решает, какое сработает.
+  void restoreImportRule(int index, ImportRule rule) {
+    if (_d.importRules.any((r) => r.id == rule.id)) return _rejectVoid('restoreImportRule', 'the rule is already in the list');
+    _commit(() => _d.importRules.insert(clampI(index, 0, _d.importRules.length), rule));
   }
 
   /// Импортированные операции, которые правила отнесут в другую категорию. Трогаются только операции

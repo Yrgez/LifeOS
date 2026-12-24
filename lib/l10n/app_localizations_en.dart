@@ -39,9 +39,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activeCaloriesKcal => 'Active calories (kcal)';
 
   @override
-  String get activity => 'Activity';
-
-  @override
   String get activitySummary => 'Today\'s activity summary';
 
   @override
@@ -111,11 +108,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String amountParen(Object? p0) {
-    return 'Amount ($p0)';
-  }
-
-  @override
   String andAllVersions(Object? p0) {
     return ' and all its versions ($p0)';
   }
@@ -155,9 +147,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String approxMinutes(Object? p0) {
     return '~$p0 min';
   }
-
-  @override
-  String get approxMinutesOptional => 'About how many minutes (optional)';
 
   @override
   String get archive => 'Archive';
@@ -344,11 +333,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String balanceNowParen(Object? p0) {
-    return 'Balance now ($p0)';
-  }
-
-  @override
   String get barLengthTime => 'Bar length — the time specified.';
 
   @override
@@ -392,7 +376,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billNew => 'New bill';
 
   @override
-  String get billNextDue => 'Next due date (MM/DD/YYYY)';
+  String get billNextDue => 'Next due date';
 
   @override
   String get billNotSaved => 'Bill not saved: check the data';
@@ -419,7 +403,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get billTitleHelp => 'Name: internet, rent, insurance';
+  String get billTitleHelp => 'For example, internet, rent, insurance';
 
   @override
   String billTxNote(Object? p0) {
@@ -798,8 +782,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get countInNetWorth => 'Count in net worth';
 
   @override
-  String countedEventsCaps(Object? p0) {
-    return 'COUNTED: $p0 EVENTS';
+  String countedEventsCaps(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n EVENTS',
+      one: '1 EVENT',
+    );
+    return 'COUNTED: $_temp0';
   }
 
   @override
@@ -1059,9 +1049,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dateEllipsis => 'Date…';
 
   @override
-  String get dateField => 'Date (MM/DD/YYYY)';
-
-  @override
   String get datesCaption => 'DATES';
 
   @override
@@ -1148,11 +1135,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String daysShort(Object? p0) {
-    return '$p0 d';
-  }
-
-  @override
   String daysWithData(Object? p0, Object? p1) {
     return 'days with data: $p0 of $p1';
   }
@@ -1164,9 +1146,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dbEncrypted => 'Database encrypted';
-
-  @override
-  String get deadlineField => 'Deadline (MM/DD/YYYY)';
 
   @override
   String deadlineOn(Object? p0) {
@@ -1313,9 +1292,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get description => 'Description';
 
   @override
-  String get descriptionCaps => 'DESCRIPTION';
-
-  @override
   String get detailsContext => 'Details, context';
 
   @override
@@ -1456,9 +1432,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyNoGoal => 'Empty — no goal';
 
   @override
-  String get emptyToday => 'Empty — today';
-
-  @override
   String get encChangeFailed =>
       'Could not change encryption. The data was not changed.';
 
@@ -1553,9 +1526,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterManually => 'Enter manually';
 
   @override
-  String entityDeleted(Object? p0) {
-    return '$p0 deleted — the node keeps the last name';
-  }
+  String get entityDeleted =>
+      'This entry no longer exists — the node keeps its last name';
 
   @override
   String entityEventsResources(Object? p0) {
@@ -1645,11 +1617,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventsAndEnergy => 'Events and energy';
 
   @override
-  String eventsCount(int p0) {
+  String eventsCount(int n) {
     String _temp0 = intl.Intl.pluralLogic(
-      p0,
+      n,
       locale: localeName,
-      other: '$p0 events',
+      other: '$n events',
       one: '1 event',
     );
     return '$_temp0';
@@ -1662,11 +1634,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get eventsFull =>
       'The event log is full — new events are not accepted';
-
-  @override
-  String eventsN(Object? p0) {
-    return 'events $p0';
-  }
 
   @override
   String processDots(Object? p0) {
@@ -1730,11 +1697,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get experimentChange => 'What I change';
 
   @override
-  String get experimentChangeHint => 'No screens after 10 pm';
+  String get experimentChangeHint => 'For example: no screens after 10 pm';
 
   @override
-  String experimentCompareHelp(Object? p0, Object? p1) {
-    return 'Comparison: $p0 days before $p1 and $p0 days from that date. The metric and the dates cannot be changed later — so the comparison cannot be quietly adjusted.';
+  String experimentCompareHelp(int n, Object? p0) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days',
+      one: '1 day',
+    );
+    return 'Comparison: $_temp0 before $p0 and as many from that date. The metric and the dates cannot be changed later — so the comparison cannot be quietly adjusted.';
   }
 
   @override
@@ -1748,7 +1721,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get experimentExpect => 'What I expect (optional)';
 
   @override
-  String get experimentExpectHint => 'I will sleep longer';
+  String get experimentExpectHint => 'For example: I will sleep longer';
 
   @override
   String get experimentNew => 'New experiment';
@@ -1808,8 +1781,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportWeightHint => 'Measurements with their source';
 
   @override
-  String factsEvents(Object? p0) {
-    return 'Facts · $p0 events';
+  String factsEvents(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n events',
+      one: '1 event',
+    );
+    return 'Facts · $_temp0';
   }
 
   @override
@@ -1845,9 +1824,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fileTooBigForBackup => 'The file is too large for a backup';
-
-  @override
-  String get financeTitle => 'Finances';
 
   @override
   String get finishedCaps => 'COMPLETED AND STOPPED';
@@ -1951,12 +1927,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get goalNew => 'New goal';
-
-  @override
-  String get goalNewOkr => 'New big goal (OKR)';
-
-  @override
-  String get goalOptional => 'Goal (optional)';
 
   @override
   String get goalPlan => 'Goal resource plan';
@@ -2187,13 +2157,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get incoming => 'Incoming';
 
   @override
-  String investedAllTime(Object? p0) {
-    return 'INVESTED OVER ALL TIME: $p0 EVENTS';
+  String investedAllTime(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n EVENTS',
+      one: '1 EVENT',
+    );
+    return 'INVESTED OVER ALL TIME: $_temp0';
   }
 
   @override
-  String investedLine(Object? p0, Object? p1) {
-    return 'INVESTED: $p0 EVENTS$p1';
+  String investedLine(int n, Object? p0) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n EVENTS',
+      one: '1 EVENT',
+    );
+    return 'INVESTED: $_temp0$p0';
   }
 
   @override
@@ -2227,9 +2209,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kindAction => 'Action';
 
   @override
-  String get kindCaps => 'KIND';
-
-  @override
   String get kindChange => 'Change';
 
   @override
@@ -2248,11 +2227,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kindReview => 'Review';
 
   @override
-  String kindTitle(Object? p0) {
-    return 'Kind: $p0';
-  }
-
-  @override
   String get kindTransactionLabel => 'Transaction';
 
   @override
@@ -2268,14 +2242,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Already recorded texts (goal logs, edit history) stay in the language they were written in';
 
   @override
-  String last7DaysEvents(int p0) {
+  String last7DaysEvents(int n) {
     String _temp0 = intl.Intl.pluralLogic(
-      p0,
+      n,
       locale: localeName,
-      other: '$p0 EVENTS',
+      other: '$n EVENTS',
       one: '1 EVENT',
     );
-    return 'LAST 7 DAYS: $_temp0';
+    return 'LAST 7 DAYS · $_temp0';
   }
 
   @override
@@ -2284,8 +2258,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String last7Sets(Object? p0, Object? p1) {
-    return 'Last 7 days: $p0 sets · $p1 kg';
+  String last7Sets(int n, Object? p0) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n sets',
+      one: '1 set',
+    );
+    return 'Last 7 days: $_temp0 · $p0 kg';
   }
 
   @override
@@ -2401,9 +2381,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkSupportsOpt => 'From → helps → to';
 
   @override
-  String get linkToProcessOrGoal => 'Link to a process or goal';
-
-  @override
   String get linkToProcessOrGoalShort => 'Link to a process or goal';
 
   @override
@@ -2413,8 +2390,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkTypeCaps => 'LINK TYPE';
 
   @override
-  String linksCount(Object? p0) {
-    return 'Links: $p0';
+  String linksCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n links',
+      one: '1 link',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2576,7 +2559,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manualEntryConnect =>
-      'Manual entry • tap ⟳ to connect Health Connect';
+      'Manual entry • to connect Health Connect, tap the arrows button';
 
   @override
   String get manualShort => 'manual';
@@ -2643,8 +2626,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String weightRange(Object? p0, Object? p1, Object? p2) {
-    return '$p0 measurements: $p1–$p2';
+  String weightRange(int n, Object? p0, Object? p1) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n measurements',
+      one: '1 measurement',
+    );
+    return '$_temp0: $p0–$p1';
   }
 
   @override
@@ -2722,9 +2711,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get milestoneNew => 'New milestone';
 
   @override
-  String get milestoneNotSaved => 'Milestone not saved: check the data';
-
-  @override
   String get milestoneSaved => 'Milestone recorded';
 
   @override
@@ -2771,7 +2757,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moneyOptionalBody =>
-      'Starting figures for the “Net worth” tab. You can skip this and fill it in later — the amounts are never sent anywhere.';
+      'Starting figures for the “Material” tab. You can skip this and fill it in later — the amounts are never sent anywhere.';
 
   @override
   String get monthAgo => 'A month ago';
@@ -3017,25 +3003,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notSavedCheckFields => 'Not saved: check the fields.';
 
   @override
-  String notSavedCheckAmount(Object? p0, Object? p1) {
-    return 'Not saved: check the fields. The amount must be $p0 to $p1; fractions are rounded.';
-  }
-
-  @override
-  String notSavedCheckTx(Object? p0, Object? p1) {
-    return 'Not saved: the amount must be $p0 to $p1, and the date no later than today.';
-  }
-
-  @override
-  String notSavedCheckSet(Object? p0, Object? p1) {
-    return 'Not saved: the weight must be up to $p0 and the reps 1 to $p1.';
-  }
-
-  @override
-  String get notSavedCheckDay =>
-      'Not saved: net worth was not recorded on that day, the day is not over yet, or the amount is not recognized.';
-
-  @override
   String get noTransactions => 'no transactions';
 
   @override
@@ -3072,10 +3039,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nodeName => 'Node name';
 
   @override
-  String get nodeNameFromLink =>
-      'A linked node takes its name from the process or goal';
-
-  @override
   String nodesAdded(Object? p0, Object? p1) {
     return 'Nodes added: $p0, “process → goal” links: $p1';
   }
@@ -3083,11 +3046,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get nodesAlreadyLinked =>
       'These nodes are already linked — select the link on the graph and change it';
-
-  @override
-  String nodesAndLinks(Object? p0, Object? p1) {
-    return '$p0 nodes · $p1 links';
-  }
 
   @override
   String get nodesStay => 'The nodes stay on the graph.';
@@ -3131,9 +3089,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noteOptional => 'Note (optional)';
-
-  @override
   String get nothingFound => 'Nothing found';
 
   @override
@@ -3146,12 +3101,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onAppOpen => 'When the app is opened';
-
-  @override
-  String get onlyFor1rm => 'Only for 1RM';
-
-  @override
-  String get openExportCaps => 'OPEN EXPORT';
 
   @override
   String get operationInProgress => 'An operation is already in progress';
@@ -3197,9 +3146,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ownCategoriesCaption => 'YOUR CATEGORIES';
-
-  @override
   String get ownCategoriesEmpty =>
       'Not enough built-in categories? Add your own: “Education”, “Kids”, “Pets”.';
 
@@ -3213,15 +3159,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get password => 'Password';
 
   @override
-  String get passwordHelp =>
-      'At least 12 characters, 4 random words are best; needed only for encryption';
-
-  @override
   String get passwordNotSet => 'Not set — no backup is made without it';
 
   @override
   String get passwordRejected =>
-      'Password not accepted: at least 12 characters, not just digits, repeats or a common word. Both fields must match.';
+      'Not accepted: at least 12 characters, not just digits, repeats or a common word';
 
   @override
   String get passwordRule => 'At least 12 characters; 4 random words are best';
@@ -3365,9 +3307,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get processNotSaved => 'Process not saved: check the data';
 
   @override
-  String get processOptional => 'Process (optional)';
-
-  @override
   String processSinceLine(Object? p0, Object? p1, Object? p2) {
     return '$p0 · events: $p1$p2';
   }
@@ -3435,7 +3374,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String ratingsOfEvents(Object? p0, Object? p1) {
-    return 'ratings: $p0 of $p1 events';
+    return 'rated: $p0 of $p1';
   }
 
   @override
@@ -3443,12 +3382,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recordAction => 'Record';
-
-  @override
-  String get recordBalance => 'Record balance';
-
-  @override
-  String get recordEvent => 'Record an event';
 
   @override
   String recordWithNote(Object? p0, Object? p1) {
@@ -3479,9 +3412,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recoveryTooltip =>
       'An estimate from the typical recovery time of a muscle group since its last workout. Load is not taken into account: after heavy volume recovery takes longer';
-
-  @override
-  String get recurringCaption => 'RECURRING TRANSACTIONS';
 
   @override
   String get recurringDelete => 'Delete rule (created transactions stay)';
@@ -3667,7 +3597,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetStorageField =>
-      'The storage cannot be opened. The database and the key will be deleted — data can only be restored from a backup. Type RESET';
+      'The storage cannot be opened. The database and the key will be deleted; data can only be restored from a backup. Type RESET';
 
   @override
   String get resetStorageHint =>
@@ -3786,15 +3716,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleEdit => 'Edit rule';
 
   @override
-  String get ruleExample => 'For example, “Starbucks”';
-
-  @override
   String ruleFor(Object? p0) {
     return 'Rule for “$p0”';
   }
-
-  @override
-  String get ruleIfContains => 'If the description contains';
 
   @override
   String get ruleNotSaved => 'Rule not saved';
@@ -3809,7 +3733,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rulesApplyMsg(Object? p0) {
-    return 'The category will change for $p0 statement transactions that are now in “Other”. Transactions whose category you chose yourself do not change.';
+    return 'The category will change for statement transactions that are now in “Other”: $p0. Transactions where you chose the category yourself do not change.';
   }
 
   @override
@@ -3819,9 +3743,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String rulesApplyToLoaded(Object? p0) {
     return 'Apply to loaded: $p0';
   }
-
-  @override
-  String get rulesCaption => 'STATEMENT RULES';
 
   @override
   String get rulesHelp =>
@@ -3836,14 +3757,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String salaryChart(Object? p0) {
     return 'Salary chart: $p0';
   }
-
-  @override
-  String salaryParen(Object? p0) {
-    return 'Salary ($p0)';
-  }
-
-  @override
-  String get salaryPointAdd => 'Add salary point';
 
   @override
   String get salaryPointEdit => 'Edit salary chart point';
@@ -4024,13 +3937,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setsFull => 'The set log is full — new sets are not accepted';
 
   @override
-  String setsKgLine(Object? p0, Object? p1) {
-    return '$p0 sets • $p1 kg';
+  String setsKgLine(int n, Object? p0) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n sets',
+      one: '1 set',
+    );
+    return '$_temp0 • $p0 kg';
   }
 
   @override
-  String setsNotInChronicle(Object? p0, Object? p1) {
-    return '$p0 sets · $p1 kg — not in the chronicle yet';
+  String setsNotInChronicle(int n, Object? p0) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n sets',
+      one: '1 set',
+    );
+    return '$_temp0 · $p0 kg — not in the chronicle yet';
   }
 
   @override
@@ -4184,9 +4109,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepsPerDay => 'Steps per day';
 
   @override
-  String get stepsUnit => 'steps';
-
-  @override
   String get stepsWeekCaps => 'STEPS THIS WEEK';
 
   @override
@@ -4278,14 +4200,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tapToRecord => 'Tap to record';
-
-  @override
-  String get targetValue => 'Target value';
-
-  @override
-  String targetValueHelp(Object? p0) {
-    return 'Kg for 1RM, $p0 for money';
-  }
 
   @override
   String get task => 'Task';
@@ -4444,9 +4358,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get txChanged => 'Transaction changed';
-
-  @override
-  String get txDelete => 'Delete transaction';
 
   @override
   String get txDeleted => 'Transaction deleted';
@@ -4631,17 +4542,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weightKg => 'Weight, kg';
 
   @override
-  String get weightKgParen => 'Weight (kg)';
-
-  @override
   String get weightMeasurement => 'Weight measurement';
 
   @override
   String get weightMeasurements => 'Weight measurements';
-
-  @override
-  String get weightNotSaved =>
-      'Measurement not saved: check the weight and the date (not in the future)';
 
   @override
   String get welcome => 'Welcome to Catenna';
@@ -4670,9 +4574,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get whyCloseHelp => 'Optional: achieved, no longer relevant, dropped…';
-
-  @override
-  String get whyOptional => 'Why (optional)';
 
   @override
   String get withSets => 'with sets';
@@ -4731,4 +4632,212 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yourConclusion => 'YOUR CONCLUSION';
+
+  @override
+  String get fillIn => 'Fill in this field';
+
+  @override
+  String numberNeeded(Object? p0) {
+    return 'Enter a number, for example $p0';
+  }
+
+  @override
+  String rangeAllowed(Object? p0, Object? p1) {
+    return 'Allowed: from $p0 to $p1';
+  }
+
+  @override
+  String get discardQ => 'Close without saving?';
+
+  @override
+  String get discardMsg => 'What you entered will be lost.';
+
+  @override
+  String logCpRestored(Object? p0) {
+    return 'Checkpoint restored: “$p0”';
+  }
+
+  @override
+  String textTooShort(Object? p0) {
+    return 'At least $p0 characters';
+  }
+
+  @override
+  String textTooLong(Object? p0, Object? p1) {
+    return 'At most $p0 characters, now $p1';
+  }
+
+  @override
+  String get billNotPaid => 'Not marked: this due date is already paid';
+
+  @override
+  String get date => 'Date';
+
+  @override
+  String get rule => 'Rule';
+
+  @override
+  String get recurringDeleted =>
+      'Rule deleted; the transactions it created stay';
+
+  @override
+  String get txActions => 'Transaction actions';
+
+  @override
+  String get txToEvent => 'Record as an event';
+
+  @override
+  String get netWorthNotRecorded => 'Net worth was not recorded on that day';
+
+  @override
+  String salaryCur(Object? p0) {
+    return 'Salary, $p0';
+  }
+
+  @override
+  String get salaryEmpty =>
+      'No points yet. Add a year and a salary, and the chart will appear here.';
+
+  @override
+  String get accountActions => 'Account actions';
+
+  @override
+  String get ruleDeleted => 'Rule deleted';
+
+  @override
+  String get ruleText => 'Text in the description';
+
+  @override
+  String get ruleTextHelp =>
+      'Transactions whose description contains it get this category. For example, “Starbucks”';
+
+  @override
+  String get caloriesActive => 'active';
+
+  @override
+  String get weightGoalHelp =>
+      'A note to yourself: it does not affect any calculations';
+
+  @override
+  String get linkNeedsTwoNodes => 'A link needs at least two nodes';
+
+  @override
+  String get linkSameNode => 'Choose two different nodes';
+
+  @override
+  String get passwordsDiffer => 'The passwords do not match';
+
+  @override
+  String get notCatennaBackupText =>
+      'This is not a Catenna backup: paste the whole text';
+
+  @override
+  String get restoreFromClipboardQ => 'Restore from the pasted backup?';
+
+  @override
+  String get confirmation => 'Confirmation';
+
+  @override
+  String get resetAdvice =>
+      'Save a backup first: without it, erased data cannot be recovered.';
+
+  @override
+  String get targetKg => 'Target, kg';
+
+  @override
+  String targetCur(Object? p0) {
+    return 'Target, $p0';
+  }
+
+  @override
+  String get deadline => 'Deadline';
+
+  @override
+  String get checkpointDeleted => 'Checkpoint deleted';
+
+  @override
+  String get chooseDimension => 'Choose at least one dimension';
+
+  @override
+  String get chooseProcess => 'Choose a process';
+
+  @override
+  String get milestone => 'Milestone';
+
+  @override
+  String get approxOptional => 'Approximate, optional';
+
+  @override
+  String get graphNothingToBuild =>
+      'No processes or goals yet. Add them, or create a node manually.';
+
+  @override
+  String get recordNew => 'Record';
+
+  @override
+  String tasksNoDate(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n more with no date',
+      one: '1 more with no date',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagsLimit(Object? p0) {
+    return 'No more than $p0 tags per day';
+  }
+
+  @override
+  String get checkinNothing => 'Nothing to save: add a rating, a tag or a note';
+
+  @override
+  String get duration => 'Duration';
+
+  @override
+  String get experimentEnded => 'Experiment ended';
+
+  @override
+  String get ownCategoriesTitle => 'Own categories';
+
+  @override
+  String get rulesTitle => 'Statement rules';
+
+  @override
+  String get salaryPoint => 'Point';
+
+  @override
+  String get openExport => 'Readable export';
+
+  @override
+  String get openExportHint =>
+      'Chronicle, events, transactions and more — for Excel or a text editor; this is not a backup';
+
+  @override
+  String get goalsEmpty =>
+      'No goals yet. A goal is a result your events and processes lead to.';
+
+  @override
+  String nodesCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n nodes',
+      one: '1 node',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String daysCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
 }

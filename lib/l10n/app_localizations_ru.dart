@@ -39,9 +39,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get activeCaloriesKcal => 'Активные калории (ккал)';
 
   @override
-  String get activity => 'Активность';
-
-  @override
   String get activitySummary => 'Сводка активности дня';
 
   @override
@@ -111,11 +108,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String amountParen(Object? p0) {
-    return 'Сумма ($p0)';
-  }
-
-  @override
   String andAllVersions(Object? p0) {
     return ' и все его версии ($p0)';
   }
@@ -155,9 +147,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String approxMinutes(Object? p0) {
     return '~$p0 мин';
   }
-
-  @override
-  String get approxMinutesOptional => 'Примерно минут (необязательно)';
 
   @override
   String get archive => 'В архив';
@@ -342,11 +331,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String balanceNowParen(Object? p0) {
-    return 'Остаток сейчас ($p0)';
-  }
-
-  @override
   String get barLengthTime => 'Длина полосы — указанное время.';
 
   @override
@@ -367,7 +351,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get bill => 'Счёт';
+  String get bill => 'Счёт к оплате';
 
   @override
   String get billAmountHelp => 'Пусто — сумма каждый раз разная';
@@ -387,10 +371,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get billMonthly => 'каждый месяц';
 
   @override
-  String get billNew => 'Новый счёт';
+  String get billNew => 'Новый счёт к оплате';
 
   @override
-  String get billNextDue => 'Ближайший срок (дд.мм.гггг)';
+  String get billNextDue => 'Ближайший срок';
 
   @override
   String get billNotSaved => 'Счёт не сохранён: проверьте данные';
@@ -417,7 +401,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get billTitleHelp => 'Название: интернет, аренда, страховка';
+  String get billTitleHelp => 'Например, интернет, аренда, страховка';
 
   @override
   String billTxNote(Object? p0) {
@@ -794,8 +778,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get countInNetWorth => 'Учитывать в капитале';
 
   @override
-  String countedEventsCaps(Object? p0) {
-    return 'УЧТЕНО: событий $p0';
+  String countedEventsCaps(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n СОБЫТИЯ',
+      many: '$n СОБЫТИЙ',
+      few: '$n СОБЫТИЯ',
+      one: '$n СОБЫТИЕ',
+    );
+    return 'УЧТЕНО: $_temp0';
   }
 
   @override
@@ -1055,9 +1047,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dateEllipsis => 'Дата…';
 
   @override
-  String get dateField => 'Дата (дд.мм.гггг)';
-
-  @override
   String get datesCaption => 'СРОКИ';
 
   @override
@@ -1126,11 +1115,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String daysShort(Object? p0) {
-    return '$p0 дн.';
-  }
-
-  @override
   String daysWithData(Object? p0, Object? p1) {
     return 'дней с данными: $p0 из $p1';
   }
@@ -1142,9 +1126,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dbEncrypted => 'База данных зашифрована';
-
-  @override
-  String get deadlineField => 'Срок (дд.мм.гггг)';
 
   @override
   String deadlineOn(Object? p0) {
@@ -1192,7 +1173,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get demoCp1 => 'Пройти аудит навыков и System Design';
 
   @override
-  String get demoCp2 => 'Грейд Lead / Head (ЗП 380 000 ₽)';
+  String get demoCp2 => 'Грейд Lead / Head (зарплата 380 000 ₽)';
 
   @override
   String get demoCp3 => 'Запустить 2-й поток дохода (консалтинг)';
@@ -1289,9 +1270,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get description => 'Описание';
-
-  @override
-  String get descriptionCaps => 'ОПИСАНИЕ';
 
   @override
   String get detailsContext => 'Подробности, контекст';
@@ -1428,9 +1406,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get emptyNoGoal => 'Пусто — без цели';
 
   @override
-  String get emptyToday => 'Пусто — сегодня';
-
-  @override
   String get encChangeFailed =>
       'Не удалось изменить шифрование. Данные не изменены.';
 
@@ -1524,9 +1499,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get enterManually => 'Ввести вручную';
 
   @override
-  String entityDeleted(Object? p0) {
-    return '$p0 удалён(а) — узел хранит последнее название';
-  }
+  String get entityDeleted =>
+      'Этой записи больше нет — узел хранит последнее название';
 
   @override
   String entityEventsResources(Object? p0) {
@@ -1617,8 +1591,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get eventsAndEnergy => 'События и энергия';
 
   @override
-  String eventsCount(int p0) {
-    return '$p0 событий';
+  String eventsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n события',
+      many: '$n событий',
+      few: '$n события',
+      one: '$n событие',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1628,11 +1610,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get eventsFull =>
       'Журнал событий заполнен — новые события не принимаются';
-
-  @override
-  String eventsN(Object? p0) {
-    return 'событий $p0';
-  }
 
   @override
   String processDots(Object? p0) {
@@ -1696,11 +1673,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get experimentChange => 'Что меняю';
 
   @override
-  String get experimentChangeHint => 'Без экрана после 22:00';
+  String get experimentChangeHint => 'Например: без экрана после 22:00';
 
   @override
-  String experimentCompareHelp(Object? p0, Object? p1) {
-    return 'Сравнение: $p0 дней до $p1 и $p0 дней с этой даты. Показатель и даты потом не меняются — так сравнение нельзя незаметно подогнать.';
+  String experimentCompareHelp(int n, Object? p0) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n дня',
+      many: '$n дней',
+      few: '$n дня',
+      one: '$n день',
+    );
+    return 'Сравнение: $_temp0 до $p0 и столько же с этой даты. Показатель и даты потом не меняются — так сравнение нельзя незаметно подогнать.';
   }
 
   @override
@@ -1714,7 +1699,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get experimentExpect => 'Чего жду (необязательно)';
 
   @override
-  String get experimentExpectHint => 'Буду спать дольше';
+  String get experimentExpectHint => 'Например: буду спать дольше';
 
   @override
   String get experimentNew => 'Новый эксперимент';
@@ -1774,8 +1759,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get exportWeightHint => 'Замеры с источником';
 
   @override
-  String factsEvents(Object? p0) {
-    return 'Факты · событий $p0';
+  String factsEvents(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n события',
+      many: '$n событий',
+      few: '$n события',
+      one: '$n событие',
+    );
+    return 'Факты · $_temp0';
   }
 
   @override
@@ -1811,9 +1804,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get fileTooBigForBackup => 'Файл слишком большой для резервной копии';
-
-  @override
-  String get financeTitle => 'Учёт финансов';
 
   @override
   String get finishedCaps => 'ЗАВЕРШЁННЫЕ И ПРЕКРАЩЁННЫЕ';
@@ -1919,12 +1909,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get goalNew => 'Новая цель';
 
   @override
-  String get goalNewOkr => 'Новая глобальная цель (OKR)';
-
-  @override
-  String get goalOptional => 'Цель (необязательно)';
-
-  @override
   String get goalPlan => 'План ресурсов цели';
 
   @override
@@ -1950,7 +1934,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String gramsCompact(Object? p0) {
-    return '$p0г';
+    return '$p0 г';
   }
 
   @override
@@ -2154,13 +2138,29 @@ class AppLocalizationsRu extends AppLocalizations {
   String get incoming => 'Поступления';
 
   @override
-  String investedAllTime(Object? p0) {
-    return 'ВЛОЖЕНО ЗА ВСЁ ВРЕМЯ: событий $p0';
+  String investedAllTime(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n СОБЫТИЯ',
+      many: '$n СОБЫТИЙ',
+      few: '$n СОБЫТИЯ',
+      one: '$n СОБЫТИЕ',
+    );
+    return 'ВЛОЖЕНО ЗА ВСЁ ВРЕМЯ: $_temp0';
   }
 
   @override
-  String investedLine(Object? p0, Object? p1) {
-    return 'ВЛОЖЕНО: событий $p0$p1';
+  String investedLine(int n, Object? p0) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n СОБЫТИЯ',
+      many: '$n СОБЫТИЙ',
+      few: '$n СОБЫТИЯ',
+      one: '$n СОБЫТИЕ',
+    );
+    return 'ВЛОЖЕНО: $_temp0$p0';
   }
 
   @override
@@ -2195,9 +2195,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get kindAction => 'Действие';
 
   @override
-  String get kindCaps => 'ВИД';
-
-  @override
   String get kindChange => 'Изменение';
 
   @override
@@ -2216,16 +2213,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get kindReview => 'Обзор';
 
   @override
-  String kindTitle(Object? p0) {
-    return 'Вид: $p0';
-  }
-
-  @override
   String get kindTransactionLabel => 'Операция';
 
   @override
   String labelDeleted(Object? p0) {
-    return '$p0 (удалён)';
+    return '$p0 (удалено)';
   }
 
   @override
@@ -2236,8 +2228,16 @@ class AppLocalizationsRu extends AppLocalizations {
       'Уже записанные тексты (журналы целей, правок) остаются на языке записи';
 
   @override
-  String last7DaysEvents(int p0) {
-    return 'ЗА 7 ДНЕЙ: событий $p0';
+  String last7DaysEvents(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n СОБЫТИЯ',
+      many: '$n СОБЫТИЙ',
+      few: '$n СОБЫТИЯ',
+      one: '$n СОБЫТИЕ',
+    );
+    return 'ЗА 7 ДНЕЙ · $_temp0';
   }
 
   @override
@@ -2246,8 +2246,8 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String last7Sets(Object? p0, Object? p1) {
-    return 'За 7 дней: $p0 подх. · $p1 кг';
+  String last7Sets(int n, Object? p0) {
+    return 'За 7 дней: $n подх. · $p0 кг';
   }
 
   @override
@@ -2363,9 +2363,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get linkSupportsOpt => 'Откуда → помогает → куда';
 
   @override
-  String get linkToProcessOrGoal => 'Связать с процессом или целью';
-
-  @override
   String get linkToProcessOrGoalShort => 'Связь с процессом или целью';
 
   @override
@@ -2375,8 +2372,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get linkTypeCaps => 'ТИП СВЯЗИ';
 
   @override
-  String linksCount(Object? p0) {
-    return 'Связей: $p0';
+  String linksCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n связи',
+      many: '$n связей',
+      few: '$n связи',
+      one: '$n связь',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2540,7 +2545,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get manualEntryConnect =>
-      'Ручной ввод • нажмите ⟳, чтобы подключить Health Connect';
+      'Ручной ввод • чтобы подключить Health Connect, нажмите кнопку со стрелками';
 
   @override
   String get manualShort => 'вручную';
@@ -2607,8 +2612,16 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String weightRange(Object? p0, Object? p1, Object? p2) {
-    return 'замеров $p0: $p1–$p2';
+  String weightRange(int n, Object? p0, Object? p1) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n замера',
+      many: '$n замеров',
+      few: '$n замера',
+      one: '$n замер',
+    );
+    return '$_temp0: $p0–$p1';
   }
 
   @override
@@ -2685,9 +2698,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get milestoneNew => 'Новая веха';
 
   @override
-  String get milestoneNotSaved => 'Веха не сохранена: проверьте данные';
-
-  @override
   String get milestoneSaved => 'Веха зафиксирована';
 
   @override
@@ -2734,7 +2744,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get moneyOptionalBody =>
-      'Стартовые цифры для вкладки «Капитал». Можно пропустить и заполнить позже — суммы нигде не отправляются.';
+      'Стартовые цифры для вкладки «Материальное». Можно пропустить и заполнить позже — суммы нигде не отправляются.';
 
   @override
   String get monthAgo => 'Месяц назад';
@@ -2975,25 +2985,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get notSavedCheckFields => 'Не сохранено: проверьте поля.';
 
   @override
-  String notSavedCheckAmount(Object? p0, Object? p1) {
-    return 'Не сохранено: проверьте поля. Сумма — от $p0 до $p1, дробная часть округляется.';
-  }
-
-  @override
-  String notSavedCheckTx(Object? p0, Object? p1) {
-    return 'Не сохранено: сумма — от $p0 до $p1, дата — не позже сегодняшней.';
-  }
-
-  @override
-  String notSavedCheckSet(Object? p0, Object? p1) {
-    return 'Не сохранено: вес — до $p0, повторы — от 1 до $p1.';
-  }
-
-  @override
-  String get notSavedCheckDay =>
-      'Не сохранено: в этот день капитал не записан, день ещё не прошёл или сумма не распознана.';
-
-  @override
   String get noTransactions => 'нет операций';
 
   @override
@@ -3030,10 +3021,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get nodeName => 'Название узла';
 
   @override
-  String get nodeNameFromLink =>
-      'У связанного узла название берётся из процесса или цели';
-
-  @override
   String nodesAdded(Object? p0, Object? p1) {
     return 'Добавлено узлов: $p0, связей «процесс → цель»: $p1';
   }
@@ -3041,11 +3028,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get nodesAlreadyLinked =>
       'Эти узлы уже связаны — выберите связь на графе и измените её';
-
-  @override
-  String nodesAndLinks(Object? p0, Object? p1) {
-    return '$p0 узлов · $p1 связей';
-  }
 
   @override
   String get nodesStay => 'Узлы останутся на графе.';
@@ -3089,9 +3071,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get noteOptional => 'Заметка (необязательно)';
-
-  @override
   String get nothingFound => 'Ничего не нашлось';
 
   @override
@@ -3104,12 +3083,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get onAppOpen => 'При открытии приложения';
-
-  @override
-  String get onlyFor1rm => 'Только для 1RM';
-
-  @override
-  String get openExportCaps => 'ОТКРЫТЫЙ ЭКСПОРТ';
 
   @override
   String get operationInProgress => 'Операция уже выполняется';
@@ -3143,9 +3116,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get ownCategoriesCaption => 'СВОИ КАТЕГОРИИ';
-
-  @override
   String get ownCategoriesEmpty =>
       'Встроенных категорий не хватает? Добавьте свои: «Образование», «Дети», «Животные».';
 
@@ -3159,15 +3129,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get password => 'Пароль';
 
   @override
-  String get passwordHelp =>
-      'От 12 символов, лучше 4 случайных слова; нужен только для шифрования';
-
-  @override
   String get passwordNotSet => 'Не задан — без него копия не делается';
 
   @override
   String get passwordRejected =>
-      'Пароль не принят: нужно от 12 символов, но не одни цифры, повторы или частое слово. В обоих полях — одинаковый.';
+      'Не подходит: нужно от 12 символов, но не одни цифры, повторы или частое слово';
 
   @override
   String get passwordRule => 'От 12 символов; лучше 4 случайных слова';
@@ -3310,9 +3276,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get processNotSaved => 'Процесс не сохранён: проверьте данные';
 
   @override
-  String get processOptional => 'Процесс (необязательно)';
-
-  @override
   String processSinceLine(Object? p0, Object? p1, Object? p2) {
     return '$p0 · событий: $p1$p2';
   }
@@ -3380,7 +3343,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String ratingsOfEvents(Object? p0, Object? p1) {
-    return 'оценок: $p0 из $p1 событий';
+    return 'с оценкой: $p0 из $p1';
   }
 
   @override
@@ -3388,12 +3351,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get recordAction => 'Зафиксировать';
-
-  @override
-  String get recordBalance => 'Записать остаток';
-
-  @override
-  String get recordEvent => 'Записать событие';
 
   @override
   String recordWithNote(Object? p0, Object? p1) {
@@ -3424,9 +3381,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get recoveryTooltip =>
       'Оценка по типовому времени восстановления группы мышц после последней тренировки. Нагрузка не учитывается: после большого объёма восстановление дольше';
-
-  @override
-  String get recurringCaption => 'ПОВТОРЯЮЩИЕСЯ ОПЕРАЦИИ';
 
   @override
   String get recurringDelete =>
@@ -3618,7 +3572,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get resetStorageField =>
-      'Хранилище нельзя открыть. Будут удалены база данных и ключ — восстановить данные можно только из резервной копии. Введите СБРОС';
+      'Хранилище нельзя открыть. Будут удалены база данных и ключ, восстановить данные можно только из резервной копии. Введите СБРОС';
 
   @override
   String get resetStorageHint =>
@@ -3737,15 +3691,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ruleEdit => 'Изменить правило';
 
   @override
-  String get ruleExample => 'Например, «Пятёрочка»';
-
-  @override
   String ruleFor(Object? p0) {
     return 'Правило для «$p0»';
   }
-
-  @override
-  String get ruleIfContains => 'Если описание содержит';
 
   @override
   String get ruleNotSaved => 'Правило не сохранено';
@@ -3760,7 +3708,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String rulesApplyMsg(Object? p0) {
-    return 'Категория изменится у $p0 операций из выписки, которые сейчас в «Прочем». Операции, где категорию вы выбрали сами, не меняются.';
+    return 'Категория изменится у операций из выписки, которые сейчас в «Прочем»: $p0. Операции, где категорию вы выбрали сами, не меняются.';
   }
 
   @override
@@ -3770,9 +3718,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String rulesApplyToLoaded(Object? p0) {
     return 'Применить к загруженным: $p0';
   }
-
-  @override
-  String get rulesCaption => 'ПРАВИЛА РАЗБОРА ВЫПИСКИ';
 
   @override
   String get rulesHelp =>
@@ -3789,18 +3734,10 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String salaryParen(Object? p0) {
-    return 'Зарплата ($p0)';
-  }
+  String get salaryPointEdit => 'Изменить точку графика зарплаты';
 
   @override
-  String get salaryPointAdd => 'Добавить точку зарплаты';
-
-  @override
-  String get salaryPointEdit => 'Изменить точку графика ЗП';
-
-  @override
-  String get salaryPointNew => 'Новая точка на графике ЗП';
+  String get salaryPointNew => 'Новая точка графика зарплаты';
 
   @override
   String get sampleData => 'Примеры данных';
@@ -3976,13 +3913,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Журнал подходов заполнен — новые подходы не принимаются';
 
   @override
-  String setsKgLine(Object? p0, Object? p1) {
-    return '$p0 подх. • $p1 кг';
+  String setsKgLine(int n, Object? p0) {
+    return '$n подх. • $p0 кг';
   }
 
   @override
-  String setsNotInChronicle(Object? p0, Object? p1) {
-    return '$p0 подх. · $p1 кг — ещё не в хронике';
+  String setsNotInChronicle(int n, Object? p0) {
+    return '$n подх. · $p0 кг — ещё не в хронике';
   }
 
   @override
@@ -4136,9 +4073,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get stepsPerDay => 'Шагов в день';
 
   @override
-  String get stepsUnit => 'шагов';
-
-  @override
   String get stepsWeekCaps => 'ДИНАМИКА ШАГОВ ЗА НЕДЕЛЮ';
 
   @override
@@ -4230,14 +4164,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get tapToRecord => 'Нажмите, чтобы записать';
-
-  @override
-  String get targetValue => 'Целевое значение';
-
-  @override
-  String targetValueHelp(Object? p0) {
-    return 'Кг для 1RM, $p0 для денег';
-  }
 
   @override
   String get task => 'Задача';
@@ -4399,9 +4325,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get txChanged => 'Операция изменена';
-
-  @override
-  String get txDelete => 'Удалить операцию';
 
   @override
   String get txDeleted => 'Операция удалена';
@@ -4586,17 +4509,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get weightKg => 'Вес, кг';
 
   @override
-  String get weightKgParen => 'Вес снаряда (кг)';
-
-  @override
   String get weightMeasurement => 'Замер веса';
 
   @override
   String get weightMeasurements => 'Замеры веса';
-
-  @override
-  String get weightNotSaved =>
-      'Замер не сохранён: проверьте вес и дату (не в будущем)';
 
   @override
   String get welcome => 'Добро пожаловать в Catenna';
@@ -4626,9 +4542,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get whyCloseHelp =>
       'Необязательно: достигнута, не актуальна, оставлена…';
-
-  @override
-  String get whyOptional => 'Почему (необязательно)';
 
   @override
   String get withSets => 'с подходами';
@@ -4687,4 +4600,217 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get yourConclusion => 'ВАШ ВЫВОД';
+
+  @override
+  String get fillIn => 'Заполните поле';
+
+  @override
+  String numberNeeded(Object? p0) {
+    return 'Нужно число, например $p0';
+  }
+
+  @override
+  String rangeAllowed(Object? p0, Object? p1) {
+    return 'Допустимо от $p0 до $p1';
+  }
+
+  @override
+  String get discardQ => 'Закрыть без сохранения?';
+
+  @override
+  String get discardMsg => 'Введённое пропадёт.';
+
+  @override
+  String logCpRestored(Object? p0) {
+    return 'Чекпоинт возвращён: «$p0»';
+  }
+
+  @override
+  String textTooShort(Object? p0) {
+    return 'Не короче $p0 знаков';
+  }
+
+  @override
+  String textTooLong(Object? p0, Object? p1) {
+    return 'Не длиннее $p0 знаков, сейчас $p1';
+  }
+
+  @override
+  String get billNotPaid => 'Не отмечено: этот срок уже оплачен';
+
+  @override
+  String get date => 'Дата';
+
+  @override
+  String get rule => 'Правило';
+
+  @override
+  String get recurringDeleted => 'Правило удалено, созданные операции остались';
+
+  @override
+  String get txActions => 'Действия с операцией';
+
+  @override
+  String get txToEvent => 'Отметить событием';
+
+  @override
+  String get netWorthNotRecorded => 'В этот день капитал не записан';
+
+  @override
+  String salaryCur(Object? p0) {
+    return 'Зарплата, $p0';
+  }
+
+  @override
+  String get salaryEmpty =>
+      'Точек пока нет. Добавьте год и зарплату — здесь появится график.';
+
+  @override
+  String get accountActions => 'Действия со счётом';
+
+  @override
+  String get ruleDeleted => 'Правило удалено';
+
+  @override
+  String get ruleText => 'Текст в описании';
+
+  @override
+  String get ruleTextHelp =>
+      'Операции, в описании которых он есть, получат эту категорию. Например, «Пятёрочка»';
+
+  @override
+  String get caloriesActive => 'активные';
+
+  @override
+  String get weightGoalHelp => 'Пометка для себя: на расчёты не влияет';
+
+  @override
+  String get linkNeedsTwoNodes => 'Для связи нужны хотя бы два узла';
+
+  @override
+  String get linkSameNode => 'Выберите два разных узла';
+
+  @override
+  String get passwordsDiffer => 'Пароли не совпадают';
+
+  @override
+  String get notCatennaBackupText =>
+      'Это не копия Catenna: вставьте текст целиком';
+
+  @override
+  String get restoreFromClipboardQ => 'Восстановить из вставленной копии?';
+
+  @override
+  String get confirmation => 'Подтверждение';
+
+  @override
+  String get resetAdvice =>
+      'Сначала сохраните копию: без неё стёртое не вернуть.';
+
+  @override
+  String get targetKg => 'Цель, кг';
+
+  @override
+  String targetCur(Object? p0) {
+    return 'Цель, $p0';
+  }
+
+  @override
+  String get deadline => 'Срок';
+
+  @override
+  String get checkpointDeleted => 'Чекпоинт удалён';
+
+  @override
+  String get chooseDimension => 'Выберите хотя бы одно измерение';
+
+  @override
+  String get chooseProcess => 'Выберите процесс';
+
+  @override
+  String get milestone => 'Веха';
+
+  @override
+  String get approxOptional => 'Примерно, необязательно';
+
+  @override
+  String get graphNothingToBuild =>
+      'Процессов и целей пока нет. Добавьте их или создайте узел вручную.';
+
+  @override
+  String get recordNew => 'Записать';
+
+  @override
+  String tasksNoDate(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'ещё $n без даты',
+      many: 'ещё $n без даты',
+      few: 'ещё $n без даты',
+      one: 'ещё $n без даты',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagsLimit(Object? p0) {
+    return 'Не больше $p0 меток на день';
+  }
+
+  @override
+  String get checkinNothing =>
+      'Нечего сохранять: поставьте оценку, добавьте метку или заметку';
+
+  @override
+  String get duration => 'Длительность';
+
+  @override
+  String get experimentEnded => 'Эксперимент завершён';
+
+  @override
+  String get ownCategoriesTitle => 'Свои категории';
+
+  @override
+  String get rulesTitle => 'Правила выписки';
+
+  @override
+  String get salaryPoint => 'Точка';
+
+  @override
+  String get openExport => 'Экспорт для чтения';
+
+  @override
+  String get openExportHint =>
+      'Хроника, события, операции и другое — для Excel или текстового редактора; это не резервная копия';
+
+  @override
+  String get goalsEmpty =>
+      'Целей пока нет. Цель — результат, к которому ведут ваши события и процессы.';
+
+  @override
+  String nodesCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n узла',
+      many: '$n узлов',
+      few: '$n узла',
+      one: '$n узел',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String daysCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n дня',
+      many: '$n дней',
+      few: '$n дня',
+      one: '$n день',
+    );
+    return '$_temp0';
+  }
 }

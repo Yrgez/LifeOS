@@ -55,7 +55,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('tab_chronicle')));
     await tester.pumpAndSettle();
-    expect(find.text('Хроника'), findsOneWidget);
+    expect(find.text('Хроника'), findsNWidgets(2)); // заголовок и подпись вкладки
 
     await tester.tap(find.byKey(const ValueKey('tab_today')));
     await tester.pumpAndSettle();
@@ -92,7 +92,7 @@ void main() {
 
   testWidgets('процессы: создать, записать событие в процесс, сменить статус', (tester) async {
     final c = await boot(tester);
-    await tester.tap(find.byKey(const ValueKey('open_processes')));
+    await tester.tap(find.byKey(const ValueKey('processes_tile')));
     await tester.pumpAndSettle();
     expect(find.text('Процессы').last, findsOneWidget);
 
@@ -226,8 +226,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('open_graph')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('graph_menu')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('graph_from_entities')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('graph_filter_material')));
     await tester.tap(find.byKey(const ValueKey('graph_filter_material')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'граф');
@@ -273,7 +276,7 @@ void main() {
 
     await tester.tap(find.text('Учёт операций'));
     await tester.pumpAndSettle();
-    expect(find.text('Учёт финансов'), findsOneWidget);
+    expect(find.byKey(const ValueKey('finance_menu')), findsOneWidget);
 
     await tester.tap(find.text('Операция'));
     await tester.pumpAndSettle();

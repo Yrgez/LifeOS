@@ -138,23 +138,25 @@ class BodyMapCard extends StatelessWidget {
                     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [info, const SizedBox(height: 8), addSet])
                   else
                     Row(children: [Expanded(child: info), const SizedBox(width: 8), addSet]),
-                  const SizedBox(height: 14),
-                  LeadTrailing(
-                    lead: Text(tr.est1rm, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-                    // настоящий максимум, а не последний подход
-                    trailing: Text(fmtOneRm(activeMuscle.maxWeight), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                  ),
-                  const SizedBox(height: 8),
-                  ChartSemantics(
-                    label: tr.est1rmChart(describeSeries(c.progression(activeMuscle.id), fmt: (v) => '${v.round()}')),
-                    child: SizedBox(
-                      height: 42,
-                      width: double.infinity,
-                      child: CustomPaint(painter: MiniSparklinePainter(data: c.progression(activeMuscle.id), color: AppColors.text)),
+                  if (activeMuscle.lastTrainedAt != null) ...[ // подходов нет — и оценивать нечего
+                    const SizedBox(height: 14),
+                    LeadTrailing(
+                      lead: Text(tr.est1rm, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                      // настоящий максимум, а не последний подход
+                      trailing: Text(fmtOneRm(activeMuscle.maxWeight), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                     ),
-                  ),
-                  if (c.progressionChange(activeMuscle.id) case final x?)
-                    Text(progressionLine(x), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                    const SizedBox(height: 8),
+                    ChartSemantics(
+                      label: tr.est1rmChart(describeSeries(c.progression(activeMuscle.id), fmt: (v) => '${v.round()}')),
+                      child: SizedBox(
+                        height: 42,
+                        width: double.infinity,
+                        child: CustomPaint(painter: MiniSparklinePainter(data: c.progression(activeMuscle.id), color: AppColors.text)),
+                      ),
+                    ),
+                    if (c.progressionChange(activeMuscle.id) case final x?)
+                      Text(progressionLine(x), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                  ],
                 ],
               ),
             ),

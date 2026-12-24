@@ -4,6 +4,7 @@ import '../theme.dart';
 import '../../core/utils.dart';
 import '../../models/day_checkin.dart';
 import '../../state/app_controller.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/toast.dart';
 import '../../l10n/l10n.dart';
 
@@ -76,6 +77,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
   late List<String> _tags;
   late final TextEditingController _note;
   final _newTag = TextEditingController();
+  late final Object _opened;
 
   @override
   void initState() {
@@ -84,7 +86,10 @@ class _CheckInScreenState extends State<CheckInScreen> {
     _rating = widget.initialRating ?? cur?.rating;
     _tags = [...?cur?.tags];
     _note = TextEditingController(text: cur?.note ?? '');
+    _opened = (cur?.rating, _tags.join(','), _note.text, '');
   }
+
+  bool get _dirty => (_rating, _tags.join(','), _note.text, _newTag.text) != _opened;
 
   @override
   void dispose() {
@@ -95,15 +100,15 @@ class _CheckInScreenState extends State<CheckInScreen> {
 
   void _addTag(String raw) {
     final t = DayCheckIn.normalizeTag(raw);
-    if (t.isEmpty || t.length > DayCheckIn.maxTagLength || _tags.contains(t) || _tags.length >= DayCheckIn.maxTags) return;
+    if (t.isEmpty || t.length > DayCheckIn.maxTagLength || _tags.contains(t)) return;
+    if (_tags.length >= DayCheckIn.maxTags) return showToast(context, tr.tagsLimit(DayCheckIn.maxTags));
     setState(() => _tags.add(t));
     _newTag.clear();
   }
 
-  bool get _canSave => _rating != null || _tags.isNotEmpty || _note.text.trim().isNotEmpty;
-
   void _save() {
     if (_newTag.text.trim().isNotEmpty) _addTag(_newTag.text);
+    if (_rating == null && _tags.isEmpty && _note.text.trim().isEmpty) return showToast(context, tr.checkinNothing);
     final id = c.setCheckIn(widget.day, rating: _rating, tags: _tags, note: _note.text);
     if (id == null) {
       showToast(context, tr.checkinNotSaved);
@@ -116,7 +121,9 @@ class _CheckInScreenState extends State<CheckInScreen> {
   Widget build(BuildContext context) {
     final versions = c.checkInVersions(widget.day);
     final suggestions = [for (final t in c.checkInTagSuggestions) if (!_tags.contains(t)) t].take(12).toList();
-    return Scaffold(
+    return UnsavedGuard(
+      dirty: () => _dirty,
+      child: Scaffold(
       appBar: AppBar(title: Text('${checkInDayLabel(widget.day, c.now)} · ${fmtDate(widget.day)}'), backgroundColor: AppColors.panel, elevation: 0),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -163,7 +170,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
             minLines: 1,
             maxLength: DayCheckIn.maxNote,
             decoration: InputDecoration(hintText: tr.checkinNoteHint, counterText: ''),
-            onChanged: (_) => setState(() {}),
+            textCapitalization: TextCapitalization.sentences,
           ),
           if (versions.isNotEmpty)
             Padding(
@@ -177,10 +184,11 @@ class _CheckInScreenState extends State<CheckInScreen> {
           FilledButton(
             key: const ValueKey('checkin_save'),
             style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.black, minimumSize: const Size.fromHeight(48)),
-            onPressed: _canSave ? _save : null,
+            onPressed: _save,
             child: Text(tr.save),
           ),
         ],
+      ),
       ),
     );
   }

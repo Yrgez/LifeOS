@@ -5,8 +5,8 @@ import '../theme.dart';
 import '../../core/utils.dart';
 import '../../state/app_controller.dart';
 import '../widgets/event_dialog.dart';
+import '../widgets/section_header.dart';
 import '../widgets/task_ui.dart';
-import '../widgets/toast.dart';
 import 'bills_screen.dart';
 import 'checkin_screen.dart';
 import 'events_screen.dart';
@@ -39,11 +39,7 @@ class _SearchScreenState extends State<SearchScreen> {
       case SearchKind.event:
         final e = c.allEvents.where((x) => x.id == h.refId).firstOrNull;
         if (e == null) return;
-        final d = await showEventDialog(context, now: c.now, goals: c.goalChoices(e.goalIds), processes: c.processes, initial: e);
-        if (d == null || !mounted) return;
-        final id = c.reviseEvent(e.id,
-            title: d.title, dimensions: d.dimensions, kind: d.kind, at: d.at, note: d.note, cost: d.cost, goalIds: d.goalIds, processIds: d.processIds);
-        showToast(context, id == null ? tr.versionNotSaved : tr.versionSaved);
+        await showEventSheet(context, c, initial: e);
       case SearchKind.transaction:
         final t = c.transactions.where((x) => x.id == h.refId).firstOrNull;
         if (t != null) await showTransactionDialog(context, c, existing: t);
@@ -77,6 +73,8 @@ class _SearchScreenState extends State<SearchScreen> {
           decoration: InputDecoration(
             hintText: tr.searchRecords,
             border: InputBorder.none,
+            enabledBorder: InputBorder.none, // без рамок темы: поле и есть заголовок экрана
+            focusedBorder: InputBorder.none,
             filled: false,
             suffixIcon: _query.text.isEmpty
                 ? null
@@ -125,20 +123,11 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
         if (counts.length > 1) ...[
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: [
-              ChoiceChip(label: Text(tr.everything), selected: kind == null, onSelected: (_) => setState(() => _kind = null)),
-              for (final k in SearchKind.labels.keys)
-                if (counts[k] != null)
-                  ChoiceChip(
-                    key: ValueKey('search_kind_$k'),
-                    label: Text('${SearchKind.labels[k]} · ${counts[k]}'),
-                    selected: kind == k,
-                    onSelected: (_) => setState(() => _kind = k),
-                  ),
-            ],
+          FilterRow<String?>(
+            options: {null: tr.everything, for (final k in SearchKind.labels.entries) if (counts[k.key] != null) k.key: '${k.value} · ${counts[k.key]}'},
+            value: kind,
+            keyPrefix: 'search_kind',
+            onChanged: (k) => setState(() => _kind = k),
           ),
         ],
         const SizedBox(height: 8),

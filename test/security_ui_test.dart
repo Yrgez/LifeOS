@@ -451,6 +451,13 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('catenna/clipboard'), null);
     });
 
+    Future<void> openExport(WidgetTester tester) async {
+      await tester.tap(find.text(tr.openExport));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tr.exportEvents));
+      await tester.pumpAndSettle();
+    }
+
     Future<void> exportEncrypted(WidgetTester tester, String password) async {
       await tester.tap(find.text('Экспорт резервной копии'));
       await tester.pumpAndSettle();
@@ -514,14 +521,12 @@ void main() {
       await tester.tap(find.text('Экспорт резервной копии'));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
-      await tester.tap(find.text(tr.exportEvents));
-      await tester.pumpAndSettle();
+      await openExport(tester);
       expect(clipboard, isNull);
       expect(e.auth.reasons.where((r) => r == tr.lockConfirmExport).length, 2);
 
       e.auth.nextOutcome = AuthOutcome.success;
-      await tester.tap(find.text(tr.exportEvents));
-      await tester.pumpAndSettle();
+      await openExport(tester);
       expect(clipboard, isNotNull);
       await exportEncrypted(tester, 'надёжный пароль 1');
       expect(BackupCipher.looksEncrypted(clipboard!), isTrue);
@@ -570,6 +575,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), text);
       await tester.tap(find.text('Далее'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(tr.continueAction)); // копия заменит всё — ещё один вопрос
       await tester.pumpAndSettle();
     }
 

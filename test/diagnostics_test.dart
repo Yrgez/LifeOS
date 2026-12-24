@@ -131,7 +131,7 @@ void main() {
     expect(log, isNot(contains(secret)));
     expect(log, isNot(matches(RegExp(r'\b(?:title|note|name|amount|balance)='))));
     expect(log, contains('W [data] addEvent rejected · check='));
-    expect(log, contains('W [data] addCategory rejected · check=taken'));
+    expect(log, contains('W [data] addCategory rejected · check="the name is taken"'));
     expect(log, contains('W [import] statement imported')); // строки отброшены — отклонение
     expect(log, allOf(contains('rejected.date=1'), contains('rejected.zero=1')));
     expect(log, contains('E [import] backup rejected: invalid data'));

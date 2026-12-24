@@ -8,7 +8,7 @@ import '../../state/app_controller.dart';
 import '../widgets/adaptive_pair.dart';
 import '../widgets/event_dialog.dart';
 import '../widgets/goals_ui.dart';
-import '../widgets/toast.dart';
+import '../widgets/section_header.dart';
 import 'events_screen.dart';
 import 'experiments_screen.dart';
 import 'graph_screen.dart';
@@ -28,25 +28,7 @@ class _MindScreenState extends State<MindScreen> {
   AppController get c => widget.controller;
 
   /// Веха — событие вида «веха»: тот же журнал, версии и отмена, что у любого события.
-  Future<void> _addMilestone() async {
-    if (c.eventsFull) {
-      showToast(context, tr.eventsFull);
-      return;
-    }
-    final d = await showEventDialog(context, now: c.now, goals: c.goalChoices(), processes: c.processes, presetKind: LifeEventKind.milestone);
-    if (d == null || !mounted) return;
-    final id = c.addEvent(
-      title: d.title,
-      dimensions: d.dimensions,
-      kind: d.kind,
-      at: d.at,
-      note: d.note,
-      cost: d.cost,
-      goalIds: d.goalIds,
-      processIds: d.processIds,
-    );
-    showToast(context, id == null ? tr.milestoneNotSaved : tr.milestoneSaved);
-  }
+  Future<void> _addMilestone() => showEventSheet(context, c, presetKind: LifeEventKind.milestone);
 
   void _openMilestones() =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EventsScreen(controller: c, kind: LifeEventKind.milestone)));
@@ -94,25 +76,14 @@ class _MindScreenState extends State<MindScreen> {
             ),
           ],
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(child: Text(tr.goals, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-              IconButton(tooltip: tr.goalNew, onPressed: _addNewGoalDialog, icon: const Icon(Icons.add_circle_outline, color: AppColors.text, size: 26)),
-            ],
-          ),
+          SectionHeader(tr.goals, addKey: const ValueKey('add_goal'), addLabel: tr.goal, onAdd: _addNewGoalDialog),
           const SizedBox(height: 12),
+          if (c.goals.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(tr.goalsEmpty, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
           for (final goal in c.goals)
             if (!goal.isClosed) GoalCard(key: ValueKey(goal.id), controller: c, goal: goal),
           if (c.goals.any((g) => g.isClosed)) ClosedGoals(controller: c),
           const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(child: Text(tr.milestones, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-              IconButton(tooltip: tr.milestoneNew, onPressed: _addMilestone, icon: const Icon(Icons.add_circle_outline, color: AppColors.text, size: 26)),
-            ],
-          ),
+          SectionHeader(tr.milestones, addKey: const ValueKey('add_milestone'), addLabel: tr.milestone, onAdd: _addMilestone),
           const SizedBox(height: 10),
           if (c.milestones.isEmpty)
             Text(tr.milestonesEmpty,
@@ -120,9 +91,14 @@ class _MindScreenState extends State<MindScreen> {
           for (final e in c.milestones.take(5))
             Container(
               margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(12),
-              decoration: tileDecoration(radius: AppRadii.card),
-              child: Row(
+              child: InkWell(
+                key: ValueKey('milestone_${e.id}'),
+                onTap: () => showEventSheet(context, c, initial: e),
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                child: Ink(
+                  padding: const EdgeInsets.all(12),
+                  decoration: tileDecoration(radius: AppRadii.card),
+                  child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(10),
@@ -141,6 +117,8 @@ class _MindScreenState extends State<MindScreen> {
                     ),
                   ),
                 ],
+              ),
+                ),
               ),
             ),
           if (c.milestones.isNotEmpty)
