@@ -1697,7 +1697,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get experimentChange => 'What I change';
 
   @override
-  String get experimentChangeHint => 'No screens after 10 pm';
+  String get experimentChangeHint => 'For example: no screens after 10 pm';
 
   @override
   String experimentCompareHelp(int n, Object? p0) {
@@ -1721,7 +1721,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get experimentExpect => 'What I expect (optional)';
 
   @override
-  String get experimentExpectHint => 'I will sleep longer';
+  String get experimentExpectHint => 'For example: I will sleep longer';
 
   @override
   String get experimentNew => 'New experiment';
@@ -2559,7 +2559,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manualEntryConnect =>
-      'Manual entry • tap ⟳ to connect Health Connect';
+      'Manual entry • to connect Health Connect, tap the arrows button';
 
   @override
   String get manualShort => 'manual';

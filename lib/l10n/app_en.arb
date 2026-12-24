@@ -1226,7 +1226,7 @@
   },
   "experiment": "Experiment",
   "experimentChange": "What I change",
-  "experimentChangeHint": "No screens after 10 pm",
+  "experimentChangeHint": "For example: no screens after 10 pm",
   "experimentCompareHelp": "Comparison: {n, plural, =1{1 day} other{{n} days}} before {p0} and as many from that date. The metric and the dates cannot be changed later — so the comparison cannot be quietly adjusted.",
   "@experimentCompareHelp": {
     "placeholders": {
@@ -1241,7 +1241,7 @@
   "experimentDeleteMsg": "The metric data stays in the logs — only the experiment itself is deleted.",
   "experimentDeleteQ": "Delete the experiment?",
   "experimentExpect": "What I expect (optional)",
-  "experimentExpectHint": "I will sleep longer",
+  "experimentExpectHint": "For example: I will sleep longer",
   "experimentNew": "New experiment",
   "experimentNotSaved": "Experiment not saved: check the data",
   "experimentStageLine": "Experiment · {p0}",
@@ -1901,7 +1901,7 @@
   "logSet": "Log a set",
   "mainCurrency": "Main currency",
   "manualEntryAndroid": "Manual entry (Health Connect is available on Android)",
-  "manualEntryConnect": "Manual entry • tap ⟳ to connect Health Connect",
+  "manualEntryConnect": "Manual entry • to connect Health Connect, tap the arrows button",
   "manualShort": "manual",
   "manually": "Manually",
   "materialSubtitle": "Net worth, income, finances",

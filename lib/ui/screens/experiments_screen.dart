@@ -183,6 +183,7 @@ class _NewExperimentScreenState extends State<NewExperimentScreen> with InputErr
               onChanged: (_) => fixing('title'),
             ),
           ),
+          const SizedBox(height: 12),
           TextField(
             enableIMEPersonalizedLearning: false,
             key: const ValueKey('exp_hypothesis'),
@@ -191,7 +192,7 @@ class _NewExperimentScreenState extends State<NewExperimentScreen> with InputErr
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(labelText: tr.experimentExpect, helperText: tr.experimentExpectHint),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           Text(tr.whatToTrack, style: AppText.caption),
           const SizedBox(height: 6),
           Wrap(

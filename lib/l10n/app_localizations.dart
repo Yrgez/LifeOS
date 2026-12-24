@@ -2964,7 +2964,7 @@ abstract class AppLocalizations {
   /// No description provided for @experimentChangeHint.
   ///
   /// In en, this message translates to:
-  /// **'No screens after 10 pm'**
+  /// **'For example: no screens after 10 pm'**
   String get experimentChangeHint;
 
   /// No description provided for @experimentCompareHelp.
@@ -2994,7 +2994,7 @@ abstract class AppLocalizations {
   /// No description provided for @experimentExpectHint.
   ///
   /// In en, this message translates to:
-  /// **'I will sleep longer'**
+  /// **'For example: I will sleep longer'**
   String get experimentExpectHint;
 
   /// No description provided for @experimentNew.
@@ -4332,7 +4332,7 @@ abstract class AppLocalizations {
   /// No description provided for @manualEntryConnect.
   ///
   /// In en, this message translates to:
-  /// **'Manual entry • tap ⟳ to connect Health Connect'**
+  /// **'Manual entry • to connect Health Connect, tap the arrows button'**
   String get manualEntryConnect;
 
   /// No description provided for @manualShort.

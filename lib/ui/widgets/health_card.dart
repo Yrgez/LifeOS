@@ -6,6 +6,7 @@ import '../../core/utils.dart';
 import '../../models/day_snapshot.dart';
 import '../../state/app_controller.dart';
 import '../painters/chart_painters.dart';
+import 'adaptive_pair.dart';
 import 'chart_semantics.dart';
 import 'form_dialog.dart';
 import 'health_actions.dart';
@@ -53,6 +54,11 @@ class _HealthCardState extends State<HealthCard> {
   @override
   Widget build(BuildContext context) {
     final steps = c.stepsWeekHistory;
+    final metrics = [
+      _MetricCol(tr.steps, c.dailySteps == null ? '—' : fmtMoney(c.dailySteps!), c.stepsGoal == null ? null : tr.goalValue(fmtMoney(c.stepsGoal!))),
+      _MetricCol(tr.calories, c.activeCalories == null ? '—' : tr.kcalValue(c.activeCalories), tr.caloriesActive),
+      _MetricCol(tr.protein, c.proteinGrams == null ? '—' : tr.gramsCompact(c.proteinGrams), c.proteinGoal == null ? null : tr.goalValue(tr.gramsCompact(c.proteinGoal))),
+    ];
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: tileDecoration(radius: AppRadii.card),
@@ -98,15 +104,11 @@ class _HealthCardState extends State<HealthCard> {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // равные доли ширины: на узком экране колонки переносят текст, а не вылезают за край
-              Expanded(child: _MetricCol(tr.steps, c.dailySteps == null ? '—' : fmtMoney(c.dailySteps!), c.stepsGoal == null ? null : tr.goalValue(fmtMoney(c.stepsGoal!)))),
-              Expanded(child: _MetricCol(tr.calories, c.activeCalories == null ? '—' : tr.kcalValue(c.activeCalories), tr.caloriesActive)),
-              Expanded(child: _MetricCol(tr.protein, c.proteinGrams == null ? '—' : tr.gramsCompact(c.proteinGrams), c.proteinGoal == null ? null : tr.goalValue(tr.gramsCompact(c.proteinGoal)))),
-            ],
-          ),
+          // при крупном шрифте — друг под другом: в трети экрана слова рвались бы посередине
+          if (largeText(context))
+            for (final m in metrics) Padding(padding: const EdgeInsets.only(bottom: 10), child: m)
+          else
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final m in metrics) Expanded(child: m)]),
           const SizedBox(height: 14),
           if (c.snapshotFor(c.now)?.sleepMinutes != null) ...[
             Text(

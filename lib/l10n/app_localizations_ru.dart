@@ -1173,7 +1173,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get demoCp1 => 'Пройти аудит навыков и System Design';
 
   @override
-  String get demoCp2 => 'Грейд Lead / Head (ЗП 380 000 ₽)';
+  String get demoCp2 => 'Грейд Lead / Head (зарплата 380 000 ₽)';
 
   @override
   String get demoCp3 => 'Запустить 2-й поток дохода (консалтинг)';
@@ -1673,7 +1673,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get experimentChange => 'Что меняю';
 
   @override
-  String get experimentChangeHint => 'Без экрана после 22:00';
+  String get experimentChangeHint => 'Например: без экрана после 22:00';
 
   @override
   String experimentCompareHelp(int n, Object? p0) {
@@ -1699,7 +1699,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get experimentExpect => 'Чего жду (необязательно)';
 
   @override
-  String get experimentExpectHint => 'Буду спать дольше';
+  String get experimentExpectHint => 'Например: буду спать дольше';
 
   @override
   String get experimentNew => 'Новый эксперимент';
@@ -2545,7 +2545,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get manualEntryConnect =>
-      'Ручной ввод • нажмите ⟳, чтобы подключить Health Connect';
+      'Ручной ввод • чтобы подключить Health Connect, нажмите кнопку со стрелками';
 
   @override
   String get manualShort => 'вручную';
@@ -4772,7 +4772,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ownCategoriesTitle => 'Свои категории';
 
   @override
-  String get rulesTitle => 'Правила разбора выписки';
+  String get rulesTitle => 'Правила выписки';
 
   @override
   String get salaryPoint => 'Точка';

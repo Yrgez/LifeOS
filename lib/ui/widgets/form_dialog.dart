@@ -273,7 +273,7 @@ class _FormDialogState extends State<_FormDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final f in shown) Padding(key: _rows[f.key], padding: const EdgeInsets.only(top: 6, bottom: 6), child: _field(f, shown)),
+              for (final f in shown) Padding(key: _rows[f.key], padding: const EdgeInsets.only(top: 6, bottom: 8), child: _field(f, shown)),
               if (_refusal != null)
                 Semantics(
                   key: _refusalKey,

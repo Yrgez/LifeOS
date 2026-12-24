@@ -13,13 +13,16 @@ class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.addKey, this.addLabel, this.onAdd});
 
   @override
-  Widget build(BuildContext context) => Wrap(
-        alignment: WrapAlignment.spaceBetween, // при крупном шрифте кнопка уходит под заголовок
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-          if (onAdd != null) TextButton.icon(key: addKey, onPressed: onAdd, icon: const Icon(Icons.add, size: 18), label: Text(addLabel ?? tr.add)),
-        ],
+  Widget build(BuildContext context) => SizedBox(
+        width: double.infinity, // кнопка — у правого края и в колонке, прижатой влево
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween, // при крупном шрифте кнопка уходит под заголовок
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            if (onAdd != null) TextButton.icon(key: addKey, onPressed: onAdd, icon: const Icon(Icons.add, size: 18), label: Text(addLabel ?? tr.add)),
+          ],
+        ),
       );
 }
 

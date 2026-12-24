@@ -73,6 +73,8 @@ class _SearchScreenState extends State<SearchScreen> {
           decoration: InputDecoration(
             hintText: tr.searchRecords,
             border: InputBorder.none,
+            enabledBorder: InputBorder.none, // без рамок темы: поле и есть заголовок экрана
+            focusedBorder: InputBorder.none,
             filled: false,
             suffixIcon: _query.text.isEmpty
                 ? null

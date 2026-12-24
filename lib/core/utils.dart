@@ -119,9 +119,6 @@ String fmtDate(DateTime d) => isRussian ? '${_two(d.day)}.${_two(d.month)}.${d.y
 /// «24.10» / «10/24» — день и месяц для узких подписей.
 String shortDay(DateTime d) => isRussian ? '${_two(d.day)}.${_two(d.month)}' : '${_two(d.month)}/${_two(d.day)}';
 
-/// Подсказка формата даты для полей ввода: «дд.мм.гггг» / «MM/DD/YYYY».
-String get dateFormatHint => isRussian ? 'дд.мм.гггг' : 'MM/DD/YYYY';
-
 /// Разбор даты в формате языка: «дд.мм.гггг» / «MM/DD/YYYY» (разделители «.», «/», «-», «,» допустимы).
 /// null — не удалось или такой даты нет (31.02).
 DateTime? parseDate(String s) {

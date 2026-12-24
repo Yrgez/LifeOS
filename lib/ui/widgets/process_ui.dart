@@ -194,7 +194,7 @@ class _ProcessSheetState extends State<_ProcessSheet> with InputErrors {
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(labelText: tr.description, helperText: tr.processDescHint),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 12),
         KeyedSubtree(
           key: anchor('minutes'),
           child: TextField(

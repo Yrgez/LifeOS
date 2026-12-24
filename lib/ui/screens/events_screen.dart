@@ -261,7 +261,7 @@ class _EventTile extends StatelessWidget {
                   ),
                 if (e.processIds.isNotEmpty)
                   Text(
-                    '⟳ ${e.processIds.map((id) => processTitles[id] ?? tr.processDeleted).join(', ')}',
+                    (e.processIds.length == 1 ? tr.processTitle : tr.processesList)(e.processIds.map((id) => processTitles[id] ?? tr.processDeleted).join(', ')),
                     style: const TextStyle(color: AppColors.muted, fontSize: 11),
                   ),
                 if (e.note.isNotEmpty)

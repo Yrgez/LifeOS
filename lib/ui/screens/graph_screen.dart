@@ -190,18 +190,19 @@ class _GraphScreenState extends State<GraphScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: Text(
-            [
-              tr.nodesCount(c.graphNodes.length),
-              tr.linksCount(c.graphEdges.length),
-              if (isolated.isNotEmpty) tr.withoutLinks(isolated.length),
-            ].join(' · '),
-            key: const ValueKey('graph_counts'),
-            style: const TextStyle(color: AppColors.muted, fontSize: 13),
+        if (c.graphNodes.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(
+              [
+                tr.nodesCount(c.graphNodes.length),
+                tr.linksCount(c.graphEdges.length),
+                if (isolated.isNotEmpty) tr.withoutLinks(isolated.length),
+              ].join(' · '),
+              key: const ValueKey('graph_counts'),
+              style: const TextStyle(color: AppColors.muted, fontSize: 13),
+            ),
           ),
-        ),
         if (c.graphNodes.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

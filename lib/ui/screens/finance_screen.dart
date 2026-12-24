@@ -347,7 +347,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
           if (exceeded > 0)
             Padding(
               padding: const EdgeInsets.only(top: 2, bottom: 4),
-              child: Text(tr.limitsExceeded(exceeded), style: const TextStyle(color: AppColors.red, fontSize: 11, fontWeight: FontWeight.bold)),
+              child: Text(tr.limitsExceeded(exceeded), style: const TextStyle(color: AppColors.text, fontSize: 11, fontWeight: FontWeight.bold)),
             ),
           const SizedBox(height: 8),
           if (statuses.isEmpty)
