@@ -4,6 +4,7 @@ import 'package:catenna/app.dart';
 import 'package:catenna/core/review.dart';
 import 'package:catenna/data/app_data.dart';
 import 'package:catenna/data/app_repository.dart';
+import 'package:catenna/l10n/l10n.dart';
 import 'package:catenna/models/life_event.dart';
 import 'package:catenna/models/life_process.dart';
 import 'package:catenna/state/app_controller.dart';
@@ -25,6 +26,11 @@ void main() {
       expect(note, 'Что получилось?\nСдал проект\n\nЧто меняю на следующей неделе?\nЛожиться до 23:00\nбез телефона');
       expect(parseReviewNote(note), ['Сдал проект', '', 'Ложиться до 23:00\nбез телефона']);
       expect(parseReviewNote('просто текст'), ['', '', '']);
+      // язык интерфейса сменили: прошлые ответы читаются по заголовкам того языка, на котором записаны
+      setLanguage('en');
+      addTearDown(() => setLanguage('ru'));
+      expect(parseReviewNote(note), ['Сдал проект', '', 'Ложиться до 23:00\nбез телефона']);
+      expect(parseReviewNote(composeReviewNote(['a', 'b', 'c'])), ['a', 'b', 'c']);
     });
 
     test('когда предлагать: есть события и прошлого нет; через 7 дней после прошлого', () async {
@@ -85,6 +91,21 @@ void main() {
       now = DateTime(2026, 12, 18, 20); // последнему замеру месяц: «сейчас» по нему не скажешь
       c.addWeight(85, at: DateTime(2025, 12, 18));
       expect(c.memory!.lines.where((l) => l.text.startsWith('Вес')), isEmpty);
+    });
+
+    test('вес «сейчас» — последний замер, «тогда» — ближайший по календарю и не дальше недели', () async {
+      final c = make();
+      await c.load();
+      String? line() => c.memory?.lines.map((l) => l.text).where((t) => t.startsWith('Вес')).firstOrNull;
+      c.addWeight(84, at: DateTime(2026, 11, 17, 8));
+      c.addWeight(81, at: DateTime(2026, 11, 18, 8));
+      c.addWeight(90, at: DateTime(2025, 11, 10, 20)); // восемь дней по календарю, хотя прошло семь с небольшим
+      expect(line(), isNull);
+      c.addWeight(88, at: DateTime(2025, 11, 25, 8));
+      expect(line(), 'Вес: 88 кг (25.11.2025) → 81 кг (18.11.2026)');
+      c.addWeight(87, at: DateTime(2025, 11, 16, 1)); // два дня по календарю
+      c.addWeight(86, at: DateTime(2025, 11, 17, 1)); // один
+      expect(line(), 'Вес: 86 кг (17.11.2025) → 81 кг (18.11.2026)');
     });
 
     test('год назад — тот же день календаря и через 29 февраля', () async {

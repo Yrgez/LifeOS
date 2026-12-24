@@ -72,9 +72,14 @@ String composeReviewNote(List<String> answers) {
   return b.toString();
 }
 
-/// Ответы из заметки обзора (по тем же заголовкам); отсутствующий ответ — пустая строка.
+/// Ответы из заметки обзора; отсутствующий ответ — пустая строка. Заголовки — на языке, на котором обзор записан: язык
+/// интерфейса с тех пор могли сменить.
 List<String> parseReviewNote(String note) {
   final out = List.filled(reviewQuestions.length, '');
+  final headings = {
+    for (final l in AppLocalizations.supportedLocales.map(lookupAppLocalizations))
+      for (final (i, q) in [l.reviewQ1, l.reviewQ2, l.reviewQ3].indexed) q: i,
+  };
   final lines = note.split('\n');
   var current = -1;
   final buf = <String>[];
@@ -84,8 +89,8 @@ List<String> parseReviewNote(String note) {
   }
 
   for (final l in lines) {
-    final q = reviewQuestions.indexOf(l.trim());
-    if (q >= 0) {
+    final q = headings[l.trim()];
+    if (q != null) {
       flush();
       current = q;
     } else if (current >= 0) {

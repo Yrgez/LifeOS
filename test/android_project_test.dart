@@ -47,6 +47,7 @@ void main() {
   test('MainActivity: FlutterFragmentActivity, каналы защиты экрана и конфиденциального буфера', () {
     final a = read('android/app/src/main/kotlin/io/github/yrgez/catenna/MainActivity.kt');
     expect(a, contains('FlutterFragmentActivity()'));
+    expect(a, contains('if (!isTaskRoot) finish()')); // второй экран — второй движок над той же базой (проверяет integration_test/files_test.dart)
     expect(a, contains('"catenna/screen_security"')); // как в lib/security/screen_security.dart
     expect(read('lib/security/screen_security.dart'), contains("'catenna/screen_security'"));
     expect(a, contains('"setRecentsHidden"')); // как в lib/security/screen_security.dart
@@ -98,6 +99,19 @@ void main() {
     final store = read('packages/local_reminders/android/src/main/java/dev/catenna/local_reminders/ReminderStore.java');
     expect(store, allOf(contains('"catenna_local_reminders"'), contains('"items"')));
     expect(sh, allOf(contains('shared_prefs/catenna_local_reminders.xml'), contains('name="items"')));
+  });
+
+  test('Java своих плагинов проверяется в CI, файлы — через настоящие системные окна эмулятора', () {
+    final w = read('.github/workflows/ci.yml');
+    for (final d in Directory('packages').listSync().whereType<Directory>()) {
+      final plugin = d.path.split('/').last;
+      expect(w, contains(':$plugin:testDebugUnitTest'), reason: 'у плагина $plugin нет проверки в CI');
+      expect(Directory('${d.path}/android/src/test').existsSync(), isTrue);
+    }
+    expect(w, contains('.github/scripts/device_tests.sh'));
+    expect(w, contains('api-level: [31, 34]')); // Android 12 — Galaxy S10
+    expect(read('.github/scripts/device_tests.sh'), allOf(contains('device_hands.py'), contains('flutter test integration_test')));
+    expect(read('.github/scripts/device_hands.py'), contains('PKG = "io.github.yrgez.catenna"'));
   });
 
   test('напоминания: перезагрузка, обновление и смена часового пояса пересчитывают расписание', () {

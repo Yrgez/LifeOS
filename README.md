@@ -35,8 +35,9 @@ lib/
     painters/                  chart_painters, body_painter, graph_painter, anatomy_geometry
 test/                          юнит-тесты логики и хранилищ; ui_flows_test — сценарии экранов (нажатие → диалог → данные);
                                platform_adapters_test — адаптеры плагинов (каналы сверяются с Java); scale_test — журналы на пределе
-integration_test/              на настоящем Android (эмулятор в CI): SQLCipher, Keystore, нативные каналы, запуск main()
-.github/scripts/               release_smoke.sh — CI ставит собранный release APK на Android 12 и проверяет запуск и напоминания
+integration_test/              на настоящем Android (эмулятор в CI): SQLCipher, Keystore, нативные каналы, системные окна файлов, запуск main()
+.github/scripts/               release_smoke.sh — CI ставит собранный release APK на Android 12 и проверяет запуск и напоминания (и в режиме сна);
+                               device_tests.sh — интеграционные тесты, device_hands.py нажимает в системных окнах
 android/                       Android-проект (io.github.yrgez.catenna): разрешения, подпись, правила R8 — в репозитории
 docs/RELEASE.md                ключ подписи, версия, выпуск, установка и обновление, переход со старого идентификатора
 docs/HEALTH_SETUP.md           настройка Health Connect на Android

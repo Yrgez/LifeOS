@@ -31,19 +31,22 @@ class SecuritySettings {
         prefs: p,
       );
     } catch (e, st) {
-      AppLog.e('lock', 'reading security settings failed — using defaults (lock off)', e, st);
-      return SecuritySettings(prefs: prefs);
+      // включал ли человек блокировку, неизвестно: лишний раз спросить владельца лучше, чем открыть приложение чужому
+      AppLog.e('lock', 'reading security settings failed — assuming the lock is on', e, st);
+      return SecuritySettings(lockEnabled: true, prefs: prefs);
     }
   }
 
-  Future<void> save() async {
+  /// false — не записано: после перезапуска действовали бы прежние настройки.
+  Future<bool> save() async {
     try {
       final p = _prefs ??= await SharedPreferences.getInstance();
-      await p.setBool(_kLock, lockEnabled);
-      await p.setInt(_kTimeout, lockTimeoutSec);
-      await p.setBool(_kScreen, screenProtection);
+      final ok = [await p.setBool(_kLock, lockEnabled), await p.setInt(_kTimeout, lockTimeoutSec), await p.setBool(_kScreen, screenProtection)];
+      if (!ok.contains(false)) return true;
+      AppLog.e('lock', 'saving security settings failed: the system refused');
     } catch (e, st) {
       AppLog.e('lock', 'saving security settings failed', e, st);
     }
+    return false;
   }
 }

@@ -2793,6 +2793,42 @@ abstract class AppLocalizations {
   /// **'est. 1RM {p0} · {p1}'**
   String est1rmLine(Object? p0, Object? p1);
 
+  /// No description provided for @exportNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data was not read, so the file would be empty. Restart the app.'**
+  String get exportNotRead;
+
+  /// No description provided for @exportPartialAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the incomplete file'**
+  String get exportPartialAction;
+
+  /// No description provided for @exportPartialMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Some records are damaged and will not be in the file. Keep your earlier full backups.'**
+  String get exportPartialMsg;
+
+  /// No description provided for @exportPartialQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data was read only in part'**
+  String get exportPartialQ;
+
+  /// No description provided for @lockConfirmReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm to replace or erase your data'**
+  String get lockConfirmReplace;
+
+  /// No description provided for @lockNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The setting was not saved. Check the free space and try again.'**
+  String get lockNotSaved;
+
   /// No description provided for @progressionLine.
   ///
   /// In en, this message translates to:

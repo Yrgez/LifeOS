@@ -5,6 +5,7 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
+import android.os.Bundle
 import android.os.PersistableBundle
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -13,6 +14,14 @@ import io.flutter.plugin.common.MethodChannel
 
 // FlutterFragmentActivity — нужна для системного окна биометрии (local_auth) и запроса разрешений Health Connect.
 class MainActivity : FlutterFragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Поверх открытого системного окна (выбор файла, разрешения) уведомление на Android 8–10 создаёт второй экран
+        // приложения: два движка над одной базой затирали бы правки друг друга. Второй закрывается раньше, чем в нём
+        // запустится Dart (это происходит в onStart), и человек остаётся там, где был.
+        if (!isTaskRoot) finish()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // «Скрывать содержимое»: FLAG_SECURE — без миниатюры в недавних, скриншотов и записи экрана

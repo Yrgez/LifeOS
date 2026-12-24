@@ -1555,6 +1555,28 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get exportNotRead =>
+      'Данные не прочитаны — файл вышел бы пустым. Перезапустите приложение.';
+
+  @override
+  String get exportPartialAction => 'Сохранить неполный файл';
+
+  @override
+  String get exportPartialMsg =>
+      'Часть записей повреждена, в файле их не будет. Прежние полные копии не удаляйте.';
+
+  @override
+  String get exportPartialQ => 'Данные прочитаны не полностью';
+
+  @override
+  String get lockConfirmReplace =>
+      'Подтвердите, чтобы заменить или стереть данные';
+
+  @override
+  String get lockNotSaved =>
+      'Настройка не сохранена. Проверьте свободное место и повторите.';
+
+  @override
   String progressionLine(Object? p0, Object? p1, Object? p2, Object? p3) {
     return '$p0 → $p1: $p2 → $p3';
   }

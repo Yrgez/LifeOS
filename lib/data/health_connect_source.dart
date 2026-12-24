@@ -90,10 +90,18 @@ class HealthConnectSource implements HealthDataSource {
 
     var stepFailures = 0;
 
+    // Приложения записывают одно и то же каждое само (активность, приём пищи): складывать их нельзя — за день берётся
+    // то приложение, у которого записано больше.
+    void addTo(Map<DateTime, Map<String, double>> byApp, HealthDataPoint p, double v) {
+      final day = byApp[DateTime(p.dateFrom.year, p.dateFrom.month, p.dateFrom.day)] ??= {};
+      day[p.sourceName] = (day[p.sourceName] ?? 0) + v;
+    }
+
+    Map<DateTime, double> fullest(Map<DateTime, Map<String, double>> byApp) => {for (final e in byApp.entries) e.key: e.value.values.reduce(max)};
+
     // Запросы друг от друга не зависят — идут параллельно, а не по очереди.
     Future<Map<DateTime, double>> readKcal() async {
-      // Калории — одним запросом на весь период, затем раскладываем по дням и приложениям. Приложения считают одну и ту же
-      // активность каждое само: складывать их нельзя — берётся то, у которого за день записано больше.
+      // Калории — одним запросом на весь период, затем раскладываем по дням и приложениям.
       final byApp = <DateTime, Map<String, double>>{};
       try {
         if (!await _granted(const [HealthDataType.ACTIVE_ENERGY_BURNED])) {
@@ -108,11 +116,7 @@ class HealthConnectSource implements HealthDataSource {
         points = _health.removeDuplicates(points);
         for (final p in points) {
           final v = p.value;
-          if (v is NumericHealthValue) {
-            final key = DateTime(p.dateFrom.year, p.dateFrom.month, p.dateFrom.day);
-            final day = byApp[key] ??= {};
-            day[p.sourceName] = (day[p.sourceName] ?? 0) + v.numericValue.toDouble();
-          }
+          if (v is NumericHealthValue) addTo(byApp, p, v.numericValue.toDouble());
         }
         // Диагностика: видно, отдаёт ли источник активные калории вообще.
         if (points.isEmpty) {
@@ -124,12 +128,12 @@ class HealthConnectSource implements HealthDataSource {
       } catch (e, st) {
         AppLog.e('health', 'reading active calories failed', e, st);
       }
-      return {for (final e in byApp.entries) e.key: e.value.values.reduce(max)};
+      return fullest(byApp);
     }
 
     Future<Map<DateTime, double>> readProtein() async {
-      // Белок — сумма по записям питания за день. Читаем только если доступ выдан.
-      final proteinByDay = <DateTime, double>{};
+      // Белок — по записям питания за день. Читаем только если доступ выдан.
+      final byApp = <DateTime, Map<String, double>>{};
       try {
         final granted = await _granted(_nutrition);
         if (!granted) AppLog.i('health', 'protein skipped: no nutrition permission');
@@ -144,18 +148,15 @@ class HealthConnectSource implements HealthDataSource {
             final v = p.value;
             if (v is NutritionHealthValue) {
               final g = v.protein;
-              if (g != null && g.isFinite) {
-                final key = DateTime(p.dateFrom.year, p.dateFrom.month, p.dateFrom.day);
-                proteinByDay[key] = (proteinByDay[key] ?? 0) + g;
-              }
+              if (g != null && g.isFinite) addTo(byApp, p, g);
             }
           }
-          AppLog.i('health', 'nutrition read', {'records': meals.length, 'daysWithProtein': proteinByDay.length});
+          AppLog.i('health', 'nutrition read', {'records': meals.length, 'daysWithProtein': byApp.length});
         }
       } catch (e, st) {
         AppLog.e('health', 'reading nutrition (protein) failed', e, st);
       }
-      return proteinByDay;
+      return fullest(byApp);
     }
 
     Future<({Map<DateTime, int> sleep, Map<DateTime, ({DateTime at, double kg})> weight})> readBody() async {

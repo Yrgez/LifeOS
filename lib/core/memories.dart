@@ -4,6 +4,7 @@ import '../models/life_event.dart';
 import '../models/life_process.dart';
 import '../models/models.dart';
 import 'utils.dart';
+import 'workout_stats.dart' show dayIndex;
 import '../l10n/l10n.dart';
 
 /// «В этот день»: доказательства пройденного пути. Сравнение «тогда → сейчас» только по фактам журналов:
@@ -22,13 +23,13 @@ class Memory {
   const Memory(this.daysAgo, this.day, this.lines);
 }
 
-/// Ближайший к [day] замер в пределах [toleranceDays].
+/// Ближайший к [day] замер в пределах [toleranceDays] дней календаря; из одинаково близких — последний ([ws] — по времени).
 WeightEntry? _weightNear(List<WeightEntry> ws, DateTime day, int toleranceDays) {
   WeightEntry? best;
-  var bestDiff = toleranceDays + 1;
+  var bestDiff = toleranceDays;
   for (final w in ws) {
-    final d = w.at.difference(day).inDays.abs();
-    if (d <= toleranceDays && d < bestDiff) {
+    final d = (dayIndex(w.at) - dayIndex(day)).abs();
+    if (d <= bestDiff) {
       best = w;
       bestDiff = d;
     }

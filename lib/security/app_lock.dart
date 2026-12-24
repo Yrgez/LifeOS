@@ -196,9 +196,14 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
       return out;
     }
-    AppLog.i('lock', value ? 'lock enabled' : 'lock disabled', {'timeoutSec': timeoutSec});
     settings.lockEnabled = value;
-    await settings.save();
+    if (!await settings.save()) {
+      settings.lockEnabled = !value; // на экране — то, что будет после перезапуска
+      _message = tr.lockNotSaved;
+      notifyListeners();
+      return AuthOutcome.notAvailable;
+    }
+    AppLog.i('lock', value ? 'lock enabled' : 'lock disabled', {'timeoutSec': timeoutSec});
     await screen?.setRecentsHidden(value);
     _locked = false;
     _backgroundAt = null;
@@ -207,17 +212,24 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
     return AuthOutcome.success;
   }
 
-  Future<void> setTimeout(int seconds) async {
-    if (!SecuritySettings.timeoutOptions.contains(seconds)) return;
+  /// false — не записано, действует прежний срок.
+  Future<bool> setTimeout(int seconds) async {
+    if (!SecuritySettings.timeoutOptions.contains(seconds)) return false;
+    final was = settings.lockTimeoutSec;
     settings.lockTimeoutSec = seconds;
-    await settings.save();
+    final ok = await settings.save();
+    if (!ok) settings.lockTimeoutSec = was;
     notifyListeners();
+    return ok;
   }
 
-  Future<void> setScreenProtection(bool value) async {
+  /// false — не записано, действует прежнее.
+  Future<bool> setScreenProtection(bool value) async {
     settings.screenProtection = value;
-    await settings.save();
-    await screen?.setSecure(value);
+    final ok = await settings.save();
+    if (!ok) settings.screenProtection = !value;
+    await screen?.setSecure(settings.screenProtection);
     notifyListeners();
+    return ok;
   }
 }

@@ -528,6 +528,26 @@ void main() {
       await shutdown(tester, e);
     });
 
+    testWidgets('при включённой блокировке данные заменяет и стирает только подтвердивший личность', (tester) async {
+      final e = await boot(tester, lockEnabled: true);
+      final before = e.c.exportBackup();
+      await openSettings(tester);
+      e.auth.nextOutcome = AuthOutcome.cancelled;
+      final actions = [tr.copyFromClipboard, tr.loadSampleData, tr.resetAllData, tr.restoreFromFile];
+      for (final a in actions) {
+        await tester.tap(find.text(a));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing, reason: a);
+      }
+      expect(e.auth.reasons.where((r) => r == tr.lockConfirmReplace).length, actions.length);
+      expect(e.c.exportBackup(), before);
+      e.auth.nextOutcome = AuthOutcome.success;
+      await tester.tap(find.text(tr.resetAllData));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await shutdown(tester, e);
+    });
+
     testWidgets('экспорт без шифрования доступен, но явно помечен', (tester) async {
       final e = await boot(tester);
       await openSettings(tester);

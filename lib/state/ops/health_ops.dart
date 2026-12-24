@@ -36,8 +36,8 @@ extension HealthOps on AppController {
     _commit(() => _d.healthEnabled = false);
   }
 
-  /// Читает последние 7 дней из источника: шаги и калории (сегодня и прошлые дни), сон, вес; белок — только за сегодня
-  /// и только если источник дал больше нуля (иначе остаётся ручной ввод).
+  /// Читает последние 7 дней из источника: шаги и калории (сегодня и прошлые дни), сон, вес; белок —
+  /// только если источник дал больше нуля (иначе остаётся ручной ввод).
   Future<HealthSyncStatus> syncHealth() async {
     final h = _health;
     if (h == null || !h.isSupported) return HealthSyncStatus.unsupported;
@@ -60,15 +60,15 @@ extension HealthOps on AppController {
 
       _commit(() {
         for (final d in days) {
-          final idx = 6 - (dayIndex(today) - dayIndex(d.day));
-          if (idx < 0 || idx > 6) continue;
-          if (idx < 6) {
-            _recordPastActivity(d.day, steps: d.steps, calories: d.activeCalories, sleep: d.sleepMinutes);
+          if (d.day.isAfter(today) || dayIndex(today) - dayIndex(d.day) > 6) continue;
+          final protein = (d.protein ?? 0) > 0 ? d.protein : null;
+          // «сегодня» — день счётчиков сейчас, а не когда началось чтение: за это время могла пройти полночь
+          if (dayKey(d.day) != _d.lastDay) {
+            _recordPastActivity(d.day, steps: d.steps, calories: d.activeCalories, protein: protein, sleep: d.sleepMinutes);
           } else {
             if (d.steps != null) _d.dailySteps = d.steps!;
             if (d.activeCalories != null) _d.activeCalories = d.activeCalories!;
-            final p = d.protein;
-            if (p != null && p > 0) _d.proteinGrams = p;
+            if (protein != null) _d.proteinGrams = protein;
             _touchToday(activitySource: d.steps != null || d.activeCalories != null ? 'health' : null); // иначе числа — прежние, ручные
             if (d.sleepMinutes != null) _recordPastActivity(d.day, sleep: d.sleepMinutes);
           }
