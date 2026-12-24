@@ -2,10 +2,9 @@ part of '../app_controller.dart';
 
 /// Настройки, язык и валюта, знакомство, сброс данных.
 extension SettingsOps on AppController {
-  static String _cleanName(String s) {
-    final t = s.trim().replaceAll(RegExp(r'\s+'), ' ');
-    return t.length > 40 ? t.substring(0, 40).trim() : t;
-  }
+  static const maxUserName = 40;
+
+  static String _cleanName(String s) => s.trim().replaceAll(RegExp(r'\s+'), ' ');
 
   /// Код основной валюты (RUB, USD…).
   String get currency => _d.currency;
@@ -29,7 +28,13 @@ extension SettingsOps on AppController {
     return true;
   }
 
-  void setUserName(String name) => _commit(() => _d.userName = _cleanName(name));
+  /// Как обращаться; пусто — без имени.
+  bool setUserName(String name) {
+    final n = _cleanName(name);
+    if (n.length > maxUserName) return _reject('setUserName', 'n.length > maxUserName');
+    _commit(() => _d.userName = n);
+    return true;
+  }
 
   /// Цель по шагам на день; null снимает: заводской цели нет, её ставит человек.
   bool setStepsGoal(int? v) {
@@ -56,7 +61,9 @@ extension SettingsOps on AppController {
     int? expense,
     bool demo = false,
   }) {
+    final name = _cleanName(userName);
     final ignored = [
+      if (name.length > maxUserName) 'userName',
       if (stepsGoal != null && (stepsGoal < 1 || stepsGoal > 100000)) 'stepsGoal',
       if (proteinGoal != null && (proteinGoal < 1 || proteinGoal > 1000)) 'proteinGoal',
       if (income != null && income < 0) 'income',
@@ -67,7 +74,7 @@ extension SettingsOps on AppController {
     AppLog.i('data', 'onboarding completed', {'demo': demo && isBlank});
     _commit(() {
       if (demo && isBlank) _replaceKeepingSettings(AppData.defaults(now: _clock()));
-      _d.userName = _cleanName(userName);
+      if (name.length <= maxUserName) _d.userName = name;
       if (stepsGoal != null && stepsGoal >= 1 && stepsGoal <= 100000) _d.stepsGoal = stepsGoal;
       if (proteinGoal != null && proteinGoal >= 1 && proteinGoal <= 1000) _d.proteinGoal = proteinGoal;
       if (netWorth != null && _d.accounts.isEmpty) _d.netWorth = netWorth; // при счетах капитал — их остатки

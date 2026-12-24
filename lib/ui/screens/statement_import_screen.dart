@@ -151,7 +151,9 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return UnsavedGuard(
+      dirty: () => _text.text.trim().isNotEmpty,
+      child: Scaffold(
       appBar: AppBar(title: Text(tr.statementImport), backgroundColor: AppColors.panel, elevation: 0),
       body: ListenableBuilder(
         listenable: c,
@@ -199,6 +201,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
             ..._history(),
           ],
         ),
+      ),
       ),
     );
   }

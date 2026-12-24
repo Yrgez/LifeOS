@@ -3706,5 +3706,6 @@
         "type": "int"
       }
     }
-  }
+  },
+  "arrangedInCircle": "Nodes arranged in a circle"
 }

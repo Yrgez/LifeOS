@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,6 +22,7 @@ import 'package:catenna/ui/screens/finance_screen.dart';
 import 'package:catenna/ui/screens/graph_screen.dart';
 import 'package:catenna/ui/screens/review_screen.dart';
 import 'package:catenna/ui/screens/settings_screen.dart';
+import 'package:catenna/ui/screens/statement_import_screen.dart';
 import 'package:catenna/ui/widgets/event_dialog.dart';
 import 'package:catenna/ui/widgets/goals_ui.dart';
 import 'package:catenna/ui/widgets/health_card.dart';
@@ -126,6 +129,7 @@ void main() {
       ('обзор недели', (c) => ReviewScreen(controller: c), 0),
       ('новый эксперимент', (c) => NewExperimentScreen(controller: c), 0),
       ('вывод эксперимента', (c) => ExperimentScreen(controller: c, id: c.addExperiment(title: 'X', metric: ExperimentMetric.steps, startedAt: c.now, days: 7)!), 0),
+      ('импорт выписки', (c) => StatementImportScreen(controller: c), 0),
     ]) {
       testWidgets('экран «$name»: «Назад» спрашивает о введённом', (tester) async {
         final c = await boot(tester);
@@ -359,6 +363,72 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('storage_banner')), findsNothing);
     expect(find.byType(FinanceScreen), findsOneWidget);
+  });
+
+  testWidgets('второе касание «Сохранить» не нажимает то, что под закрывшимся окном или экраном', (tester) async {
+    final c = await boot(tester, demo: true);
+    var under = 0;
+    await push(tester, Scaffold(body: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => under++, child: const SizedBox.expand())));
+    // ещё раз по тому же месту через 60 и 180 мс — окно сначала закрывается, потом закрыто
+    Future<void> twiceMore(Offset at) async {
+      for (final ms in [60, 120]) {
+        await tester.pump(Duration(milliseconds: ms));
+        await tester.tapAt(at);
+      }
+      await tester.pumpAndSettle();
+      expect(under, 0);
+    }
+
+    final n = c.transactions.length;
+    unawaited(showTransactionDialog(tester.element(find.byType(Scaffold).last), c));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, tr.amountCur(cur)), '100');
+    var at = tester.getCenter(find.widgetWithText(ElevatedButton, tr.save));
+    await tester.tapAt(at);
+    await twiceMore(at);
+    expect(c.transactions.length, n + 1);
+
+    await push(tester, CheckInScreen(controller: c, day: c.now));
+    await tester.enterText(find.byType(TextField).at(1), 'Draft');
+    final save = find.byKey(const ValueKey('checkin_save'));
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    at = tester.getCenter(save);
+    await tester.tapAt(at);
+    await twiceMore(at);
+    expect(find.byType(CheckInScreen), findsNothing);
+
+    await tester.tapAt(at); // обычное касание потом проходит
+    expect(under, 1);
+  });
+
+  testWidgets('длинное имя: причина у поля, а не обрезка', (tester) async {
+    final c = await boot(tester);
+    await push(tester, SettingsScreen(controller: c, security: SecurityService.disabled()));
+    await tap(tester, find.text(tr.personName));
+    await tester.enterText(find.byType(TextField), 'И' * 60);
+    await tap(tester, find.widgetWithText(ElevatedButton, tr.save));
+    expect(find.text(tr.textTooLong(40, 60)), findsOneWidget);
+    expect(c.userName, '');
+    await tester.enterText(find.byType(TextField), 'И' * 40);
+    await tap(tester, find.widgetWithText(ElevatedButton, tr.save));
+    expect(c.userName, 'И' * 40);
+  });
+
+  testWidgets('граф: «по кругу» возвращается «Отменить», узел, добавленный после, не двигается', (tester) async {
+    final c = await boot(tester, demo: true);
+    c.moveNode(c.graphNodes.first.id, const Offset(0.11, 0.13));
+    c.endMove();
+    final before = {for (final n in c.graphNodes) n.id: n.position};
+    await push(tester, GraphScreen(controller: c));
+    await tester.tap(find.byTooltip(tr.arrangeInCircle));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(c.graphNodes.first.position, isNot(before[c.graphNodes.first.id]));
+    c.addNode('New', 'mind');
+    final added = c.graphNodes.last.position;
+    await tap(tester, find.text(tr.undo));
+    expect({for (final n in c.graphNodes.take(before.length)) n.id: n.position}, before);
+    expect(c.graphNodes.last.position, added);
   });
 
   testWidgets('граф: без процессов и целей сказано, что собирать нечего; иначе узлы не лежат кучей', (tester) async {

@@ -637,7 +637,7 @@
   "lastSuffix": " · последнее {p0}",
   "lastTime": "В прошлый раз · {p0}",
   "lastWeekKg": "прошлая: {p0} кг",
-  "lastWeekNoSets": "прошлая неделя: нет подходов",
+  "lastWeekNoSets": "прошлая: нет подходов",
   "leadsToGoalsCaps": "ВЕДЁТ К ЦЕЛЯМ",
   "leftValue": "ещё {p0}",
   "lifeSphere": "Сфера жизни",
@@ -1322,5 +1322,6 @@
   "openExportHint": "Хроника, события, операции и другое — для Excel или текстового редактора; это не резервная копия",
   "goalsEmpty": "Целей пока нет. Цель — результат, к которому ведут ваши события и процессы.",
   "nodesCount": "{n, plural, one{{n} узел} few{{n} узла} many{{n} узлов} other{{n} узла}}",
-  "daysCount": "{n, plural, one{{n} день} few{{n} дня} many{{n} дней} other{{n} дня}}"
+  "daysCount": "{n, plural, one{{n} день} few{{n} дня} many{{n} дней} other{{n} дня}}",
+  "arrangedInCircle": "Узлы расставлены по кругу"
 }

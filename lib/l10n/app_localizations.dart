@@ -8036,6 +8036,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n, plural, =1{1 day} other{{n} days}}'**
   String daysCount(int n);
+
+  /// No description provided for @arrangedInCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nodes arranged in a circle'**
+  String get arrangedInCircle;
 }
 
 class _AppLocalizationsDelegate

@@ -41,6 +41,7 @@ import 'package:catenna/ui/widgets/health_card.dart';
 import 'package:catenna/ui/widgets/lock_layer.dart';
 import 'package:catenna/ui/widgets/log_set_dialog.dart';
 import 'package:catenna/ui/widgets/process_ui.dart';
+import 'package:catenna/ui/widgets/stat_tile.dart';
 import 'package:catenna/ui/widgets/task_ui.dart';
 
 /// Системный шрифт от обычного до крупного (Android допускает до 200 %) на телефоне 360 × 780: каждый экран
@@ -72,6 +73,11 @@ void _suite(double scale, {String language = 'ru'}) {
 
   /// Слова, разорванные переносом строки посередине («Груд|ные»): буква до и после переноса.
   void checkWordBreaks(WidgetTester tester, String where) {
+    // подпись под числом поясняет его: «прошлая неделя: нет…» — уже другое утверждение
+    for (final r in tester.renderObjectList<RenderParagraph>(find.descendant(of: find.byType(StatTile), matching: find.byType(RichText)))) {
+      final p = 'подпись плитки обрезана: «${r.text.toPlainText()}»';
+      if (r.didExceedMaxLines && !problems.contains(p)) problems.add(p);
+    }
     bool letter(int c) => RegExp(r'[A-Za-zА-Яа-яЁё0-9]').hasMatch(String.fromCharCode(c));
     for (final r in tester.allRenderObjects.whereType<RenderParagraph>()) {
       if (r.maxLines == 1 || !r.hasSize) continue;

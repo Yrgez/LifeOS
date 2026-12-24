@@ -165,10 +165,19 @@ extension GraphOps on AppController {
 
   void endMove() => _scheduleSave();
 
-  void autoLayoutRadial() {
-    if (_d.graphNodes.isEmpty) return;
-    _commit(() => _layoutInCircle(_d.graphNodes));
+  /// Расставить все узлы по кругу. Возвращает прежние места — для «Отменить» ([restoreLayout]).
+  Map<String, Offset> autoLayoutRadial() {
+    final before = {for (final n in _d.graphNodes) n.id: n.position};
+    if (before.isNotEmpty) _commit(() => _layoutInCircle(_d.graphNodes));
+    return before;
   }
+
+  /// Вернуть узлы на места [places]; добавленные позже остаются, где стоят.
+  void restoreLayout(Map<String, Offset> places) => _commit(() {
+        for (final n in _d.graphNodes) {
+          n.position = places[n.id] ?? n.position;
+        }
+      });
 
   static void _layoutInCircle(List<GraphNode> nodes) {
     for (final (i, n) in nodes.indexed) {

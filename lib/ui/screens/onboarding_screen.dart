@@ -201,7 +201,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
           ]),
           const SizedBox(height: 8),
-          _field(_name, tr.howToAddressYou, maxLength: 40),
+          _field(_name, tr.howToAddressYou, maxLength: SettingsOps.maxUserName),
         ],
       );
 

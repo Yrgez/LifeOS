@@ -51,11 +51,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context,
       title: tr.howToAddressYouTitle,
       actionLabel: tr.save,
-      fields: [FieldSpec('n', tr.personName, help: tr.canBeEmpty, initial: c.userName)],
-      onSubmit: (v) {
-        c.setUserName(v['n']!);
-        return null;
-      },
+      fields: [FieldSpec('n', tr.personName, help: tr.canBeEmpty, initial: c.userName, check: checkText(SettingsOps.maxUserName, optional: true))],
+      onSubmit: (v) => c.setUserName(v['n']!) ? null : tr.notSavedCheckFields,
     );
   }
 

@@ -26,7 +26,7 @@ class StatTile extends StatelessWidget {
             // высоту плиток в ряду выравнивает AdaptivePair (IntrinsicHeight + stretch) — заглушка для пустой подписи не нужна
             if (sub.isNotEmpty) ...[
               const SizedBox(height: 2),
-              Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: subColor, fontSize: 11)),
+              Text(sub, style: TextStyle(color: subColor, fontSize: 11)),
             ],
           ],
         ),
