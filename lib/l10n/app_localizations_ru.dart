@@ -2295,7 +2295,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get lastWeekNoSets => 'прошлая неделя: нет подходов';
+  String get lastWeekNoSets => 'прошлая: нет подходов';
 
   @override
   String get leadsToGoalsCaps => 'ВЕДЁТ К ЦЕЛЯМ';
@@ -4813,4 +4813,7 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get arrangedInCircle => 'Узлы расставлены по кругу';
 }

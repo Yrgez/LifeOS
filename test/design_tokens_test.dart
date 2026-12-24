@@ -34,6 +34,16 @@ void main() {
     expect(fields, greaterThan(15));
   });
 
+  test('экран или лист с полем ввода спрашивает перед закрытием: UnsavedGuard или InputSheet', () {
+    // поиск вводить заново нечего; знакомство «Назад» ведёт на шаг и введённое хранит
+    const exempt = {'lib/ui/screens/search_screen.dart', 'lib/ui/screens/onboarding_screen.dart'};
+    final unguarded = [
+      for (final f in files)
+        if (!exempt.contains(f.path) && f.readAsStringSync().contains(RegExp(r'\bTextField\(')) && !f.readAsStringSync().contains(RegExp(r'\b(?:UnsavedGuard|InputSheet)\('))) f.path,
+    ];
+    expect(unguarded, isEmpty);
+  });
+
   test('радиусы — токены AppRadii, а не числа', () {
     expect(offenders(RegExp(r'(?:BorderRadius\.circular|tileDecoration\(radius:) ?\(?\d')), isEmpty);
   });

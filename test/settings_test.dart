@@ -136,8 +136,9 @@ void main() {
       final c = await make();
       c.setUserName('   Мария   Иванова \n');
       expect(c.userName, 'Мария Иванова');
-      c.setUserName('А' * 80);
-      expect(c.userName.length, 40);
+      expect(c.setUserName('А' * 41), isFalse); // не обрезается молча: прежнее остаётся, окно называет причину
+      expect(c.userName, 'Мария Иванова');
+      expect(c.setUserName('А' * 40), isTrue);
       c.setUserName('   ');
       expect(c.userName, '');
     });

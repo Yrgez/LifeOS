@@ -32,7 +32,8 @@ lib/
     events, processes, resources, settings, onboarding — открываются из вкладок
     widgets/                   body_map_card, health_card, comparison_card, goals_ui, graph_panels, form_dialog,
                                input_sheet (лист ввода), log_set_dialog, event_dialog, process_ui, task_ui, section_header (заголовок секции
-                               и фильтры), storage_banner, backup_actions, health_actions, confirm_dialog, toast
+                               и фильтры), storage_banner, backup_actions, health_actions, confirm_dialog, toast,
+                               tap_shield (второе касание не проходит под закрывшееся окно)
     painters/                  chart_painters, body_painter, graph_painter, anatomy_geometry
 test/                          юнит-тесты логики и хранилищ; ui_flows_test — сценарии экранов (нажатие → диалог → данные);
                                platform_adapters_test — адаптеры плагинов (каналы сверяются с Java); scale_test — журналы на пределе
@@ -114,7 +115,7 @@ docs/SECURITY_SETUP.md         настройка и модель угроз: б
 **Ввод.** Все окна — `showFormDialog` (`widgets/form_dialog.dart`), длинные формы — лист `showInputSheet` (`widgets/input_sheet.dart`)
 с кнопкой, закреплённой внизу. Отказ объясняется у самого поля, окно прокручивается к нему и остаётся открытым с введённым;
 кнопка сохранения не бывает серой без причины. Незаконченный ввод закрывается только после вопроса (окна, листы, отметка дня,
-обзор недели, эксперимент). Даты выбираются календарём. Удалённое возвращает «Отменить» в полосе внизу: она одна на приложение
+обзор недели, эксперимент, импорт выписки). Даты выбираются календарём. Удалённое возвращает «Отменить» в полосе внизу: она одна на приложение
 и исчезает сама. О сбое хранилища говорит полоса над любым экраном.
 
 ## Навигация

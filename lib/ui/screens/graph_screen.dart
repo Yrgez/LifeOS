@@ -321,8 +321,9 @@ class _GraphScreenState extends State<GraphScreen> {
                   child: Column(
                     children: [
                       _canvasButton(Icons.donut_large_outlined, tr.arrangeInCircle, () {
-                        c.autoLayoutRadial();
+                        final before = c.autoLayoutRadial();
                         _tc.value = Matrix4.identity();
+                        if (before.isNotEmpty) showToast(context, tr.arrangedInCircle, action: tr.undo, onAction: () => c.restoreLayout(before));
                       }),
                       const SizedBox(height: 8),
                       _canvasButton(Icons.center_focus_strong_outlined, tr.resetZoom, () => _tc.value = Matrix4.identity()),
