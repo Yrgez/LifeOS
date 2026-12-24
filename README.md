@@ -32,7 +32,8 @@ lib/
     events, processes, resources, settings, onboarding — открываются из вкладок
     widgets/                   body_map_card, health_card, comparison_card, goals_ui, graph_panels, form_dialog,
                                input_sheet (лист ввода), log_set_dialog, event_dialog, process_ui, task_ui, section_header (заголовок секции
-                               и фильтры), storage_banner, backup_actions, health_actions, confirm_dialog, toast
+                               и фильтры), storage_banner, backup_actions, health_actions, confirm_dialog, toast,
+                               tap_shield (второе касание не проходит под закрывшееся окно)
     painters/                  chart_painters, body_painter, graph_painter, anatomy_geometry
 test/                          юнит-тесты логики и хранилищ; ui_flows_test — сценарии экранов (нажатие → диалог → данные);
                                platform_adapters_test — адаптеры плагинов (каналы сверяются с Java); scale_test — журналы на пределе
