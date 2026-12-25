@@ -119,8 +119,8 @@ CheckInSummary summarizeCheckIns(Map<String, DayCheckIn> byDay, List<String> day
   return CheckInSummary(dayKeys.length, checked, ratings, [for (final e in sorted) (e.key, e.value)]);
 }
 
-/// «4 — 3 дн., 3 — 1 дн.» — распределение оценок, от высокой к низкой.
+/// «3 дня на 4, 1 день на 3» — распределение оценок, от высокой к низкой.
 String ratingDistribution(Map<int, int> ratings) => [
       for (var r = DayCheckIn.maxRating; r >= DayCheckIn.minRating; r--)
-        if (ratings[r] != null) tr.ratingDays(r, ratings[r]!),
+        if (ratings[r] case final n?) tr.ratingDays(r, n),
     ].join(', ');

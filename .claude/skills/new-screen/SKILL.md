@@ -49,13 +49,15 @@ description: Чек-лист для нового экрана, диалога и
 ## 6. Доступность
 - [ ] Нарисованный график — в `ChartSemantics` с описанием из `describeSeries` (`lib/core/chart_text.dart`);
   нажимаемое на холсте — узлами `semanticsBuilder`.
-- [ ] У `IconButton` — `tooltip`. Область нажатия ≥ 48 px; переключатели режимов — `SegmentPill`.
-- [ ] Цвет текста с контрастом ≥ 4.5:1 (фиолетовый — `AppColors.violetText`).
-- [ ] Плитки в ряд — `AdaptivePair`; строка «текст — значение» — `LeadTrailing`; переключатель — `adaptiveSwitchTile`.
+- [ ] Название экрана — `ScreenTitle`, разделы — `Heading`; плитка с заголовком — в `HeadedBlock`.
+- [ ] У `IconButton` — `tooltip`, в строке списка — с её названием (`named`). Область нажатия ≥ 48 px; переключатели режимов — `SegmentPill`.
+- [ ] Цвет текста с контрастом ≥ 4.5:1.
+- [ ] Плитки в ряд — `AdaptivePair`; строка «текст — значение» — `LeadTrailing`; поле — `LabeledField`; чип с названием
+  от человека — `TitleChip`; переключатель — `adaptiveSwitchTile`.
 
 ## 7. Тесты
-- [ ] Экран — в карту `screens` в `test/large_text_test.dart` (`'Название': (c) => NewScreen(controller: c)`);
-  диалог — в карту `dialogs` там же.
+- [ ] Экран — в карту `screens` в `test/scenes.dart` (`'Название': (c, _) => NewScreen(controller: c)`);
+  диалог — в карту `dialogs` там же: по ним идут `large_text_test` и `screen_reader_test`.
 - [ ] Экран, куда ведёт навигация, — в карту `screens` в `test/accessibility_test.dart` с путём по ключам
   (`ValueKey('open_<имя>')` на кнопке входа).
 - [ ] Новая вкладка — в проверку узкого экрана 360 px (`test/ui_smoke_test.dart`).

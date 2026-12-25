@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:local_auth/error_codes.dart' as auth_error;
 import 'package:local_auth/local_auth.dart';
+import 'package:local_auth_android/local_auth_android.dart';
 
 import '../core/app_log.dart';
 import 'biometric_authenticator.dart';
@@ -36,8 +37,11 @@ class LocalAuthAuthenticator implements BiometricAuthenticator {
     try {
       final ok = await _auth.authenticate(
         localizedReason: reason,
+        // свои подписи плагина — по-английски («Authentication required»): в окне остаются название приложения и причина запроса
+        authMessages: const [AndroidAuthMessages(signInTitle: 'Catenna', biometricHint: '')],
         // biometricOnly: false — допускается PIN/пароль устройства: иначе без биометрии вход невозможен
-        options: const AuthenticationOptions(biometricOnly: false, stickyAuth: true),
+        // useErrorDialogs: false — вместо английского окна плагина код ошибки, который приложение объясняет само
+        options: const AuthenticationOptions(biometricOnly: false, stickyAuth: true, useErrorDialogs: false),
       );
       return ok ? AuthOutcome.success : AuthOutcome.cancelled;
     } on PlatformException catch (e, st) {

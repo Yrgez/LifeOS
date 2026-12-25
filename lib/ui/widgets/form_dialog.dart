@@ -7,13 +7,14 @@ import '../../core/utils.dart';
 import '../../core/workout_stats.dart' show dateOnly;
 import '../theme.dart';
 import '../../l10n/l10n.dart';
+import 'adaptive_pair.dart';
 import 'confirm_dialog.dart';
 import 'input_sheet.dart' show revealField;
 
 /// Поле окна ввода: текст, число, список ([options]) или день ([dates]).
 class FieldSpec {
   final String key;
-  final String label; // короткая: длинная обрезается многоточием, пояснение — в [help]
+  final String label; // короткая: в поле она — одна строка; пояснение — в [help]
   final String initial;
   final bool numeric;
   final bool signed; // число бывает отрицательным (долг) — на клавиатуре нужен минус
@@ -63,6 +64,13 @@ String? Function(String) checkDecimal(double min, double max, {bool optional = f
       if (n == null || !n.isFinite) return tr.numberNeeded(fmtDec(clampD(72.5, min, max)));
       return n < min || n > max ? tr.rangeAllowed(fmtDec(min), fmtDec(max)) : null;
     };
+
+/// Выбор времени — в 24-часовом виде, как время и показывается: «14:00», а не «2:00 PM».
+Future<TimeOfDay?> pickTime(BuildContext context, TimeOfDay initial) => showTimePicker(
+      context: context,
+      initialTime: initial,
+      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
+    );
 
 /// Прошедшие дни и сегодня: дата факта (операции, замера) не бывает в будущем. [keep] — уже записанный день позже.
 ({DateTime first, DateTime last}) pastDays(DateTime now, {DateTime? keep}) {
@@ -188,6 +196,7 @@ class _FormDialogState extends State<_FormDialog> {
   }
 
   Future<void> _pickDay(FieldSpec f) async {
+    FocusManager.instance.primaryFocus?.unfocus(); // после календаря клавиатура прежнего поля не возвращается
     final (:first, :last) = f.dates!;
     final ctrl = _ctrls[f.key]!;
     final now = DateTime.now();
@@ -216,23 +225,32 @@ class _FormDialogState extends State<_FormDialog> {
         },
       );
     }
+    return LabeledField(f.label, (label) => _input(f, shown, InputDecoration(labelText: label, helperText: f.help, errorText: _errors[f.key])));
+  }
+
+  Widget _input(FieldSpec f, List<FieldSpec> shown, InputDecoration decoration) {
     final ctrl = _ctrls[f.key]!;
-    final decoration = InputDecoration(labelText: f.label, helperText: f.help, errorText: _errors[f.key]);
     if (f.dates != null) {
-      return TextField(
-        enableIMEPersonalizedLearning: false,
-        key: ValueKey('date_${f.key}'),
-        controller: ctrl,
-        readOnly: true,
-        onTap: () => _pickDay(f),
-        decoration: decoration.copyWith(
-          suffixIcon: f.clearable && ctrl.text.isNotEmpty
-              ? IconButton(
-                  tooltip: tr.clear,
-                  icon: const Icon(Icons.close, size: 18, color: AppColors.muted),
-                  onPressed: () => setState(ctrl.clear),
-                )
-              : const ExcludeSemantics(child: Icon(Icons.event, size: 18, color: AppColors.muted)),
+      // кнопка с видом поля: поле ввода «только для чтения» программа чтения экрана и переключатели нажать не могут
+      return Semantics(
+        button: true,
+        child: InkWell(
+          key: ValueKey('date_${f.key}'),
+          onTap: () => _pickDay(f),
+          borderRadius: BorderRadius.circular(AppRadii.field),
+          child: InputDecorator(
+            isEmpty: ctrl.text.isEmpty,
+            decoration: decoration.copyWith(
+              suffixIcon: f.clearable && ctrl.text.isNotEmpty
+                  ? IconButton(
+                      tooltip: named(tr.clear, f.label),
+                      icon: const Icon(Icons.close, size: 18, color: AppColors.muted),
+                      onPressed: () => setState(ctrl.clear),
+                    )
+                  : const ExcludeSemantics(child: Icon(Icons.event, size: 18, color: AppColors.muted)),
+            ),
+            child: Text(ctrl.text, style: const TextStyle(fontSize: 16)),
+          ),
         ),
       );
     }
@@ -296,7 +314,7 @@ class _FormDialogState extends State<_FormDialog> {
           ElevatedButton(
             style: widget.danger ? ElevatedButton.styleFrom(backgroundColor: AppColors.red) : null,
             onPressed: _submit,
-            child: Text(widget.actionLabel, style: TextStyle(color: widget.danger ? Colors.white : null, fontWeight: FontWeight.bold)),
+            child: Text(widget.actionLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -327,12 +345,10 @@ class LabeledDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // подпись поля читается вместе с выбранным значением: «Метрика A, Шаги»
-    return Semantics(
-      label: label,
-      child: InputDecorator(
+    final large = tightLayout(context);
+    final field = InputDecorator(
         decoration: InputDecoration(
-          labelText: label,
+          labelText: large ? null : label, // крупным шрифтом — над полем, как у [LabeledField]
           helperText: help,
           errorText: error,
           labelStyle: labelColor == null ? null : TextStyle(color: labelColor, fontSize: 11),
@@ -347,12 +363,17 @@ class LabeledDropdown extends StatelessWidget {
             items: [
               for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
             ],
+            // высота поля — по выбранному: по умолчанию её задаёт самый длинный вариант, и крупным шрифтом поле занимает треть экрана
+            selectedItemBuilder: (_) => [for (final _ in items.entries) Align(alignment: Alignment.centerLeft, child: Text(items[value] ?? ''))],
             onChanged: (v) {
               if (v != null) onChanged(v);
             },
           ),
         ),
-      ),
+    );
+    // подпись поля читается вместе с выбранным значением: «Метрика A, Шаги»
+    return MergeSemantics(
+      child: large ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [fieldCaption(label), field]) : field,
     );
   }
 }

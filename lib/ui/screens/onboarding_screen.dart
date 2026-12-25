@@ -4,9 +4,11 @@ import '../theme.dart';
 import '../../core/currency.dart';
 import '../../core/utils.dart';
 import '../../state/app_controller.dart';
+import '../widgets/adaptive_pair.dart';
 import '../widgets/form_dialog.dart' show checkAmount, checkInt;
 import '../widgets/health_actions.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/section_header.dart';
 
 /// Знакомство: имя, цели дня, деньги (по желанию), подключения и способ старта.
 /// Показывается при первом запуске и по кнопке в настройках; данные пользователя не удаляет.
@@ -85,6 +87,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final last = _page == _pages - 1;
+    final tight = tightLayout(context);
+    final dots = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (int i = 0; i < _pages; i++)
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            width: i == _page ? 18 : 6,
+            height: 6,
+            decoration: BoxDecoration(color: i == _page ? AppColors.accent : Colors.white24, borderRadius: BorderRadius.circular(AppRadii.bar)),
+          ),
+      ],
+    );
     // «Назад» — на предыдущий шаг, а не вон из приложения вместе с введённым
     return PopScope<Object?>(
       canPop: _page == 0,
@@ -98,7 +114,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Align(
               alignment: Alignment.centerRight,
               // на последнем шаге пропускать нечего — там «Начать»
-              child: TextButton(onPressed: last ? null : _finish, child: Text(last ? '' : tr.skip, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
+              child: last ? const SizedBox(height: 48) : TextButton(onPressed: _finish, child: Text(tr.skip, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
             ),
             Expanded(
               child: PageView(
@@ -109,31 +125,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-              child: Row(
+              child: Column(
                 children: [
-                  SizedBox(
-                    width: 72,
-                    child: _page > 0 ? TextButton(onPressed: () => _go(_page - 1), child: Text(tr.back, style: const TextStyle(color: AppColors.muted))) : null,
-                  ),
-                  Expanded(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (int i = 0; i < _pages; i++)
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            margin: const EdgeInsets.symmetric(horizontal: 3),
-                            width: i == _page ? 18 : 6,
-                            height: 6,
-                            decoration: BoxDecoration(color: i == _page ? AppColors.accent : Colors.white24, borderRadius: BorderRadius.circular(AppRadii.bar)),
-                          ),
-                      ],
-                    ),
-                  ),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(minimumSize: const Size(96, 40)),
-                    onPressed: _next,
-                    child: Text(last ? tr.start : tr.next, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+                  if (tight) Padding(padding: const EdgeInsets.only(bottom: 8), child: dots), // между кнопками им нет места
+                  Row(
+                    children: [
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 72),
+                        child: _page > 0 ? TextButton(onPressed: () => _go(_page - 1), child: Text(tr.back, style: const TextStyle(color: AppColors.muted))) : null,
+                      ),
+                      Expanded(child: tight ? const SizedBox.shrink() : dots),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(minimumSize: const Size(96, 40)),
+                        onPressed: _next,
+                        child: Text(last ? tr.start : tr.next, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -159,7 +166,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: Icon(icon, color: AppColors.accent, size: 28),
           ),
           const SizedBox(height: 18),
-          Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          Heading(title, level: 1, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Text(subtitle, style: const TextStyle(color: AppColors.muted, fontSize: 13, height: 1.4)),
           const SizedBox(height: 22),
@@ -172,14 +179,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _field(TextEditingController ctrl, String label, {bool numeric = false, bool signed = false, int? maxLength}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
-        enableIMEPersonalizedLearning: false,
-        controller: ctrl,
-        maxLength: maxLength,
-        keyboardType: numeric ? TextInputType.numberWithOptions(decimal: true, signed: signed) : TextInputType.text,
-        textCapitalization: numeric ? TextCapitalization.none : TextCapitalization.sentences,
-        decoration: InputDecoration(labelText: label, counterText: '', errorText: _error(ctrl)),
-        onChanged: (_) => setState(() {}),
+      child: LabeledField(
+        label,
+        (labelText) => TextField(
+          enableIMEPersonalizedLearning: false,
+          controller: ctrl,
+          maxLength: maxLength,
+          keyboardType: numeric ? TextInputType.numberWithOptions(decimal: true, signed: signed) : TextInputType.text,
+          textCapitalization: numeric ? TextCapitalization.none : TextCapitalization.sentences,
+          decoration: InputDecoration(labelText: labelText, counterText: '', errorText: _error(ctrl)),
+          onChanged: (_) => setState(() {}),
+        ),
       ),
     );
   }
@@ -244,7 +254,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Text(tr.healthOnAndroid, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           if (c.isBlank) ...[
             const SizedBox(height: 22),
-            Text(tr.howToStart, style: AppText.caption),
+            Heading(tr.howToStart),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,

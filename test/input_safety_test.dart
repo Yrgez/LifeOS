@@ -268,13 +268,13 @@ void main() {
       c.addGoal('Marathon', 'Sport', ['5 km', '10 km']);
       await tester.tap(find.byKey(const ValueKey('tab_mind')));
       await tester.pumpAndSettle();
-      await tap(tester, find.byTooltip(tr.checkpointDelete));
+      await tap(tester, find.byTooltip(RegExp('^${tr.checkpointDelete}: ')));
       expect([for (final x in c.goals.single.checkpoints) x.title], ['10 km']);
       await tap(tester, find.text(tr.undo));
       expect([for (final x in c.goals.single.checkpoints) x.title], ['5 km', '10 km']); // на прежнем месте
 
-      await tap(tester, find.byTooltip(tr.checkpointDelete));
-      await tap(tester, find.byTooltip(tr.checkpointDelete));
+      await tap(tester, find.byTooltip(RegExp('^${tr.checkpointDelete}: ')));
+      await tap(tester, find.byTooltip(RegExp('^${tr.checkpointDelete}: ')));
       expect(find.byType(SnackBar), findsOneWidget); // вторая сменила первую
       await tester.pump(const Duration(seconds: 8));
       await tester.pumpAndSettle();

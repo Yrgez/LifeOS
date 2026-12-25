@@ -9,6 +9,8 @@ import '../screens/events_screen.dart';
 import 'confirm_dialog.dart';
 import 'form_dialog.dart';
 import 'toast.dart';
+import 'adaptive_pair.dart';
+import 'section_header.dart';
 
 /// Сферы узлов (хранятся как есть) — показываются через измерения жизни.
 Map<String, String> get graphSphereNames => {
@@ -137,7 +139,7 @@ class _Panel extends StatelessWidget {
                     Container(width: 10, height: 10, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
                     const SizedBox(width: 10),
                   ],
-                  Expanded(child: Text(title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+                  Expanded(child: Heading(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
                   IconButton(tooltip: tr.close, icon: const Icon(Icons.close, color: AppColors.muted, size: 20), onPressed: onClose),
                 ],
               ),
@@ -188,11 +190,10 @@ class GraphNodePanel extends StatelessWidget {
             children: [
               for (final l in links)
                 ActionChip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text(
+                  label: chipTitle(
+                    context,
                     '${EdgeKind.isDirected(l.edge.kind) ? (l.outgoing ? '→ ' : '← ') : '— '}'
                     '${l.edge.kind == EdgeKind.conflicts ? tr.hindersPrefix : ''}${l.other.label}',
-                    style: const TextStyle(fontSize: 13),
                   ),
                   onPressed: () => onSelectEdge(l.edge.key),
                 ),
@@ -285,7 +286,7 @@ class GraphEdgePanel extends StatelessWidget {
         if (c.edgeEvidence(edge) case final ev?)
           Text(tr.fromLog(ev), key: const ValueKey('edge_evidence'), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
         const SizedBox(height: 12),
-        Text(tr.linkTypeCaps, style: AppText.caption),
+        Heading(tr.linkTypeCaps),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -293,7 +294,6 @@ class GraphEdgePanel extends StatelessWidget {
           children: [
             for (final k in EdgeKind.labels.entries)
               ChoiceChip(
-                visualDensity: VisualDensity.compact,
                 label: Text(k.value),
                 selected: edge.kind == k.key,
                 onSelected: (_) => c.updateEdge(edge.key, kind: k.key),
@@ -301,7 +301,7 @@ class GraphEdgePanel extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        Text(tr.linkStrengthCaps, style: AppText.caption),
+        Heading(tr.linkStrengthCaps),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -309,7 +309,6 @@ class GraphEdgePanel extends StatelessWidget {
           children: [
             for (final w in _weightNames.entries)
               ChoiceChip(
-                visualDensity: VisualDensity.compact,
                 label: Text(w.value),
                 selected: edge.weight == int.parse(w.key),
                 onSelected: (_) => c.updateEdge(edge.key, weight: int.parse(w.key)),

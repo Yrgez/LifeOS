@@ -11,6 +11,8 @@ import 'package:catenna/core/utils.dart';
 import 'package:catenna/data/app_repository.dart';
 import 'package:catenna/l10n/l10n.dart';
 import 'package:catenna/state/app_controller.dart';
+import 'package:catenna/ui/widgets/chart_semantics.dart';
+import 'package:catenna/ui/widgets/confirm_dialog.dart';
 
 /// Доступность: программа чтения экрана (TalkBack) и области нажатия.
 /// Каждое нажимаемое место подписано, не меньше 48 × 48 px (рекомендация Android),
@@ -116,6 +118,37 @@ void main() {
     // заливки графиков и ступени восстановления мышц (WCAG 1.4.11)
     for (final g in [AppColors.bodyChart, AppColors.mindChart, AppColors.materialChart, AppColors.recoveryMid, AppColors.recoveryFull]) {
       expect(ratio(g, AppColors.card), greaterThanOrEqualTo(3.0), reason: '$g');
+    }
+  });
+
+  test('контраст: подпись опасной кнопки 4.5:1, рамка поля и стрелки 3:1', () {
+    double ratio(Color a, Color b) {
+      final (la, lb) = (a.computeLuminance() + 0.05, b.computeLuminance() + 0.05);
+      return la > lb ? la / lb : lb / la;
+    }
+
+    expect(ratio(Colors.black, AppColors.red), greaterThanOrEqualTo(4.5));
+    final border = buildAppTheme().inputDecorationTheme.enabledBorder!.borderSide.color;
+    for (final s in [AppColors.background, AppColors.card, AppColors.raised, AppColors.field]) {
+      expect(ratio(Color.alphaBlend(border, s), s), greaterThanOrEqualTo(3.0), reason: 'рамка поля на $s');
+      expect(ratio(AppColors.muted, s), greaterThanOrEqualTo(3.0), reason: 'стрелка на $s');
+    }
+  });
+
+  testWidgets('опасная кнопка: подпись чёрная — белая на красном не читается', (tester) async {
+    await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: Builder(builder: (context) => TextButton(onPressed: () => confirmDialog(context, title: 'T', message: 'M', confirmLabel: 'Стереть', danger: true), child: const Text('открыть')))));
+    await tester.tap(find.text('открыть'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.text('Стереть')).style!.color, Colors.black);
+    expect(tester.widget<ElevatedButton>(find.byType(ElevatedButton)).style!.backgroundColor!.resolve({}), AppColors.red);
+  });
+
+  testWidgets('крупнее 130 % данные графика — ещё и текстом под ним: подписи на холсте дальше не растут', (tester) async {
+    for (final (scale, shown) in [(1.3, 0), (1.5, 1)]) {
+      await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(data: MediaQueryData(textScaler: TextScaler.linear(scale)), child: const ChartSemantics(label: 'Шаги: пн 5 200', child: SizedBox(height: 40))),
+      ));
+      expect(find.text('Шаги: пн 5 200'), findsNWidgets(shown), reason: '$scale');
     }
   });
 

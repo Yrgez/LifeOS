@@ -7,9 +7,11 @@ import '../../models/life_event.dart';
 import '../../models/life_process.dart';
 import '../../state/app_controller.dart';
 import '../../l10n/l10n.dart';
+import 'adaptive_pair.dart';
 import 'form_dialog.dart';
 import 'input_sheet.dart';
 import 'toast.dart';
+import 'section_header.dart';
 
 Color dimensionColor(String d) => switch (d) {
       LifeDimension.body => AppColors.body,
@@ -27,7 +29,7 @@ Color dimensionChartColor(String d) => switch (d) {
 /// Подпись группы полей в диалогах события и процесса («ИЗМЕРЕНИЯ», «РЕСУРСЫ»).
 Widget fieldLabel(String t) => Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 6),
-      child: Text(t, style: AppText.caption),
+      child: Heading(t),
     );
 
 /// Чипы измерений: общий вид для события, задачи и процесса. [keyPrefix] — ключи для тестов.
@@ -173,19 +175,41 @@ class _EventSheetState extends State<_EventSheet> with InputErrors {
       lastDate: now,
     );
     if (d == null || !mounted) return;
-    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_at));
+    final t = await pickTime(context, TimeOfDay.fromDateTime(_at));
     if (!mounted) return;
     var at = DateTime(d.year, d.month, d.day, t?.hour ?? _at.hour, t?.minute ?? _at.minute);
     if (at.isAfter(now)) at = now;
     setState(() => _at = at);
   }
 
-  InputDecoration _dec(String label, [String? error]) => InputDecoration(labelText: label, errorText: error, isDense: true);
+  InputDecoration _dec(String? label, [String? error]) => InputDecoration(labelText: label, errorText: error, isDense: true);
 
   @override
   Widget build(BuildContext context) {
     final editing = widget.initial != null;
     final goals = c.goalChoices(widget.initial?.goalIds ?? const []);
+    final minutes = LabeledField(
+      tr.timeMin,
+      (label) => TextField(
+        enableIMEPersonalizedLearning: false,
+        key: anchor('minutes'),
+        controller: _minutes,
+        keyboardType: TextInputType.number,
+        decoration: _dec(label, errors['minutes']),
+        onChanged: (_) => fixing('minutes'),
+      ),
+    );
+    final money = LabeledField(
+      tr.moneyCur(cur),
+      (label) => TextField(
+        enableIMEPersonalizedLearning: false,
+        key: anchor('money'),
+        controller: _money,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: _dec(label, errors['money']),
+        onChanged: (_) => fixing('money'),
+      ),
+    );
     return InputSheet(
       title: editing ? tr.eventNewVersion : (widget.presetKind == LifeEventKind.milestone ? tr.milestoneNew : tr.eventNew),
       dirty: () => _entered != _opened,
@@ -201,15 +225,18 @@ class _EventSheetState extends State<_EventSheet> with InputErrors {
           ),
         KeyedSubtree(
           key: anchor('title'),
-          child: TextField(
-            enableIMEPersonalizedLearning: false,
-            key: const ValueKey('event_title'),
-            controller: _title,
-            autofocus: !editing,
-            maxLength: LifeEvent.maxTitle,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: _dec(tr.whatHappened, errors['title']),
-            onChanged: (_) => fixing('title'),
+          child: LabeledField(
+            tr.whatHappened,
+            (label) => TextField(
+              enableIMEPersonalizedLearning: false,
+              key: const ValueKey('event_title'),
+              controller: _title,
+              autofocus: !editing,
+              maxLength: LifeEvent.maxTitle,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: _dec(label, errors['title']),
+              onChanged: (_) => fixing('title'),
+            ),
           ),
         ),
         fieldLabel(tr.dimensionsCaps),
@@ -238,31 +265,9 @@ class _EventSheetState extends State<_EventSheet> with InputErrors {
           label: Text('${fmtDate(_at)} ${fmtTime(_at)}'),
         ),
         fieldLabel(tr.resourcesOptionalCaps),
-        Row(
+        if (tightLayout(context)) ...[minutes, const SizedBox(height: 12), money] else Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: TextField(
-                enableIMEPersonalizedLearning: false,
-                key: anchor('minutes'),
-                controller: _minutes,
-                keyboardType: TextInputType.number,
-                decoration: _dec(tr.timeMin, errors['minutes']),
-                onChanged: (_) => fixing('minutes'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                enableIMEPersonalizedLearning: false,
-                key: anchor('money'),
-                controller: _money,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: _dec(tr.moneyCur(cur), errors['money']),
-                onChanged: (_) => fixing('money'),
-              ),
-            ),
-          ],
+          children: [Expanded(child: minutes), const SizedBox(width: 8), Expanded(child: money)],
         ),
         if (_minutes.text.trim().isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -287,7 +292,8 @@ class _EventSheetState extends State<_EventSheet> with InputErrors {
           children: [
             for (var i = ResourceCost.minEnergy; i <= ResourceCost.maxEnergy; i++)
               ChoiceChip(
-                label: Text('$i'),
+                key: ValueKey('energy_$i'),
+                label: Text('$i', semanticsLabel: tr.energyOf(i, ResourceCost.maxEnergy)),
                 selected: _energy == i,
                 onSelected: (v) => setState(() => _energy = v ? i : null),
               ),
@@ -300,9 +306,9 @@ class _EventSheetState extends State<_EventSheet> with InputErrors {
             runSpacing: 4,
             children: [
               for (final g in goals)
-                FilterChip(
-                  label: Text(g.title, overflow: TextOverflow.ellipsis),
-                  selected: _goals.contains(g.id),
+                TitleChip(
+                  g.title,
+                                    selected: _goals.contains(g.id),
                   onSelected: (v) => setState(() => v ? _goals.add(g.id) : _goals.remove(g.id)),
                 ),
             ],
@@ -315,24 +321,27 @@ class _EventSheetState extends State<_EventSheet> with InputErrors {
             runSpacing: 4,
             children: [
               for (final p in _processOptions)
-                FilterChip(
+                TitleChip(
+                  p.title,
                   key: ValueKey('proc_${p.id}'),
-                  label: Text(p.title, overflow: TextOverflow.ellipsis),
-                  selected: _procs.contains(p.id),
+                                    selected: _procs.contains(p.id),
                   onSelected: (v) => setState(() => v ? _procs.add(p.id) : _procs.remove(p.id)),
                 ),
             ],
           ),
         ],
         fieldLabel(tr.noteCaption),
-        TextField(
-          enableIMEPersonalizedLearning: false,
-          controller: _note,
-          minLines: 3,
-          maxLines: 8,
-          maxLength: LifeEvent.maxNote,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: _dec(tr.detailsContext),
+        LabeledField(
+          tr.detailsContext,
+          (label) => TextField(
+            enableIMEPersonalizedLearning: false,
+            controller: _note,
+            minLines: 3,
+            maxLines: 8,
+            maxLength: LifeEvent.maxNote,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: _dec(label),
+          ),
         ),
       ],
     );

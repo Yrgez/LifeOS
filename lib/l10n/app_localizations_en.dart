@@ -33,6 +33,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add accounts — net worth will be the sum of their balances, each with its date.';
 
   @override
+  String get actions => 'Actions';
+
+  @override
   String get activeAndPausedCaps => 'ONGOING AND PAUSED';
 
   @override
@@ -128,9 +131,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Biometrics or PIN on launch, on return and before exporting data';
 
   @override
-  String get appTitle => 'Catenna';
-
-  @override
   String get apply => 'Apply';
 
   @override
@@ -169,11 +169,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attFocused => 'Focused';
 
   @override
-  String get attScattered => 'In snatches';
+  String get attScattered => 'Scattered';
 
   @override
   String attentionLine(Object? p0, Object? p1, Object? p2) {
-    return 'Attention: focused $p0 · in snatches $p1$p2';
+    return 'Attention: focused $p0 · scattered $p1$p2';
   }
 
   @override
@@ -333,7 +333,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get barLengthTime => 'Bar length — the time specified.';
+  String get barLengthTime => 'Bar length shows the recorded time.';
 
   @override
   String get before => 'BEFORE';
@@ -486,7 +486,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buildFromProcesses => 'Build from processes and goals';
 
   @override
-  String get byDays => 'days';
+  String get byDays => 'day';
 
   @override
   String get byDimensionCaps => 'BY DIMENSION';
@@ -498,7 +498,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get byProcessCaps => 'BY PROCESS';
 
   @override
-  String get byWeeks => 'weeks';
+  String get byWeeks => 'week';
 
   @override
   String get calories => 'Calories';
@@ -528,10 +528,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catOther => 'Other';
 
   @override
-  String get catTransferIn => 'Own transfer: in';
+  String get catTransferIn => 'Transfer to self: in';
 
   @override
-  String get catTransferOut => 'Own transfer: out';
+  String get catTransferOut => 'Transfer to self: out';
 
   @override
   String get catSalary => 'Salary';
@@ -576,7 +576,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryNew => 'New category';
 
   @override
-  String get catennaLocked => 'Catenna is locked';
+  String get catennaLocked => 'The app is locked';
 
   @override
   String chainLeadsTo(Object? p0, Object? p1, Object? p2) {
@@ -954,7 +954,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dailyGoalsBody =>
-      'They are shown on the main screen next to steps and protein.';
+      'The steps goal is shown on the main screen, the protein goal in “Today’s health”. Both are optional.';
 
   @override
   String get dailyGoalsCaps => 'DAILY GOALS';
@@ -1072,11 +1072,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dayRatingOf(Object? p0, Object? p1) {
-    return 'day $p0 of $p1';
+    return 'rating $p0 of $p1';
   }
 
   @override
-  String get days28 => 'DAYS / 28';
+  String get days28 => 'DAYS WITH SETS, LAST 28';
 
   @override
   String get days2Ago => '2 days ago';
@@ -1384,8 +1384,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eachPointDay => 'Each point is one day with data';
 
   @override
-  String earlierMonths(Object? p0) {
-    return 'Earlier (months left: $p0)';
+  String earlierMonths(int p0) {
+    String _temp0 = intl.Intl.pluralLogic(
+      p0,
+      locale: localeName,
+      other: '$p0 more months',
+      one: '1 more month',
+    );
+    return 'Earlier ($_temp0)';
   }
 
   @override
@@ -1505,18 +1511,29 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String energyOf(Object? p0, Object? p1) {
+    return 'Energy $p0 of $p1';
+  }
+
+  @override
   String energyValue(Object? p0) {
     return 'energy $p0/5';
   }
 
   @override
-  String energyCount(Object? p0, Object? p1) {
-    return '$p0 — $p1 ev.';
+  String energyCount(Object? p0, int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n events',
+      one: '1 event',
+    );
+    return '$_temp0 at $p0';
   }
 
   @override
   String energyLower(Object? p0) {
-    return 'energy $p0';
+    return 'energy: $p0';
   }
 
   @override
@@ -1575,6 +1592,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get lockNotSaved =>
       'The setting was not saved. Check the free space and try again.';
+
+  @override
+  String get no => 'No';
 
   @override
   String progressionLine(Object? p0, Object? p1, Object? p2, Object? p3) {
@@ -1694,10 +1714,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get experiment => 'Experiment';
 
   @override
-  String get experimentChange => 'What I change';
+  String get experimentChange => 'What I’m changing';
 
   @override
-  String get experimentChangeHint => 'For example: no screens after 10 pm';
+  String get experimentChangeHint => 'For example: no screens after 22:00';
 
   @override
   String experimentCompareHelp(int n, Object? p0) {
@@ -1835,7 +1855,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get folderChoiceFailed =>
-      'Could not choose the folder. The reason is in the diagnostics log';
+      'Could not choose the folder. The reason is in the diagnostic log';
 
   @override
   String get forDate => 'For a date…';
@@ -1895,9 +1915,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goal => 'Goal';
 
   @override
-  String get goalActions => 'Goal actions';
-
-  @override
   String get goalCategoryDefault => 'Strategy';
 
   @override
@@ -1947,7 +1964,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get goalWording => 'Goal wording';
+  String get goalWording => 'Goal';
 
   @override
   String get goals => 'Goals';
@@ -1971,7 +1988,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get graphLegend =>
-      'Green arrow — helps, red dashes — hinders, grey line — related; thickness — strength. Pinch to zoom.';
+      'Green arrow — helps, red dashes — hinders, gray line — related; thickness — strength. Pinch to zoom.';
 
   @override
   String get healthAndroidOnly => 'Available on Android. Manual entry for now.';
@@ -2041,11 +2058,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String hoursMinutes(Object? p0, Object? p1) {
     return '$p0 h$p1';
-  }
-
-  @override
-  String hoursShort(Object? p0) {
-    return '$p0 h';
   }
 
   @override
@@ -2559,7 +2571,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manualEntryConnect =>
-      'Manual entry • to connect Health Connect, tap the arrows button';
+      'Manual entry • Health Connect is not connected';
 
   @override
   String get manualShort => 'manual';
@@ -2655,7 +2667,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String memProcessStarted(Object? p0) {
-    return 'Process started “$p0”';
+    return 'Process “$p0” started';
   }
 
   @override
@@ -3150,7 +3162,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Not enough built-in categories? Add your own: “Education”, “Kids”, “Pets”.';
 
   @override
-  String get paid => 'Paid';
+  String get paid => 'Mark as paid';
 
   @override
   String get paidShort => 'paid';
@@ -3341,7 +3353,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get proteinGParen => 'Protein (g)';
 
   @override
-  String get proteinGoalTitle => 'Daily protein target';
+  String get proteinGoalTitle => 'Daily protein goal';
 
   @override
   String proteinGrams(Object? p0) {
@@ -3358,8 +3370,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quietDays => 'Days without entries';
 
   @override
-  String ratingDays(Object? p0, Object? p1) {
-    return '$p0 — $p1 d';
+  String ratingDays(Object? p0, int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days',
+      one: '1 day',
+    );
+    return '$_temp0 at $p0';
   }
 
   @override
@@ -3426,7 +3444,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recurringLine(Object? p0, Object? p1, Object? p2, Object? p3) {
-    return 'every $p0 of the month • $p1$p2$p3';
+    return 'monthly on day $p0 • $p1$p2$p3';
   }
 
   @override
@@ -3557,7 +3575,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remindersIntro =>
-      'Invitations, not judgements: we will not remind you of what is already done. Everything runs on the phone, without the network.';
+      'Invitations, not judgments: we will not remind you of what is already done. Everything runs on the phone, without the network.';
 
   @override
   String get reopen => 'Reopen';
@@ -3769,7 +3787,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sampleDataBody =>
-      'We will fill the log, goals, graph and transactions with examples — handy for a look around. You can remove them in Settings.';
+      'We will fill the log, goals, graph and transactions with examples — handy for a look around. Later they can only be removed by resetting all data in Settings, together with your own entries.';
 
   @override
   String get sampleDataLoaded => 'Sample data loaded';
@@ -3835,7 +3853,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get secExperimentsHint => 'Mind and Today';
 
   @override
-  String get secGraph => 'Relationship graph';
+  String get secGraph => 'Link graph';
 
   @override
   String get secOnThisDay => '“On this day”';
@@ -3931,7 +3949,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setWord => 'Set';
 
   @override
-  String get sets7 => 'SETS / 7';
+  String get sets7 => 'SETS, 7 DAYS';
 
   @override
   String get setsFull => 'The set log is full — new sets are not accepted';
@@ -4216,7 +4234,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskCancelQ => 'Cancel the task?';
 
   @override
-  String get taskCancelledShort => 'cancelled';
+  String get taskCancelledShort => 'canceled';
 
   @override
   String get taskDoneRecorded => 'Done — the event is recorded in the log';
@@ -4416,7 +4434,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get update => 'Update';
 
   @override
-  String get usualMinutes => 'Usually lasts, min';
+  String get usualMinutes => 'Typical duration, min';
 
   @override
   String get usualMinutesHelp =>
@@ -4466,7 +4484,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get volume7 => 'VOLUME / 7';
+  String get volume7 => 'VOLUME, 7 DAYS';
 
   @override
   String get volumeCaps => 'TRAINING VOLUME (weight × reps, kg)';
@@ -4576,9 +4594,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whyCloseHelp => 'Optional: achieved, no longer relevant, dropped…';
 
   @override
-  String get withSets => 'with sets';
-
-  @override
   String withoutLinks(Object? p0) {
     return 'without links: $p0';
   }
@@ -4681,9 +4696,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Rule deleted; the transactions it created stay';
 
   @override
-  String get txActions => 'Transaction actions';
-
-  @override
   String get txToEvent => 'Record as an event';
 
   @override
@@ -4697,9 +4709,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get salaryEmpty =>
       'No points yet. Add a year and a salary, and the chart will appear here.';
-
-  @override
-  String get accountActions => 'Account actions';
 
   @override
   String get ruleDeleted => 'Rule deleted';
@@ -4800,7 +4809,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get experimentEnded => 'Experiment ended';
 
   @override
-  String get ownCategoriesTitle => 'Own categories';
+  String get ownCategoriesTitle => 'Your categories';
 
   @override
   String get rulesTitle => 'Statement rules';

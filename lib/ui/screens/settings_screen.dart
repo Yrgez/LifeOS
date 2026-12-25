@@ -28,6 +28,7 @@ import '../widgets/progress_dialog.dart';
 import '../widgets/toast.dart';
 import 'statement_import_screen.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/section_header.dart';
 
 /// Настройки: профиль, цели дня, Health Connect, данные (резервная копия, примеры, сброс), о приложении.
 class SettingsScreen extends StatefulWidget {
@@ -183,11 +184,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // ---------------- напоминания ----------------
 
   Future<ReminderTime?> _pickTime(ReminderTime t) async {
-    final r = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: t.hour, minute: t.minute),
-      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
-    );
+    final r = await pickTime(context, TimeOfDay(hour: t.hour, minute: t.minute));
     return r == null ? null : ReminderTime(r.hour, r.minute);
   }
 
@@ -357,7 +354,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           key: const ValueKey('backup_interval'),
           value: b.intervalDays,
           underline: const SizedBox.shrink(),
-          items: [for (final d in backupIntervalOptions) DropdownMenuItem(value: d, child: Text(_intervalLabels[d]!))],
+          items: [for (final d in backupIntervalOptions) DropdownMenuItem(value: d, child: Text(_intervalLabels[d]!, style: const TextStyle(fontSize: 13)))],
           onChanged: (v) => v == null ? null : b.setInterval(v),
         ),
       ),
@@ -400,6 +397,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showToast(context, tr.dataReset);
   }
 
+  static const _optionPadding = EdgeInsets.symmetric(horizontal: 24, vertical: 14); // строка выбора — не ниже 48 px
+
   /// Журнал диагностики: сохранить файлом (или в буфер, где файлом нельзя) либо очистить.
   Future<void> _logActions() async {
     final action = await showDialog<String>(
@@ -412,8 +411,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
             child: Text(tr.logActionsHint, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           ),
-          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'save'), child: Text(tr.logSaveFile)),
-          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'clear'), child: Text(tr.logClear)),
+          SimpleDialogOption(padding: _optionPadding, onPressed: () => Navigator.pop(ctx, 'save'), child: Text(tr.logSaveFile)),
+          SimpleDialogOption(padding: _optionPadding, onPressed: () => Navigator.pop(ctx, 'clear'), child: Text(tr.logClear)),
         ],
       ),
     );
@@ -545,7 +544,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr.settings),
+        title: ScreenTitle(tr.settings),
         backgroundColor: AppColors.panel,
         elevation: 0,
       ),
@@ -649,32 +648,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _section(String title, List<Widget> tiles) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 6),
-            child: Text(title, style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
-          ),
-          Material(
-            color: AppColors.card,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadii.small),
-              side: const BorderSide(color: Colors.white10),
+    return HeadedBlock(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 6),
+              child: Heading(title),
             ),
-            child: Column(
-              children: [
-                for (int i = 0; i < tiles.length; i++) ...[
-                  if (i > 0) const Divider(height: 1, color: Colors.white10, indent: 16, endIndent: 16),
-                  tiles[i],
+            Material(
+              color: AppColors.card,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadii.small),
+                side: const BorderSide(color: Colors.white10),
+              ),
+              child: Column(
+                children: [
+                  for (int i = 0; i < tiles.length; i++) ...[
+                    if (i > 0) const Divider(height: 1, color: Colors.white10, indent: 16, endIndent: 16),
+                    tiles[i],
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -683,7 +684,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return adaptiveSwitchTile(
       context,
       // значок — украшение: при крупном шрифте его место нужнее тексту
-      secondary: largeText(context) ? null : Icon(icon, color: AppColors.muted, size: 20),
+      secondary: tightLayout(context) ? null : Icon(icon, color: AppColors.muted, size: 20),
       title: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       subtitle: Text(subtitle, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
       value: value,
@@ -694,11 +695,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _tile(IconData icon, String title, String subtitle, {VoidCallback? onTap, Widget? trailing, bool danger = false}) {
     final color = danger ? AppColors.red : Colors.white;
+    final text = Text(subtitle, style: const TextStyle(color: AppColors.muted, fontSize: 11));
+    final below = trailing != null && tightLayout(context); // тесно — значение под названием: справа оно рвало бы слова
     return ListTile(
-      leading: largeText(context) ? null : Icon(icon, color: danger ? AppColors.red : AppColors.muted, size: 20),
+      leading: tightLayout(context) ? null : Icon(icon, color: danger ? AppColors.red : AppColors.muted, size: 20),
       title: Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color)),
-      subtitle: Text(subtitle, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-      trailing: trailing ?? (onTap != null ? const Icon(Icons.chevron_right, color: Colors.white24) : null),
+      subtitle: below ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [text, const SizedBox(height: 4), trailing]) : text,
+      trailing: below ? null : trailing ?? (onTap != null ? const Icon(Icons.chevron_right, color: AppColors.muted) : null),
       onTap: onTap,
     );
   }

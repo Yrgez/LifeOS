@@ -95,15 +95,37 @@ void main() {
     await tap(tester, find.byKey(const ValueKey('launch')));
   }
 
-  Finder dialogFields() => find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
+  /// Поля диалога по порядку: текстовые и дни (день — кнопка, открывающая календарь).
+  Finder dialogFields() => find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byWidgetPredicate((w) => w is TextField || (w is InkWell && w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('date_'))));
 
-  /// Заполняет текстовые поля открытого диалога по порядку (null — не трогать) и нажимает [action].
-  /// День выбирают в календаре (поле только для чтения), поэтому он ставится прямо в поле.
+  /// Кнопка строки списка: в подписи — действие и что именно («Удалить чекпоинт: 5 км»).
+  Finder rowAction(String action) => find.byTooltip(RegExp('^${RegExp.escape(action)}: '));
+
+  /// Заполняет поля открытого диалога по порядку (null — не трогать) и нажимает [action].
+  /// День — как человек: открыть календарь, переключить на ввод, набрать дату.
   Future<void> submit(WidgetTester tester, List<String?> values, String action) async {
     for (var i = 0; i < values.length; i++) {
-      final field = tester.widget<TextField>(dialogFields().at(i));
-      if (values[i] == null) continue;
-      field.readOnly ? field.controller!.text = values[i]! : await tester.enterText(dialogFields().at(i), values[i]!);
+      final value = values[i], field = dialogFields().at(i);
+      if (value == null) continue;
+      if (tester.widget(field) is TextField) {
+        await tester.enterText(field, value);
+        continue;
+      }
+      if (value.isEmpty) {
+        await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: rowAction(tr.clear)));
+        continue;
+      }
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      final calendar = find.byType(DatePickerDialog);
+      await tester.tap(find.descendant(of: calendar, matching: find.byIcon(Icons.edit_outlined)));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.descendant(of: calendar, matching: find.byType(TextField)), value);
+      await tester.tap(find.descendant(of: calendar, matching: find.byType(TextButton)).last);
+      await tester.pumpAndSettle();
+      expect(calendar, findsNothing, reason: 'календарь не принял день $value');
     }
     await tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.widgetWithText(ElevatedButton, action)));
   }
@@ -175,7 +197,7 @@ void main() {
 
       await tap(tester, find.byKey(const ValueKey('weight_tile'))); // есть замеры — история
       expect(find.text(tr.weightMeasurements), findsOneWidget);
-      await tap(tester, find.byTooltip(tr.measurementDelete));
+      await tap(tester, rowAction(tr.measurementDelete));
       expect(c.weights, hasLength(1));
       await tap(tester, find.text(tr.undo));
       expect(c.weights, hasLength(2));
@@ -256,7 +278,7 @@ void main() {
       expect(c.goals.single.isClosed, isTrue);
 
       await tap(tester, find.byKey(const ValueKey('closed_goals')));
-      await menu(tester, find.byTooltip(tr.goalActions), tr.reopen);
+      await menu(tester, rowAction(tr.actions), tr.reopen);
       expect(c.goals.single.isClosed, isFalse);
 
       await menu(tester, find.byIcon(Icons.more_vert), tr.deleteForever);
@@ -471,7 +493,7 @@ void main() {
       expect(c.transactions.every((t) => t.categoryId == 'food'), isTrue);
       expect(find.text(tr.rulesApplied(2)), findsOneWidget);
 
-      await tap(tester, find.byTooltip(tr.ruleDelete));
+      await tap(tester, rowAction(tr.ruleDelete));
       expect(c.importRules, isEmpty);
     });
   });
@@ -548,12 +570,12 @@ void main() {
       final c = await boot(tester, data: (n) => AppData.blank(now: n)
         ..netWorth = 150000
         ..snapshots[dayKey(daysBefore(n, 3))] = DaySnapshot(day: dayKey(daysBefore(n, 3)), netWorth: 1500000)
-        ..snapshots[dayKey(daysBefore(n, 2))] = DaySnapshot(day: dayKey(daysBefore(n, 2)), netWorth: 150000));
+        ..snapshots[dayKey(daysBefore(n, 1))] = DaySnapshot(day: dayKey(daysBefore(n, 1)), netWorth: 150000));
       await push(tester, Scaffold(body: WealthScreen(controller: c)));
       await seek(tester, find.byKey(const ValueKey('fix_net_worth')));
       await tap(tester, find.byKey(const ValueKey('fix_net_worth')));
       expect(find.widgetWithText(TextField, '1500000'), findsOneWidget); // предложен день с наибольшим капиталом
-      await submit(tester, [fmtDate(daysBefore(c.now, 9)), null], tr.save);
+      await submit(tester, [fmtDate(daysBefore(c.now, 2)), null], tr.save);
       expect(find.text(tr.netWorthNotRecorded), findsOneWidget); // в тот день капитал не записан
       await submit(tester, [fmtDate(daysBefore(c.now, 3)), '150 000'], tr.save);
       expect(c.snapshotFor(daysBefore(c.now, 3))!.netWorth, 150000);
@@ -607,7 +629,7 @@ void main() {
       await tap(tester, find.textContaining('Gym'));
       await submit(tester, ['750'], tr.save);
       expect(c.recurring.single.amount, 750);
-      await tap(tester, find.byTooltip(tr.recurringDelete));
+      await tap(tester, rowAction(tr.recurringDelete));
       expect(c.recurring, isEmpty);
       await tap(tester, find.text(tr.undo));
       expect(c.recurring.single.amount, 750);

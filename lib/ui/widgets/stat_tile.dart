@@ -13,7 +13,8 @@ class StatTile extends StatelessWidget {
   const StatTile(this.title, this.value, {super.key, this.sub = '', this.valueColor = AppColors.text, this.subColor = AppColors.muted});
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => MergeSemantics( // плитка читается целиком: иначе в ряду сначала все названия, потом все числа
+        child: Container(
         padding: const EdgeInsets.all(12),
         decoration: tileDecoration(radius: AppRadii.card),
         child: Column(
@@ -29,6 +30,7 @@ class StatTile extends StatelessWidget {
               Text(sub, style: TextStyle(color: subColor, fontSize: 11)),
             ],
           ],
+        ),
         ),
       );
 }

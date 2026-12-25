@@ -160,7 +160,7 @@ class _GraphScreenState extends State<GraphScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr.secGraph),
+        title: ScreenTitle(tr.secGraph),
         backgroundColor: AppColors.panel,
         elevation: 0,
         actions: [

@@ -15,6 +15,7 @@ import 'form_dialog.dart';
 import 'process_ui.dart' show knownSum;
 import 'toast.dart';
 import '../../l10n/l10n.dart';
+import 'section_header.dart';
 
 /// Срок цели: с сегодняшнего дня; уже записанный прошедший срок можно оставить. Пусто — без срока.
 FieldSpec _deadlineField(AppController c, DateTime? deadline) {
@@ -158,7 +159,7 @@ class GoalCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Flexible(child: Text(goal.category.toUpperCase(), overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold))),
+                  Flexible(child: Text(goal.category.toUpperCase(), style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold))),
                   Row(
                     children: [
                       // счёт, а не процент: «2 из 5» не прячет, из чего сложился прогресс
@@ -167,6 +168,7 @@ class GoalCard extends StatelessWidget {
                         style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w600),
                       ),
                       PopupMenuButton<String>(
+                        tooltip: named(tr.actions, goal.title),
                         icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 20),
                         color: AppColors.field,
                         onSelected: (v) {
@@ -197,18 +199,21 @@ class GoalCard extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.only(right: 12),
-                child: Text(goal.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                child: Heading(goal.title, level: 3, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ),
               if (goal.deadline != null) _deadline(),
               const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.only(right: 12),
-                child: LinearProgressIndicator(
-                  value: goal.progress,
-                  backgroundColor: AppColors.track,
-                  valueColor: AlwaysStoppedAnimation(goal.isComplete ? AppColors.accent : AppColors.muted),
-                  minHeight: 6,
-                  borderRadius: BorderRadius.circular(AppRadii.bar),
+                // полоса повторяет «2 из 5» выше: программа чтения экрана прочла бы голое «50»
+                child: ExcludeSemantics(
+                  child: LinearProgressIndicator(
+                    value: goal.progress,
+                    backgroundColor: AppColors.track,
+                    valueColor: AlwaysStoppedAnimation(goal.isComplete ? AppColors.accent : AppColors.muted),
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(AppRadii.bar),
+                  ),
                 ),
               ),
               const SizedBox(height: 4),
@@ -256,65 +261,30 @@ class GoalCard extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // название этапа — подпись галочки для программы чтения экрана
-        Semantics(
-          label: cp.title,
-          hint: link == null ? null : tr.autoByMetric,
-          child: Checkbox(
-            value: cp.isCompleted,
-            activeColor: AppColors.text,
-            checkColor: Colors.black,
-            // привязанные к метрике отмечаются сами
-            onChanged: link == null ? (v) => c.toggleCheckpoint(goal.id, index, v ?? false) : null,
-          ),
-        ),
+        // галочка, название этапа и дата — одна остановка программы чтения экрана
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 10, bottom: 6),
-            child: Column(
+          child: MergeSemantics(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  cp.title,
-                  style: TextStyle(
-                    fontSize: 13,
-                    decoration: cp.isCompleted ? TextDecoration.lineThrough : null,
-                    color: cp.isCompleted ? AppColors.muted : Colors.white,
+                Semantics(
+                  hint: link == null ? null : tr.autoByMetric,
+                  child: Checkbox(
+                    value: cp.isCompleted,
+                    activeColor: AppColors.text,
+                    checkColor: Colors.black,
+                    // привязанные к метрике отмечаются сами
+                    onChanged: link == null ? (v) => c.toggleCheckpoint(goal.id, index, v ?? false) : null,
                   ),
                 ),
-                if (cp.isCompleted && cp.at != null) Text(tr.doneOn(fmtDate(cp.at!)), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-                if (link != null) ...[
-                  const SizedBox(height: 3),
-                  Row(
-                    children: [
-                      const Icon(Icons.bolt, size: 12, color: AppColors.muted),
-                      const SizedBox(width: 3),
-                      Flexible(
-                        child: Text(
-                          current == null ? _noData(link) : '${_best(link)} ${_fmt(link, current)} / ${_fmt(link, link.target)} ${link.unit}',
-                          style: const TextStyle(color: AppColors.muted, fontSize: 11),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (current != null && !cp.isCompleted) ...[
-                    const SizedBox(height: 4),
-                    LinearProgressIndicator(
-                      value: (current / link.target).clamp(0.0, 1.0),
-                      minHeight: 3,
-                      borderRadius: BorderRadius.circular(AppRadii.bar),
-                      backgroundColor: AppColors.track,
-                      valueColor: const AlwaysStoppedAnimation(AppColors.text),
-                    ),
-                  ],
-                ],
+                Expanded(child: _checkpointText(cp, link, current)),
               ],
             ),
           ),
         ),
         IconButton(
           icon: const Icon(Icons.close, color: AppColors.muted, size: 16),
-          tooltip: tr.checkpointDelete,
+          tooltip: named(tr.checkpointDelete, cp.title),
           onPressed: () {
             final removed = c.removeCheckpoint(goal.id, index);
             if (removed != null) showToast(context, tr.checkpointDeleted, action: tr.undo, onAction: () => c.restoreCheckpoint(goal.id, index, removed));
@@ -323,6 +293,51 @@ class GoalCard extends StatelessWidget {
       ],
     );
   }
+
+  Widget _checkpointText(GoalCheckpoint cp, MetricLink? link, double? current) => Padding(
+          padding: const EdgeInsets.only(top: 10, bottom: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                cp.title,
+                style: TextStyle(
+                  fontSize: 13,
+                  decoration: cp.isCompleted ? TextDecoration.lineThrough : null,
+                  color: cp.isCompleted ? AppColors.muted : Colors.white,
+                ),
+              ),
+              if (cp.isCompleted && cp.at != null) Text(tr.doneOn(fmtDate(cp.at!)), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+              if (link != null) ...[
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    const Icon(Icons.bolt, size: 12, color: AppColors.muted),
+                    const SizedBox(width: 3),
+                    Flexible(
+                      child: Text(
+                        current == null ? _noData(link) : '${_best(link)} ${_fmt(link, current)} / ${_fmt(link, link.target)} ${link.unit}',
+                        style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                      ),
+                    ),
+                  ],
+                ),
+                if (current != null && !cp.isCompleted) ...[
+                  const SizedBox(height: 4),
+                  ExcludeSemantics(
+                    child: LinearProgressIndicator(
+                      value: (current / link.target).clamp(0.0, 1.0),
+                      minHeight: 3,
+                      borderRadius: BorderRadius.circular(AppRadii.bar),
+                      backgroundColor: AppColors.track,
+                      valueColor: const AlwaysStoppedAnimation(AppColors.text),
+                    ),
+                  ),
+                ],
+              ],
+            ],
+          ),
+      );
 
   /// Почему сравнивать не с чем: план дохода и неназванный капитал ничего не доказывают.
   String _noData(MetricLink l) => switch (l.kind) {
@@ -380,7 +395,7 @@ class ClosedGoals extends StatelessWidget {
                     ),
                   ),
                   PopupMenuButton<String>(
-                    tooltip: tr.goalActions,
+                    tooltip: named(tr.actions, g.title),
                     icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 20),
                     color: AppColors.field,
                     onSelected: (v) => v == 'open' ? controller.reopenGoal(g.id) : confirmRemoveGoal(context, controller, g),
@@ -478,12 +493,14 @@ class _PlanRow extends StatelessWidget {
           if (ratio != null)
             Padding(
               padding: const EdgeInsets.only(top: 3),
-              child: LinearProgressIndicator(
-                value: ratio!.clamp(0.0, 1.0),
-                minHeight: 6,
-                borderRadius: BorderRadius.circular(AppRadii.bar),
-                backgroundColor: Colors.white.withValues(alpha: 0.05),
-                valueColor: const AlwaysStoppedAnimation(AppColors.text),
+              child: ExcludeSemantics(
+                child: LinearProgressIndicator(
+                  value: ratio!.clamp(0.0, 1.0),
+                  minHeight: 6,
+                  borderRadius: BorderRadius.circular(AppRadii.bar),
+                  backgroundColor: Colors.white.withValues(alpha: 0.05),
+                  valueColor: const AlwaysStoppedAnimation(AppColors.text),
+                ),
               ),
             ),
         ],

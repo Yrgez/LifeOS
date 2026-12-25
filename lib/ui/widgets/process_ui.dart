@@ -14,6 +14,7 @@ import 'event_dialog.dart';
 import 'form_dialog.dart';
 import 'input_sheet.dart';
 import '../../l10n/l10n.dart';
+import 'section_header.dart';
 
 // ---------------- общий текст ресурсов ----------------
 
@@ -136,15 +137,18 @@ class _ProcessSheetState extends State<_ProcessSheet> with InputErrors {
           ),
         KeyedSubtree(
           key: anchor('title'),
-          child: TextField(
-            enableIMEPersonalizedLearning: false,
-            key: const ValueKey('process_title'),
-            controller: _title,
-            autofocus: !editing,
-            maxLength: LifeProcess.maxTitle,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: tr.name, errorText: errors['title']),
-            onChanged: (_) => fixing('title'),
+          child: LabeledField(
+            tr.name,
+            (label) => TextField(
+              enableIMEPersonalizedLearning: false,
+              key: const ValueKey('process_title'),
+              controller: _title,
+              autofocus: !editing,
+              maxLength: LifeProcess.maxTitle,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(labelText: label, errorText: errors['title']),
+              onChanged: (_) => fixing('title'),
+            ),
           ),
         ),
         fieldLabel(tr.dimensionsCaps),
@@ -176,35 +180,41 @@ class _ProcessSheetState extends State<_ProcessSheet> with InputErrors {
             runSpacing: 4,
             children: [
               for (final g in goals)
-                FilterChip(
-                  label: Text(g.title, overflow: TextOverflow.ellipsis),
-                  selected: _goals.contains(g.id),
+                TitleChip(
+                  g.title,
+                                    selected: _goals.contains(g.id),
                   onSelected: (v) => setState(() => v ? _goals.add(g.id) : _goals.remove(g.id)),
                 ),
             ],
           ),
         ],
         const SizedBox(height: 14),
-        TextField(
-          enableIMEPersonalizedLearning: false,
-          controller: _desc,
-          minLines: 1,
-          maxLines: 5,
-          maxLength: LifeProcess.maxDescription,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(labelText: tr.description, helperText: tr.processDescHint),
+        LabeledField(
+          tr.description,
+          (label) => TextField(
+            enableIMEPersonalizedLearning: false,
+            controller: _desc,
+            minLines: 1,
+            maxLines: 5,
+            maxLength: LifeProcess.maxDescription,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(labelText: label, helperText: tr.processDescHint),
+          ),
         ),
         const SizedBox(height: 12),
         KeyedSubtree(
           key: anchor('minutes'),
-          child: TextField(
-            enableIMEPersonalizedLearning: false,
-            key: const ValueKey('process_minutes'),
-            controller: _minutes,
-            keyboardType: TextInputType.number,
-            // не цель и не план: только подсказка в форме события; время считается по записанным событиям
-            decoration: InputDecoration(labelText: tr.usualMinutes, helperText: tr.usualMinutesHelp, errorText: errors['minutes']),
-            onChanged: (_) => fixing('minutes'),
+          child: LabeledField(
+            tr.usualMinutes,
+            (label) => TextField(
+              enableIMEPersonalizedLearning: false,
+              key: const ValueKey('process_minutes'),
+              controller: _minutes,
+              keyboardType: TextInputType.number,
+              // не цель и не план: только подсказка в форме события; время считается по записанным событиям
+              decoration: InputDecoration(labelText: label, helperText: tr.usualMinutesHelp, errorText: errors['minutes']),
+              onChanged: (_) => fixing('minutes'),
+            ),
           ),
         ),
         fieldLabel(tr.rhythmOptionalCaps),
@@ -214,7 +224,7 @@ class _ProcessSheetState extends State<_ProcessSheet> with InputErrors {
           children: [
             DropdownButton<int>(
               key: const ValueKey('process_rhythm_times'),
-              isExpanded: largeText(context), // при крупном шрифте — на всю строку, иначе не помещается
+              isExpanded: tightLayout(context), // при крупном шрифте — на всю строку, иначе не помещается
               value: _rhythmTimes.clamp(0, RhythmPeriod.maxTimes[_rhythmPeriod]!),
               items: [
                 DropdownMenuItem(value: 0, child: Text(tr.planNotSet)),
@@ -225,7 +235,6 @@ class _ProcessSheetState extends State<_ProcessSheet> with InputErrors {
             for (final per in RhythmPeriod.all)
               ChoiceChip(
                 key: ValueKey('process_rhythm_$per'),
-                visualDensity: VisualDensity.compact,
                 label: Text(RhythmPeriod.labels[per]!),
                 selected: _rhythmPeriod == per,
                 onSelected: (_) => setState(() {
@@ -325,60 +334,63 @@ class ProcessHeader extends StatelessWidget {
     final p = process;
     final a = controller.processActivityOf(p.id);
     final goalTitles = {for (final g in controller.goals) g.id: g.title};
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: tileDecoration(radius: AppRadii.card),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${ProcessStatus.labels[p.status]} · ${p.dimensions.map((d) => LifeDimension.labels[d]).join(' + ')}',
-                  style: TextStyle(color: processStatusColor(p.status), fontSize: 13, fontWeight: FontWeight.bold),
+    return HeadedBlock(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: tileDecoration(radius: AppRadii.card),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${ProcessStatus.labels[p.status]} · ${p.dimensions.map((d) => LifeDimension.labels[d]).join(' + ')}',
+                    style: TextStyle(color: processStatusColor(p.status), fontSize: 13, fontWeight: FontWeight.bold),
+                  ),
                 ),
+                PopupMenuButton<String>(
+                  key: const ValueKey('process_menu'),
+                  tooltip: named(tr.actions, p.title),
+                  icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 18),
+                  onSelected: (v) => switch (v) {
+                    'edit' => showProcessSheet(context, controller, initial: process),
+                    'remove' => _remove(context),
+                    _ => _status(context, v),
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'edit', child: Text(tr.editDescription)),
+                    for (final s in ProcessStatus.all)
+                      if (s != p.status) PopupMenuItem(value: s, child: Text(tr.statusLine(ProcessStatus.labels[s]))),
+                    PopupMenuItem(value: 'remove', child: Text(tr.deleteForever, style: const TextStyle(color: AppColors.red))),
+                  ],
+                ),
+              ],
+            ),
+            if (p.description.isNotEmpty) Text(p.description, style: const TextStyle(color: AppColors.text, fontSize: 13)),
+            if (p.goalIds.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('→ ${p.goalIds.map((id) => goalTitles[id] ?? tr.goalDeleted).join(', ')}', style: const TextStyle(color: AppColors.text, fontSize: 11)),
               ),
-              PopupMenuButton<String>(
-                key: const ValueKey('process_menu'),
-                icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 18),
-                onSelected: (v) => switch (v) {
-                  'edit' => showProcessSheet(context, controller, initial: process),
-                  'remove' => _remove(context),
-                  _ => _status(context, v),
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 'edit', child: Text(tr.editDescription)),
-                  for (final s in ProcessStatus.all)
-                    if (s != p.status) PopupMenuItem(value: s, child: Text(tr.statusLine(ProcessStatus.labels[s]))),
-                  PopupMenuItem(value: 'remove', child: Text(tr.deleteForever, style: const TextStyle(color: AppColors.red))),
-                ],
-              ),
+            if (p.rhythm != null) ...[
+              const SizedBox(height: 10),
+              RhythmStrip(process: p, spans: controller.rhythmOf(p.id)),
             ],
-          ),
-          if (p.description.isNotEmpty) Text(p.description, style: const TextStyle(color: AppColors.text, fontSize: 13)),
-          if (p.goalIds.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text('→ ${p.goalIds.map((id) => goalTitles[id] ?? tr.goalDeleted).join(', ')}', style: const TextStyle(color: AppColors.text, fontSize: 11)),
-            ),
-          if (p.rhythm != null) ...[
-            const SizedBox(height: 10),
-            RhythmStrip(process: p, spans: controller.rhythmOf(p.id)),
+            const SizedBox(height: 8),
+            Text(tr.investedAllTime(a.resources.events),
+                style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold)),
+            if (a.resources.events > 0)
+              for (final line in resourceLines(a.resources)) Text(line, style: const TextStyle(fontSize: 13)),
+            const SizedBox(height: 8),
+            Heading(tr.statusLogCaps),
+            for (final c in p.statusLog.reversed)
+              Text(
+                '${fmtDate(c.at)} — ${ProcessStatus.labels[c.status]}${c.note.isEmpty ? '' : ': ${c.note}'}',
+                style: const TextStyle(color: AppColors.muted, fontSize: 11),
+              ),
           ],
-          const SizedBox(height: 8),
-          Text(tr.investedAllTime(a.resources.events),
-              style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold)),
-          if (a.resources.events > 0)
-            for (final line in resourceLines(a.resources)) Text(line, style: const TextStyle(fontSize: 13)),
-          const SizedBox(height: 8),
-          Text(tr.statusLogCaps, style: AppText.caption),
-          for (final c in p.statusLog.reversed)
-            Text(
-              '${fmtDate(c.at)} — ${ProcessStatus.labels[c.status]}${c.note.isEmpty ? '' : ': ${c.note}'}',
-              style: const TextStyle(color: AppColors.muted, fontSize: 11),
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -407,7 +419,7 @@ class RhythmStrip extends StatelessWidget {
       key: const ValueKey('rhythm_strip'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(tr.rhythmCaps(rhythmLabel(r).toUpperCase()), style: AppText.caption),
+        Heading(tr.rhythmCaps(rhythmLabel(r).toUpperCase())),
         const SizedBox(height: 2),
         Text(rhythmNowLabel(r, spans.first), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
@@ -417,34 +429,36 @@ class RhythmStrip extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Column(
-                    children: [
-                      Container(
-                        height: 30,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: s.reached && s.active ? AppColors.raised : Colors.transparent,
-                          borderRadius: BorderRadius.circular(AppRadii.small),
-                          border: Border.all(color: s.current ? AppColors.muted : AppColors.border),
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 3),
-                            child: Text(
-                              // событие бывает и на паузе — число не прячется
-                              !s.active ? (s.done == 0 ? tr.pauseLower : '${s.done} · ${tr.pauseLower}') : (s.target == null ? '${s.done}' : '${s.done}/${s.target}'),
-                              style: TextStyle(fontSize: 13, color: s.active ? AppColors.text : AppColors.muted),
+                  child: MergeSemantics(
+                    child: Column(
+                      children: [
+                        Container(
+                          height: 30,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: s.reached && s.active ? AppColors.raised : Colors.transparent,
+                            borderRadius: BorderRadius.circular(AppRadii.small),
+                            border: Border.all(color: s.current ? AppColors.muted : AppColors.border),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 3),
+                              child: Text(
+                                // событие бывает и на паузе — число не прячется
+                                !s.active ? (s.done == 0 ? tr.pauseLower : '${s.done} · ${tr.pauseLower}') : (s.target == null ? '${s.done}' : '${s.done}/${s.target}'),
+                                style: TextStyle(fontSize: 13, color: s.active ? AppColors.text : AppColors.muted),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 3),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(_periodLabel(s, r.period), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-                      ),
-                    ],
+                        const SizedBox(height: 3),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(_periodLabel(s, r.period), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
