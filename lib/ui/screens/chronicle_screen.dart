@@ -8,6 +8,7 @@ import '../../models/day_checkin.dart';
 import '../../models/day_snapshot.dart';
 import '../../models/life_event.dart';
 import '../../state/app_controller.dart';
+import '../widgets/adaptive_pair.dart';
 import '../widgets/event_dialog.dart';
 import '../widgets/section_header.dart';
 import 'events_screen.dart';
@@ -35,7 +36,7 @@ class _ChronicleScreenState extends State<ChronicleScreen> {
     if (widget.embedded) return ListenableBuilder(listenable: c, builder: (context, _) => _content());
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr.chronicle),
+        title: ScreenTitle(tr.chronicle),
         backgroundColor: AppColors.panel,
         elevation: 0,
       ),
@@ -53,7 +54,7 @@ class _ChronicleScreenState extends State<ChronicleScreen> {
             padding: const EdgeInsets.only(top: 8, bottom: 16),
             child: Row(
               children: [
-                Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(tr.chronicle, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8)))),
+                Expanded(child: TabTitle(tr.chronicle)),
                 IconButton(
                   key: const ValueKey('chronicle_search'),
                   tooltip: tr.search,
@@ -67,9 +68,9 @@ class _ChronicleScreenState extends State<ChronicleScreen> {
         if (_dimension == null)
           Align(
             alignment: Alignment.centerLeft,
-            child: FilterChip(
+            child: TitleChip(
+              tr.quietDays,
               key: const ValueKey('quiet_days'),
-              label: Text(tr.quietDays),
               selected: _quietDays,
               onSelected: (v) => setState(() => _quietDays = v),
             ),
@@ -100,7 +101,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 16, bottom: 6),
-        child: Text(text, style: AppText.caption),
+        child: Heading(text),
       );
 }
 
@@ -121,22 +122,27 @@ class _MonthSection {
     void push(Widget w) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => w));
     // нажатие открывает саму запись; удалённую открывать нечего
     final event = e.kind == ChronicleKind.event ? controller.eventById(id) : null;
-    return InkWell(
-      key: event == null ? null : ValueKey('chronicle_$id'), // у цели записей бывает несколько
-      onTap: switch (e.kind) {
-        ChronicleKind.event when event != null => () => showEventSheet(context, controller, initial: event),
-        ChronicleKind.process when controller.processById(id) != null => () => push(EventsScreen(controller: controller, processId: id)),
-        ChronicleKind.goal when controller.goals.any((g) => g.id == id) => () => push(EventsScreen(controller: controller, goalId: id)),
-        _ => null,
-      },
-      child: _Line(
-        icon: icon,
-        color: color,
-        title: e.title,
-        detail: [
-          if (e.detail.isNotEmpty) e.detail,
-          if (e.dimensions.isNotEmpty) e.dimensions.map((d) => LifeDimension.labels[d]).join(' + '),
-        ].join(' · '),
+    return MergeSemantics(
+      child: InkWell(
+        key: event == null ? null : ValueKey('chronicle_$id'), // у цели записей бывает несколько
+        onTap: switch (e.kind) {
+          ChronicleKind.event when event != null => () => showEventSheet(context, controller, initial: event),
+          ChronicleKind.process when controller.processById(id) != null => () => push(EventsScreen(controller: controller, processId: id)),
+          ChronicleKind.goal when controller.goals.any((g) => g.id == id) => () => push(EventsScreen(controller: controller, goalId: id)),
+          _ => null,
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48), // область нажатия
+          child: _Line(
+            icon: icon,
+            color: color,
+            title: e.title,
+            detail: [
+              if (e.detail.isNotEmpty) e.detail,
+              if (e.dimensions.isNotEmpty) e.dimensions.map((d) => LifeDimension.labels[d]).join(' + '),
+            ].join(' · '),
+          ),
+        ),
       ),
     );
   }
@@ -152,19 +158,21 @@ class _DayTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = day;
     final snapshot = d.snapshot == null ? '' : _snapshotLine(d.snapshot!, netWorth: d.netWorthChanged);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: tileDecoration(radius: AppRadii.card),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(_dayTitle(d.day), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-          if (snapshot.isNotEmpty)
-            Padding(padding: const EdgeInsets.only(top: 2), child: Text(snapshot, style: const TextStyle(color: AppColors.muted, fontSize: 11))),
-          if (d.checkIn != null) _checkInLines(d.checkIn!),
-          for (final e in d.entries) _MonthSection._entry(context, controller, e),
-        ],
+    return HeadedBlock(
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(10),
+        decoration: tileDecoration(radius: AppRadii.card),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Heading(_dayTitle(d.day), level: 3, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+            if (snapshot.isNotEmpty)
+              Padding(padding: const EdgeInsets.only(top: 2), child: Text(snapshot, style: const TextStyle(color: AppColors.muted, fontSize: 11))),
+            if (d.checkIn != null) _checkInLines(d.checkIn!),
+            for (final e in d.entries) _MonthSection._entry(context, controller, e),
+          ],
+        ),
       ),
     );
   }
@@ -187,7 +195,8 @@ class _DayTile extends StatelessWidget {
 
   static String _dayTitle(String key) {
     final d = dayFromKey(key);
-    return '${dayMonth(d)}, ${dayNames[d.weekday - 1]}';
+    final weekday = dayNames[d.weekday - 1];
+    return isRussian ? '${dayMonth(d)}, $weekday' : '$weekday, ${dayMonth(d)}';
   }
 
   /// Состояние дня: только известные значения; у шагов и калорий — откуда они.
@@ -209,23 +218,25 @@ class _Line extends StatelessWidget {
   const _Line({required this.icon, required this.color, required this.title, required this.detail});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(padding: const EdgeInsets.only(top: 2), child: Icon(icon, size: icon == Icons.circle ? 8 : 14, color: color)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: const TextStyle(fontSize: 13)),
-                  if (detail.isNotEmpty) Text(detail, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-                ],
+  Widget build(BuildContext context) => MergeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(padding: const EdgeInsets.only(top: 2), child: Icon(icon, size: icon == Icons.circle ? 8 : 14, color: color)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 13)),
+                    if (detail.isNotEmpty) Text(detail, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
 }

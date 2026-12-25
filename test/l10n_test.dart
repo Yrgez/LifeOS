@@ -59,6 +59,43 @@ void main() {
         expect(edges(en[k] as String), edges(ru[k] as String), reason: k);
       }
     });
+
+    test('число не пропадает: по-русски форма «один» — это и 21, и 31', () {
+      for (final k in keys(ru)) {
+        for (final m in RegExp(r'\bone\{((?:[^{}]|\{[^{}]*\})*)\}').allMatches(ru[k] as String)) {
+          expect(m[1], contains('{n}'), reason: '$k: ${ru[k]}');
+        }
+      }
+      setLanguage('ru');
+      addTearDown(() => setLanguage(null));
+      expect([tr.remBillsDueTodayN(1), tr.remBillsDueTodayN(21), tr.remBillsOverdueN(2)], ['1 счёт к оплате сегодня', '21 счёт к оплате сегодня', '2 счёта просрочены']);
+    });
+
+    test('каждый текст где-то показывается', () {
+      final code = [
+        for (final f in Directory('lib').listSync(recursive: true))
+          if (f is File && f.path.endsWith('.dart') && !f.path.contains('app_localizations')) f.readAsStringSync(),
+      ].join();
+      final used = {for (final m in RegExp(r'\w+').allMatches(code)) m[0]};
+      expect(keys(en).difference(used), isEmpty);
+    });
+
+    test('английский — американский, как и даты в нём', () {
+      final british = RegExp(r'cancelled|judgement|\bgrey|colour|favourite|organis|recognis|labelled|behaviour', caseSensitive: false);
+      expect([for (final k in keys(en)) if (british.hasMatch(en[k] as String)) '$k: ${en[k]}'], isEmpty);
+    });
+
+    test('вопрос «Отменить …?»: отказ — «Нет», а не вторая «Отмена»', () {
+      final calls = [
+        for (final f in Directory('lib/ui').listSync(recursive: true))
+          if (f is File && f.path.endsWith('.dart')) ...RegExp(r'confirmDialog\((?:[^;]|\n)*?;').allMatches(f.readAsStringSync()).map((m) => m[0]!),
+      ];
+      expect(calls.length, greaterThan(10));
+      for (final call in calls) {
+        final confirm = RegExp(r'confirmLabel: tr\.(\w+)').firstMatch(call)?[1];
+        if (confirm != null && (ru[confirm] as String).startsWith('Отменить')) expect(call, contains('cancelLabel: tr.no'), reason: call);
+      }
+    });
   });
 
   group('форматы по языку', () {

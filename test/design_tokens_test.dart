@@ -52,6 +52,16 @@ void main() {
     expect(offenders(RegExp(r'\bshowSnackBar\(|\bSnackBar\(')).where((o) => !o.startsWith('lib/ui/widgets/toast.dart')), isEmpty);
   });
 
+  test('название экрана и разделов — заголовки (ScreenTitle, Heading): Android узнаёт их по headingLevel, а не по header', () {
+    expect(offenders(RegExp(r'\bheader: true')).where((o) => !o.startsWith('lib/ui/widgets/section_header.dart')), isEmpty);
+    expect(offenders(RegExp(r'Text\(\s*tr\.\w+, style: AppText\.caption')), isEmpty);
+    expect([for (final f in files) if (f.readAsStringSync().contains(RegExp(r'AppBar\(\s*title: (?:const )?Text\('))) f.path], isEmpty);
+  });
+
+  test('время выбирается через pickTime: 24 часа, как и показывается', () {
+    expect(offenders(RegExp(r'\bshowTimePicker\(')).where((o) => !o.startsWith('lib/ui/widgets/form_dialog.dart')), isEmpty);
+  });
+
   test('цвет текста — из палитры, а не полупрозрачный белый', () {
     expect(offenders(RegExp(r'Colors\.white(?:60|70)\b')), isEmpty);
   });

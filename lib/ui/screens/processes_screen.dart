@@ -28,7 +28,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr.processes),
+        title: ScreenTitle(tr.processes),
         backgroundColor: AppColors.panel,
         elevation: 0,
       ),
@@ -49,7 +49,7 @@ class _ProcessesScreenState extends State<ProcessesScreen> {
     Widget card(LifeProcess p) => ProcessCard(key: ValueKey(p.id), process: p, activity: c.processActivityOf(p.id), onTap: () => _open(p));
     Widget section(String t) => Padding(
           padding: const EdgeInsets.only(top: 12, bottom: 8),
-          child: Text(t, style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
+          child: Heading(t),
         );
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),

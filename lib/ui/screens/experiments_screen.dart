@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/chart_text.dart';
 import '../../core/experiments.dart';
+import '../../core/life_events.dart' show energyDistribution;
 import '../theme.dart';
 import '../../core/utils.dart';
 import '../../core/workout_stats.dart' show dayIndex;
@@ -16,6 +17,7 @@ import '../widgets/form_dialog.dart';
 import '../widgets/input_sheet.dart';
 import '../widgets/toast.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/section_header.dart';
 
 /// Эксперименты: «что будет, если я поменяю X» — период до и период после рядом, без вердиктов.
 class ExperimentsScreen extends StatelessWidget {
@@ -26,7 +28,7 @@ class ExperimentsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     return Scaffold(
-      appBar: AppBar(title: Text(tr.secExperiments), backgroundColor: AppColors.panel, elevation: 0),
+      appBar: AppBar(title: ScreenTitle(tr.secExperiments), backgroundColor: AppColors.panel, elevation: 0),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('add_experiment'),
         tooltip: tr.experimentNew,
@@ -165,45 +167,51 @@ class _NewExperimentScreenState extends State<NewExperimentScreen> with InputErr
     return UnsavedGuard(
       dirty: () => _dirty,
       child: Scaffold(
-      appBar: AppBar(title: Text(tr.experimentNew), backgroundColor: AppColors.panel, elevation: 0),
+      appBar: AppBar(title: ScreenTitle(tr.experimentNew), backgroundColor: AppColors.panel, elevation: 0),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           KeyedSubtree(
             key: anchor('title'),
-            child: TextField(
-              enableIMEPersonalizedLearning: false,
-              key: const ValueKey('exp_title'),
-              controller: _title,
-              autofocus: true,
-              maxLength: Experiment.maxText,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(labelText: tr.experimentChange, helperText: tr.experimentChangeHint, errorText: errors['title']),
-              onChanged: (_) => fixing('title'),
+            child: LabeledField(
+              tr.experimentChange,
+              (label) => TextField(
+                enableIMEPersonalizedLearning: false,
+                key: const ValueKey('exp_title'),
+                controller: _title,
+                autofocus: true,
+                maxLength: Experiment.maxText,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(labelText: label, helperText: tr.experimentChangeHint, errorText: errors['title']),
+                onChanged: (_) => fixing('title'),
+              ),
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            enableIMEPersonalizedLearning: false,
-            key: const ValueKey('exp_hypothesis'),
-            controller: _hypothesis,
-            maxLength: Experiment.maxText,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: tr.experimentExpect, helperText: tr.experimentExpectHint),
+          LabeledField(
+            tr.experimentExpect,
+            (label) => TextField(
+              enableIMEPersonalizedLearning: false,
+              key: const ValueKey('exp_hypothesis'),
+              controller: _hypothesis,
+              maxLength: Experiment.maxText,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(labelText: label, helperText: tr.experimentExpectHint),
+            ),
           ),
           const SizedBox(height: 16),
-          Text(tr.whatToTrack, style: AppText.caption),
+          Heading(tr.whatToTrack),
           const SizedBox(height: 6),
           Wrap(
             spacing: 6,
             runSpacing: 4,
             children: [
               for (final m in ExperimentMetric.all)
-                ChoiceChip(
+                TitleChip(
+                  ExperimentMetric.labels[m]!,
                   key: ValueKey('metric_$m'),
-                  label: Text(ExperimentMetric.labels[m]!),
-                  selected: _metric == m,
+                                    selected: _metric == m,
                   onSelected: (_) => setState(() => _metric = m),
                 ),
             ],
@@ -218,9 +226,9 @@ class _NewExperimentScreenState extends State<NewExperimentScreen> with InputErr
                 runSpacing: 4,
                 children: [
                   for (final p in processes)
-                    ChoiceChip(
-                      label: Text(p.title),
-                      selected: _processId == p.id,
+                    TitleChip(
+                      p.title,
+                                            selected: _processId == p.id,
                       onSelected: (_) {
                         _processId = p.id;
                         fixing('process');
@@ -231,7 +239,7 @@ class _NewExperimentScreenState extends State<NewExperimentScreen> with InputErr
             FieldError(errors['process'], key: anchor('process')),
           ],
           const SizedBox(height: 16),
-          Text(tr.datesCaption, style: AppText.caption),
+          Heading(tr.datesCaption),
           const SizedBox(height: 6),
           OutlinedButton.icon(
             onPressed: _pickStart,
@@ -307,7 +315,7 @@ class _ExperimentScreenState extends State<ExperimentScreen> {
           dirty: () => _conclusion.text.trim() != (c.experimentById(widget.id)?.conclusion ?? '').trim(),
           child: Scaffold(
           appBar: AppBar(
-            title: Text(tr.experiment),
+            title: ScreenTitle(tr.experiment),
             backgroundColor: AppColors.panel,
             elevation: 0,
             actions: [IconButton(tooltip: tr.delete, icon: const Icon(Icons.delete_outline), onPressed: _remove)],
@@ -315,7 +323,7 @@ class _ExperimentScreenState extends State<ExperimentScreen> {
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Text(x.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+              Heading(x.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
               if (x.hypothesis.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(tr.expectation(x.hypothesis), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
@@ -329,7 +337,7 @@ class _ExperimentScreenState extends State<ExperimentScreen> {
               const SizedBox(height: 16),
               _comparison(x, r),
               const SizedBox(height: 16),
-              Text(tr.yourConclusion, style: AppText.caption),
+              Heading(tr.yourConclusion),
               TextField(
                 enableIMEPersonalizedLearning: false,
                 key: const ValueKey('exp_conclusion'),
@@ -380,7 +388,7 @@ class _ExperimentScreenState extends State<ExperimentScreen> {
         children: [
           AdaptivePair(
             children: [
-              for (final s in sides) _side(x, s.$1, s.$2),
+              for (final s in sides) MergeSemantics(child: _side(x, s.$1, s.$2)), // стороны рядом: иначе «До, После», потом числа вперемешку
               if (r.after == null) Text(tr.afterStarts(fmtDate(x.startedAt)), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
             ],
           ),
@@ -449,7 +457,7 @@ class _ExperimentScreenState extends State<ExperimentScreen> {
         Text(range, style: muted),
         const SizedBox(height: 6),
         if (x.metric == ExperimentMetric.energy) ...[
-          Text(e.energyKnown == 0 ? '—' : [for (var i = 1; i <= 5; i++) if (e.energy[i] != null) '$i×${e.energy[i]}'].join('  '),
+          Text(e.energyKnown == 0 ? '—' : energyDistribution(e.energy),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           Text(tr.ratingsOfEvents(e.energyKnown, e.events), style: muted),
         ] else ...[

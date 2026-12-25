@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../../core/utils.dart';
 import '../../models/life_event.dart';
 import '../../state/app_controller.dart';
+import '../widgets/adaptive_pair.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/event_dialog.dart';
 import '../widgets/process_ui.dart';
@@ -103,7 +104,7 @@ class _EventsScreenState extends State<EventsScreen> {
       appBar: AppBar(
         title: ListenableBuilder(
           listenable: c,
-          builder: (context, _) => Text(
+          builder: (context, _) => ScreenTitle(
             widget.processId != null
                 ? (c.processById(widget.processId!)?.title ?? tr.process)
                 : widget.goalId != null
@@ -267,12 +268,13 @@ class _EventTile extends StatelessWidget {
                 if (e.note.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(e.note, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                    child: Text(e.note, maxLines: tightLayout(context) ? 6 : 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
                   ),
               ],
             ),
           ),
           PopupMenuButton<String>(
+            tooltip: named(tr.actions, e.title),
             icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 18),
             onSelected: (v) => switch (v) {
               'edit' => onRevise(e),
@@ -310,13 +312,14 @@ class _TasksBlock extends StatelessWidget {
     final list = controller.openTasksFor(processId: processId, goalId: goalId);
     return Container(
       key: const ValueKey('tasks_block'),
-      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+      padding: const EdgeInsets.fromLTRB(2, 6, 2, 6),
       decoration: tileDecoration(radius: AppRadii.card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
+              const SizedBox(width: 12), // вровень с кружками задач: у них свой отступ внутри области нажатия
               Expanded(child: Text(list.isEmpty ? tr.noTasks : tr.tasksCount(list.length), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500))),
               TextButton.icon(
                 key: const ValueKey('block_add_task'),

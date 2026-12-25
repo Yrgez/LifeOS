@@ -76,7 +76,7 @@ void main() {
       expect(c.sets.length, 1);
       final m = c.muscles['chest']!;
       expect(m.lastTrainedAt, now);
-      expect(m.lastSets.first, '100кг × 5');
+      expect(m.lastSets.first, '100 кг × 5');
       expect(m.lastSets.length, lessThanOrEqualTo(6));
     });
 
@@ -146,7 +146,7 @@ void main() {
       c.restoreSet(removed);
       c.restoreSet(removed); // повторный вызов не создаёт дубль
       expect(c.sets.length, 1);
-      expect(c.muscles['chest']!.lastSets.first, '100кг × 5');
+      expect(c.muscles['chest']!.lastSets.first, '100 кг × 5');
     });
 
     test('миллион килограммов — опечатка', () async {
@@ -197,7 +197,7 @@ void main() {
       await c2.load();
       expect(c2.sets.length, 2);
       expect(c2.sets.last.muscleId, 'chest');
-      expect(c2.muscles['chest']!.lastSets.first, '100кг × 5');
+      expect(c2.muscles['chest']!.lastSets.first, '100 кг × 5');
     });
 
     test('журнал ограничен kMaxWorkoutSets: сверх предела подход не принимается, старые на месте', () async {

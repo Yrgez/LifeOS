@@ -364,7 +364,7 @@ void main() {
       await c2.load();
       expect(c2.sets.single.weight, 100);
       expect(c2.transactions.single.amount, 700);
-      expect(c2.muscles['chest']!.lastSets.first, '100кг × 5');
+      expect(c2.muscles['chest']!.lastSets.first, '100 кг × 5');
     });
 
     test('удаление подхода и операции доходит до базы', () async {

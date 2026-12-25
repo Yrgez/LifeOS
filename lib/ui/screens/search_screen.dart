@@ -154,10 +154,10 @@ class _SearchScreenState extends State<SearchScreen> {
               children: [
                 Text(meta, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                 const SizedBox(height: 2),
-                _highlighted(h.title.isEmpty ? '—' : h.title, tokens, const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                _highlighted(h.title.isEmpty ? '—' : h.title, tokens, const TextStyle(fontSize: 16, fontWeight: FontWeight.w600), maxLines: 8),
                 if (h.snippet.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  _highlighted(h.snippet, tokens, const TextStyle(color: AppColors.muted, fontSize: 13), maxLines: 2),
+                  _highlighted(h.snippet, tokens, const TextStyle(color: AppColors.muted, fontSize: 13), maxLines: 4),
                 ],
               ],
             ),
@@ -168,7 +168,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   /// Текст с выделенными словами запроса (жирным, без цвета — цвет только со смыслом).
-  static Widget _highlighted(String text, List<String> tokens, TextStyle style, {int maxLines = 1}) {
+  static Widget _highlighted(String text, List<String> tokens, TextStyle style, {required int maxLines}) {
     final n = normalizeSearch(text);
     final marks = List<bool>.filled(text.length, false);
     for (final t in tokens) {

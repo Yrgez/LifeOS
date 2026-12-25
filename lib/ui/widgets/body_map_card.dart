@@ -13,6 +13,7 @@ import '../painters/chart_painters.dart';
 import 'adaptive_pair.dart';
 import 'chart_semantics.dart';
 import 'log_set_dialog.dart';
+import 'section_header.dart';
 import 'segment_pill.dart';
 import '../../l10n/l10n.dart';
 
@@ -80,7 +81,7 @@ class BodyMapCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             runSpacing: 4,
             children: [
-              Text(tr.muscles, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+              Heading(tr.muscles, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
               // переключатель ракурса — «таблетка» из двух сегментов
               SegmentPill<bool>(
                 options: {true: tr.front, false: tr.back2},
@@ -134,7 +135,7 @@ class BodyMapCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // при крупном шрифте кнопка уходит под название: в узкой колонке слова рвались бы посередине
-                  if (largeText(context))
+                  if (tightLayout(context))
                     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [info, const SizedBox(height: 8), addSet])
                   else
                     Row(children: [Expanded(child: info), const SizedBox(width: 8), addSet]),

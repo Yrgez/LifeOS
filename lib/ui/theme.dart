@@ -34,6 +34,7 @@ class AppColors {
   static const raised = Color(0xFF1C1C1E); // плавающая панель, меню, тосты
   static const field = Color(0xFF0B0B0C); // поля ввода
   static const border = Color(0x14FFFFFF); // 8% белого — тонкая рамка плиток
+  static const fieldBorder = Color(0x5CFFFFFF); // 36% белого — рамка поля ввода: 3:1 к фону, само поле с ним сливается
   static const track = Color(0xFF2A2A2E); // дорожка прогресса, пустое кольцо — нейтральный серый, без синевы
 
   // текст и акцент
@@ -82,7 +83,7 @@ ThemeData buildAppTheme() {
   const pill = StadiumBorder();
   final fieldBorder = OutlineInputBorder(
     borderRadius: BorderRadius.circular(AppRadii.field),
-    borderSide: const BorderSide(color: Color(0x1FFFFFFF)),
+    borderSide: const BorderSide(color: AppColors.fieldBorder),
   );
   final base = ThemeData.dark(useMaterial3: true);
   return base.copyWith(
@@ -152,6 +153,7 @@ ThemeData buildAppTheme() {
       backgroundColor: Colors.transparent,
       selectedColor: const Color(0xFF3A3A3E),
       checkmarkColor: AppColors.text,
+      deleteIconColor: AppColors.text,
       labelStyle: const TextStyle(fontFamily: 'Inter', color: AppColors.text),
     ),
     dialogTheme: const DialogThemeData(

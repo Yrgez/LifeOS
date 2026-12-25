@@ -14,6 +14,7 @@ import '../widgets/confirm_dialog.dart';
 import '../widgets/form_dialog.dart';
 import '../widgets/toast.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/section_header.dart';
 
 /// Строка срока: «Интернет · 650 ₽ · завтра». Просрочка — словами и белым текстом вместо серого.
 Widget billDueLine(Bill b, DateTime due, DateTime now, {TextStyle? style}) {
@@ -108,7 +109,7 @@ class _BillsScreenState extends State<BillsScreen> {
         await _edit(context, b);
       case 'undo':
         final ok = await confirmDialog(context,
-            title: tr.billUndoPaymentQ, message: tr.billUndoPaymentMsg, confirmLabel: tr.billUndoPayment, danger: true);
+            title: tr.billUndoPaymentQ, message: tr.billUndoPaymentMsg, confirmLabel: tr.billUndoPayment, cancelLabel: tr.no, danger: true);
         if (ok) c.undoLastBillPayment(b.id);
       case 'archive':
         c.archiveBill(b.id, archived: b.archivedAt == null);
@@ -125,13 +126,13 @@ class _BillsScreenState extends State<BillsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr.secBills), backgroundColor: AppColors.panel, elevation: 0),
+      appBar: AppBar(title: ScreenTitle(tr.secBills), backgroundColor: AppColors.panel, elevation: 0),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('add_bill'),
         tooltip: tr.billNew,
         onPressed: () => _edit(context),
         icon: const Icon(Icons.add),
-        label: Text(tr.account, style: const TextStyle(fontWeight: FontWeight.bold)),
+        label: Text(tr.bill, style: const TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: ListenableBuilder(
         listenable: c,
@@ -171,8 +172,9 @@ class _BillsScreenState extends State<BillsScreen> {
     );
     final actions = <Widget>[
       if (due != null)
-        TextButton(key: ValueKey('pay_${b.id}'), onPressed: () => _pay(context, b, due), child: Text(tr.paid)),
+        TextButton(key: ValueKey('pay_${b.id}'), onPressed: () => _pay(context, b, due), child: Text(tr.paid, semanticsLabel: named(tr.paid, b.title))),
       PopupMenuButton<String>(
+        tooltip: named(tr.actions, b.title),
         icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 20),
         onSelected: (v) => _menu(context, b, v),
         itemBuilder: (_) => [
@@ -189,7 +191,7 @@ class _BillsScreenState extends State<BillsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
       decoration: tileDecoration(radius: AppRadii.card),
       // при крупном шрифте кнопки — под описанием: иначе название и срок рвутся посередине слова
-      child: largeText(context)
+      child: tightLayout(context)
           ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [info, Row(mainAxisAlignment: MainAxisAlignment.end, children: actions)])
           : Row(children: [Expanded(child: info), ...actions]),
     );

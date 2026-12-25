@@ -197,17 +197,22 @@ class _WealthScreenState extends State<WealthScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   children: [
-                    Expanded(child: Text(a.name, style: const TextStyle(fontSize: 13))),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(fmtCur(a.latest.amount), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                        Text(tr.snapshotOn(fmtDate(a.latest.at)), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-                      ],
+                    Expanded(
+                      child: LeadTrailing(
+                        gap: 2,
+                        lead: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(a.name, style: const TextStyle(fontSize: 13)),
+                            Text(tr.snapshotOn(fmtDate(a.latest.at)), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                          ],
+                        ),
+                        trailing: Text(fmtCur(a.latest.amount), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      ),
                     ),
                     PopupMenuButton<VoidCallback>(
                       key: ValueKey('account_menu_${a.id}'),
-                      tooltip: tr.accountActions,
+                      tooltip: named(tr.actions, a.name),
                       icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 18),
                       onSelected: (run) => run(),
                       itemBuilder: (_) => [
@@ -260,6 +265,7 @@ class _WealthScreenState extends State<WealthScreen> {
 
   Widget _salaryRow(int i) {
     final st = c.salaryHistory[i];
+    final name = '${st.year} · ${fmtCur(st.salary)}';
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(12, 2, 0, 2),
@@ -271,15 +277,15 @@ class _WealthScreenState extends State<WealthScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${st.year} · ${fmtCur(st.salary)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                if (st.role.isNotEmpty) Text(st.role, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                if (st.role.isNotEmpty) Text(st.role, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
               ],
             ),
           ),
-          IconButton(icon: const Icon(Icons.edit, size: 16, color: AppColors.muted), tooltip: tr.edit, onPressed: () => _addSalaryStepDialog(i)),
+          IconButton(icon: const Icon(Icons.edit, size: 16, color: AppColors.muted), tooltip: named(tr.edit, name), onPressed: () => _addSalaryStepDialog(i)),
           IconButton(
             icon: const Icon(Icons.close, size: 16, color: AppColors.muted),
-            tooltip: tr.pointDelete,
+            tooltip: named(tr.pointDelete, name),
             onPressed: () {
               final removed = c.removeSalaryStep(i);
               if (removed != null) showToast(context, tr.pointDeleted, action: tr.undo, onAction: () => c.insertSalaryStep(i, removed));
@@ -291,21 +297,24 @@ class _WealthScreenState extends State<WealthScreen> {
   }
 
   /// Поток месяца: факт по журналу операций; план — подписью ниже. Операций нет — так и сказано.
-  Widget _flowTile(String title, int fact, int plan, bool noTx, Color color) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: tileDecoration(radius: AppRadii.card),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('$title · ${isRussian ? monthNames[c.now.month - 1].toLowerCase() : monthShortName(c.now.month)}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-            const SizedBox(height: 6),
-            if (noTx)
-              Text(tr.noTransactions, style: const TextStyle(fontSize: 13, color: AppColors.muted))
-            else
-              // большая сумма уменьшается, а не переносится посередине
-              FittedBox(fit: BoxFit.scaleDown, child: Text(fmtCur(fact), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: color))),
-            if (plan > 0) Text(tr.planValue(fmtCur(plan)), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-          ],
+  /// Плитка читается целиком: иначе в ряду сначала звучали бы оба названия, потом обе суммы.
+  Widget _flowTile(String title, int fact, int plan, bool noTx, Color color) => MergeSemantics(
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: tileDecoration(radius: AppRadii.card),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('$title · ${isRussian ? monthNames[c.now.month - 1].toLowerCase() : monthShortName(c.now.month)}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+              const SizedBox(height: 6),
+              if (noTx)
+                Text(tr.noTransactions, style: const TextStyle(fontSize: 13, color: AppColors.muted))
+              else
+                // большая сумма уменьшается, а не переносится посередине
+                FittedBox(fit: BoxFit.scaleDown, child: Text(fmtCur(fact), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: color))),
+              if (plan > 0) Text(tr.planValue(fmtCur(plan)), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+            ],
+          ),
         ),
       );
 
@@ -325,7 +334,7 @@ class _WealthScreenState extends State<WealthScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(tr.dimMaterial, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
+                    TabTitle(tr.dimMaterial),
                     const SizedBox(height: 2),
                     Text(tr.materialSubtitle, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                   ],
@@ -409,11 +418,10 @@ class _WealthScreenState extends State<WealthScreen> {
         else
           Container(
             padding: const EdgeInsets.all(16),
-            height: 200,
             decoration: tileDecoration(radius: AppRadii.card),
             child: ChartSemantics(
               label: tr.salaryChart([for (final st in steps) '${st.year} — ${fmtCur(st.salary)}'].join(', ')),
-              child: CustomPaint(size: Size.infinite, painter: SalaryLineChartPainter(steps: steps)),
+              child: SizedBox(height: 166, width: double.infinity, child: CustomPaint(painter: SalaryLineChartPainter(steps: steps))),
             ),
           ),
         const SizedBox(height: 8),

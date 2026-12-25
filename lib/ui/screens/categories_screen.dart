@@ -83,7 +83,7 @@ class CategoriesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr.categoriesAndRules), backgroundColor: AppColors.panel, elevation: 0),
+      appBar: AppBar(title: ScreenTitle(tr.categoriesAndRules), backgroundColor: AppColors.panel, elevation: 0),
       body: ListenableBuilder(
         listenable: c,
         builder: (context, _) {
@@ -115,10 +115,10 @@ class CategoriesScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text('${quoted(r.pattern)} → ${finCategory(r.categoryId)?.name ?? tr.categoryDeleted}',
-                            maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                            maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
                       ),
                       IconButton(
-                        tooltip: tr.ruleDelete,
+                        tooltip: named(tr.ruleDelete, quoted(r.pattern)),
                         icon: const Icon(Icons.close, size: 18, color: AppColors.muted),
                         onPressed: () => _removeRule(context, i, r),
                       ),
@@ -158,7 +158,7 @@ class CategoriesScreen extends StatelessWidget {
           onTap: () => _editCategory(context, x),
           trailing: TextButton(
             onPressed: () => c.archiveCategory(x.id, archived: !archived),
-            child: Text(archived ? tr.restore : tr.archive),
+            child: Text(archived ? tr.restore : tr.archive, semanticsLabel: named(archived ? tr.restore : tr.archive, x.name)),
           ),
         ),
       ),

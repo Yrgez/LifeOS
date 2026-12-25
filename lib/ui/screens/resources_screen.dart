@@ -11,6 +11,7 @@ import '../widgets/event_dialog.dart';
 import '../widgets/process_ui.dart';
 import 'events_screen.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/section_header.dart';
 
 /// Ресурсы: куда за период ушли время, деньги и энергия — по измерениям и процессам.
 /// Без единого индекса и без «оценок»: только суммы указанного и честный счёт неуказанного.
@@ -31,7 +32,7 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr.resources),
+        title: ScreenTitle(tr.resources),
         backgroundColor: AppColors.panel,
         elevation: 0,
       ),
@@ -185,16 +186,21 @@ class _ResourcesScreenState extends State<ResourcesScreen> {
         if (b.byProcess.isEmpty)
           Text(tr.noProcessEvents, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
         for (final s in b.byProcess)
-          InkWell(
-            onTap: titles.containsKey(s.processId)
-                ? () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EventsScreen(controller: c, processId: s.processId)))
-                : null,
-            child: _Bar(
-              label: titles[s.processId] ?? tr.processDeleted,
-              value: s.summary.minutes,
-              max: maxMin,
-              color: AppColors.muted, // одна нейтральная заливка: процесс опознаётся подписью, а не цветом
-              text: resourceLine(s.summary),
+          MergeSemantics(
+            child: InkWell(
+              onTap: titles.containsKey(s.processId)
+                  ? () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EventsScreen(controller: c, processId: s.processId)))
+                  : null,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48), // область нажатия
+                child: _Bar(
+                  label: titles[s.processId] ?? tr.processDeleted,
+                  value: s.summary.minutes,
+                  max: maxMin,
+                  color: AppColors.muted, // одна нейтральная заливка: процесс опознаётся подписью, а не цветом
+                  text: resourceLine(s.summary),
+                ),
+              ),
             ),
           ),
         if (b.withoutProcess.events > 0 && b.byProcess.isNotEmpty)
@@ -215,18 +221,20 @@ class _Card extends StatelessWidget {
   const _Card({required this.title, required this.children});
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: tileDecoration(radius: AppRadii.card),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: const TextStyle(color: AppColors.muted, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
-            const SizedBox(height: 8),
-            ...children,
-          ],
+  Widget build(BuildContext context) => HeadedBlock(
+    child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: tileDecoration(radius: AppRadii.card),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Heading(title),
+              const SizedBox(height: 8),
+              ...children,
+            ],
+          ),
         ),
-      );
+  );
 }
 
 class _Sub extends StatelessWidget {
@@ -252,35 +260,42 @@ class _Bar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
-              const SizedBox(width: 8),
-              // переносится, а не обрезается: «указано в 1 из 3» — часть числа
-              Flexible(flex: 2, child: Text(text, textAlign: TextAlign.end, style: const TextStyle(color: AppColors.muted, fontSize: 11))),
-            ],
-          ),
-          const SizedBox(height: 3),
-          LayoutBuilder(
-            builder: (context, box) => Container(
-              height: 8,
-              width: box.maxWidth,
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(AppRadii.bar)),
-              alignment: Alignment.centerLeft,
-              child: value <= 0
-                  ? null
-                  : Container(
-                      width: (box.maxWidth * f).clamp(4.0, box.maxWidth),
-                      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadii.bar)),
-                    ),
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // не помещается рядом — значение встаёт под подписью: ни имя, ни «указано в 1 из 3» не обрезаются
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  Text(label, style: const TextStyle(fontSize: 13)),
+                  Text(text, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 3),
+            LayoutBuilder(
+              builder: (context, box) => Container(
+                height: 8,
+                width: box.maxWidth,
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(AppRadii.bar)),
+                alignment: Alignment.centerLeft,
+                child: value <= 0
+                    ? null
+                    : Container(
+                        width: (box.maxWidth * f).clamp(4.0, box.maxWidth),
+                        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadii.bar)),
+                      ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -4,9 +4,11 @@ import '../theme.dart';
 import '../../core/utils.dart';
 import '../../models/day_checkin.dart';
 import '../../state/app_controller.dart';
+import '../widgets/adaptive_pair.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/toast.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/section_header.dart';
 
 /// «Сегодня», «Вчера» или дата — о каком дне отметка.
 String checkInDayLabel(DateTime day, DateTime now) {
@@ -124,17 +126,17 @@ class _CheckInScreenState extends State<CheckInScreen> {
     return UnsavedGuard(
       dirty: () => _dirty,
       child: Scaffold(
-      appBar: AppBar(title: Text('${checkInDayLabel(widget.day, c.now)} · ${fmtDate(widget.day)}'), backgroundColor: AppColors.panel, elevation: 0),
+      appBar: AppBar(title: ScreenTitle('${checkInDayLabel(widget.day, c.now)} · ${fmtDate(widget.day)}'), backgroundColor: AppColors.panel, elevation: 0),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          Text(tr.remCheckinTitle, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+          Heading(tr.remCheckinTitle, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           RatingPicker(value: _rating, onSelected: (r) => setState(() => _rating = _rating == r ? null : r)),
           const SizedBox(height: 6),
           Text(DayCheckIn.ratingHint, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 24),
-          Text(tr.tagsCaption, style: AppText.caption),
+          Heading(tr.tagsCaption),
           const SizedBox(height: 4),
           Text(tr.tagsHelp, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 8),
@@ -143,8 +145,18 @@ class _CheckInScreenState extends State<CheckInScreen> {
             runSpacing: 6,
             children: [
               for (final t in _tags)
-                InputChip(key: ValueKey('tag_on_$t'), label: Text(t), selected: true, showCheckmark: false, onDeleted: () => setState(() => _tags.remove(t))),
-              for (final t in suggestions) ActionChip(key: ValueKey('tag_add_$t'), label: Text(t), onPressed: () => _addTag(t)),
+                InputChip(
+                  key: ValueKey('tag_on_$t'),
+                  label: chipTitle(context, t, reserve: 24),
+                  selected: true,
+                  showCheckmark: false,
+                  // крестик не растёт с высотой метки, но остаётся нажимаемым
+                  deleteIcon: const Icon(Icons.close, size: 16),
+                  deleteIconBoxConstraints: tightLayout(context) ? const BoxConstraints(minWidth: 48, maxWidth: 48, maxHeight: 16) : null,
+                  deleteButtonTooltipMessage: named(tr.delete, t),
+                  onDeleted: () => setState(() => _tags.remove(t)),
+                ),
+              for (final t in suggestions) ActionChip(key: ValueKey('tag_add_$t'), label: chipTitle(context, t), onPressed: () => _addTag(t)),
             ],
           ),
           TextField(
@@ -161,7 +173,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
             onSubmitted: _addTag,
           ),
           const SizedBox(height: 12),
-          Text(tr.noteCaption, style: AppText.caption),
+          Heading(tr.noteCaption),
           TextField(
             enableIMEPersonalizedLearning: false,
             key: const ValueKey('checkin_note'),

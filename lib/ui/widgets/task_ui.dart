@@ -6,6 +6,7 @@ import '../../models/day_snapshot.dart' show dayFromKey;
 import '../../models/life_event.dart';
 import '../../models/life_task.dart';
 import '../../state/app_controller.dart';
+import 'adaptive_pair.dart';
 import 'confirm_dialog.dart';
 import 'event_dialog.dart';
 import 'form_dialog.dart';
@@ -57,7 +58,7 @@ class TaskRow extends StatelessWidget {
         if (context.mounted) await showTaskSheet(context, c, initial: task);
       case 'cancel':
         final ok = await confirmDialog(context,
-            title: tr.taskCancelQ, message: tr.taskCancelMsg(task.title), confirmLabel: tr.taskCancel);
+            title: tr.taskCancelQ, message: tr.taskCancelMsg(task.title), confirmLabel: tr.taskCancel, cancelLabel: tr.no);
         if (ok) c.cancelTask(task.id);
     }
   }
@@ -76,44 +77,46 @@ class TaskRow extends StatelessWidget {
       if (task.minutes != null) tr.approxMinutes(task.minutes),
       if (task.postponed > 0) tr.postponedN(task.postponed),
     ];
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(task.title, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16)),
+        if (meta.isNotEmpty) Text(meta.join(' · '), maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+      ],
+    );
+    final done = IconButton(
+      key: ValueKey('task_done_${task.id}'),
+      tooltip: named(tr.done, task.title),
+      onPressed: () => _done(context),
+      icon: const Icon(Icons.radio_button_unchecked, color: AppColors.muted),
+    );
+    final menu = PopupMenuButton<String>(
+      key: ValueKey('task_menu_${task.id}'),
+      tooltip: named(tr.actions, task.title),
+      icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 20),
+      onSelected: (v) => _menu(context, v),
+      itemBuilder: (_) => [
+        if (day != today) PopupMenuItem(value: 'today', child: Text(tr.forToday)),
+        PopupMenuItem(value: 'tomorrow', child: Text(tr.forTomorrow)),
+        PopupMenuItem(value: 'date', child: Text(tr.forDate)),
+        if (day != null) PopupMenuItem(value: 'someday', child: Text(tr.noDateCap)),
+        PopupMenuItem(value: 'edit', child: Text(tr.edit)),
+        PopupMenuItem(value: 'cancel', child: Text(tr.taskCancel)),
+      ],
+    );
     return InkWell(
       key: ValueKey('task_${task.id}'),
       onTap: () => showTaskSheet(context, c, initial: task),
       borderRadius: BorderRadius.circular(AppRadii.small),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            IconButton(
-              key: ValueKey('task_done_${task.id}'),
-              tooltip: tr.done,
-              onPressed: () => _done(context),
-              icon: const Icon(Icons.radio_button_unchecked, color: AppColors.muted),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(task.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16)),
-                  if (meta.isNotEmpty) Text(meta.join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-                ],
-              ),
-            ),
-            PopupMenuButton<String>(
-              key: ValueKey('task_menu_${task.id}'),
-              icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 20),
-              onSelected: (v) => _menu(context, v),
-              itemBuilder: (_) => [
-                if (day != today) PopupMenuItem(value: 'today', child: Text(tr.forToday)),
-                PopupMenuItem(value: 'tomorrow', child: Text(tr.forTomorrow)),
-                PopupMenuItem(value: 'date', child: Text(tr.forDate)),
-                if (day != null) PopupMenuItem(value: 'someday', child: Text(tr.noDateCap)),
-                PopupMenuItem(value: 'edit', child: Text(tr.edit)),
-                PopupMenuItem(value: 'cancel', child: Text(tr.taskCancel)),
-              ],
-            ),
-          ],
-        ),
+        // крупным шрифтом кнопки — под текстом: между ними длинному слову не хватает места
+        child: tightLayout(context)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 0), child: text), Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [done, menu])],
+              )
+            : Row(children: [done, Expanded(child: text), menu]),
       ),
     );
   }
@@ -213,15 +216,18 @@ class _TaskSheetState extends State<_TaskSheet> with InputErrors {
       children: [
         KeyedSubtree(
           key: anchor('title'),
-          child: TextField(
-            enableIMEPersonalizedLearning: false,
-            key: const ValueKey('task_title'),
-            controller: _title,
-            autofocus: !editing,
-            maxLength: LifeTask.maxTitle,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: tr.whatToDo, errorText: errors['title'], counterText: ''),
-            onChanged: (_) => fixing('title'),
+          child: LabeledField(
+            tr.whatToDo,
+            (label) => TextField(
+              enableIMEPersonalizedLearning: false,
+              key: const ValueKey('task_title'),
+              controller: _title,
+              autofocus: !editing,
+              maxLength: LifeTask.maxTitle,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(labelText: label, errorText: errors['title'], counterText: ''),
+              onChanged: (_) => fixing('title'),
+            ),
           ),
         ),
         if (!editing) ...[
@@ -280,23 +286,29 @@ class _TaskSheetState extends State<_TaskSheet> with InputErrors {
         ),
         FieldError(errors['dims']),
         const SizedBox(height: 12),
-        TextField(
-          enableIMEPersonalizedLearning: false,
-          key: anchor('minutes'),
-          controller: _minutes,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(labelText: tr.timeMin, helperText: tr.approxOptional, errorText: errors['minutes']),
-          onChanged: (_) => fixing('minutes'),
+        LabeledField(
+          tr.timeMin,
+          (label) => TextField(
+            enableIMEPersonalizedLearning: false,
+            key: anchor('minutes'),
+            controller: _minutes,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: label, helperText: tr.approxOptional, errorText: errors['minutes']),
+            onChanged: (_) => fixing('minutes'),
+          ),
         ),
         const SizedBox(height: 12),
-        TextField(
-          enableIMEPersonalizedLearning: false,
-          controller: _note,
-          maxLines: 3,
-          minLines: 1,
-          maxLength: LifeTask.maxNote,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(labelText: tr.note, helperText: tr.optional, counterText: ''),
+        LabeledField(
+          tr.note,
+          (label) => TextField(
+            enableIMEPersonalizedLearning: false,
+            controller: _note,
+            maxLines: 3,
+            minLines: 1,
+            maxLength: LifeTask.maxNote,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(labelText: label, helperText: tr.optional, counterText: ''),
+          ),
         ),
       ],
     );
