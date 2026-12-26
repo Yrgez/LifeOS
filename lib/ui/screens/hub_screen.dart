@@ -34,6 +34,7 @@ import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'tasks_screen.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/section_header.dart';
 
 /// Вкладка «Сегодня» (PRESENT): плитки состояния дня, идущие процессы, ресурсы недели. Отсюда же — запись события.
 class HubScreen extends StatelessWidget {
@@ -60,8 +61,6 @@ class HubScreen extends StatelessWidget {
           // дата — над заголовком во всю ширину: кнопки справа её не обрезают
           Text(
             '${c.userName.isEmpty ? '' : '${c.userName} · '}${_weekday(now)}, ${dayMonth(now)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             key: const ValueKey('today_date'),
             style: const TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w500),
           ),
@@ -69,12 +68,9 @@ class HubScreen extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(tr.tabToday, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8)),
-                ),
+                child: TabTitle(tr.tabToday),
               ),
+              const SizedBox(width: 8),
               _RoundButton(
                 key: const ValueKey('open_search'),
                 icon: Icons.search,
@@ -188,7 +184,7 @@ class HubScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(x.title, style: _label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(x.title, style: _label, maxLines: 4, overflow: TextOverflow.ellipsis),
                         const SizedBox(height: 2),
                         Text(tr.experimentStageLine(experimentStage(x, now)), style: _sub),
                       ],
@@ -369,13 +365,13 @@ class _StepsTile extends StatelessWidget {
           const SizedBox(height: 28),
           Text(tr.steps, style: _label),
           const SizedBox(height: 2),
-          Text(goal == null ? src : tr.goalSource(fmtMoney(goal), src), style: _sub, maxLines: 2),
+          Text(goal == null ? src : tr.goalSource(fmtMoney(goal), src), style: _sub),
           // цель не поставлена — и полосы нет: мерить не от чего
           if (goal != null) ...[
             const SizedBox(height: 8),
             ClipRRect(
               borderRadius: BorderRadius.circular(AppRadii.bar),
-              child: LinearProgressIndicator(value: ((steps ?? 0) / goal).clamp(0.0, 1.0), minHeight: 4),
+              child: ExcludeSemantics(child: LinearProgressIndicator(value: ((steps ?? 0) / goal).clamp(0.0, 1.0), minHeight: 4)),
             ),
           ],
         ],
@@ -434,7 +430,7 @@ class _ProcessesTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(tr.processDots(top.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: _sub),
+          Text(tr.processDots(top.title), maxLines: 4, overflow: TextOverflow.ellipsis, style: _sub),
           const SizedBox(height: 10),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start, // подписи месяцев на одной линии при разном числе рядов точек
@@ -463,7 +459,7 @@ class _ProcessesTile extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(p.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: _label),
+                          Text(p.title, maxLines: 4, overflow: TextOverflow.ellipsis, style: _label),
                           Text(_processLine(p, acts[p.id]!, c), style: _sub),
                         ],
                       ),
@@ -496,33 +492,39 @@ class _MonthDots extends StatelessWidget {
     final n = DateTime(month.year, month.month + 1, 0).day;
     final isCurrent = month.year == today.year && month.month == today.month;
     final shown = isCurrent ? today.day : n; // будущие дни не рисуются
-    return Column(
-      children: [
-        // название месяца — одной строкой: при крупном шрифте чуть сжимается, а не рвётся («Сентяб-рь»)
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(monthNames[month.month - 1], maxLines: 1, style: const TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w500)),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: 7 * 6 + 6 * 4, // ровно 7 точек в ряд, как неделя
-          child: Wrap(
-            spacing: 4,
-            runSpacing: 4,
-            children: [
-              for (var d = 1; d <= shown; d++)
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: active.contains(dayKey(DateTime(month.year, month.month, d))) ? AppColors.text : const Color(0xFF3A3A3E),
-                  ),
-                ),
-            ],
+    final marked = [for (var d = 1; d <= shown; d++) if (active.contains(dayKey(DateTime(month.year, month.month, d)))) d].length;
+    // точек программа чтения экрана не видит — называет, сколько дней отмечено
+    return Semantics(
+      label: named(monthNames[month.month - 1], tr.daysCount(marked)),
+      excludeSemantics: true,
+      child: Column(
+        children: [
+          // название месяца — одной строкой: при крупном шрифте чуть сжимается, а не рвётся («Сентяб-рь»)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(monthNames[month.month - 1], maxLines: 1, style: const TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w500)),
           ),
-        ),
-      ],
+          const SizedBox(height: 8),
+          SizedBox(
+            width: 7 * 6 + 6 * 4, // ровно 7 точек в ряд, как неделя
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                for (var d = 1; d <= shown; d++)
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: active.contains(dayKey(DateTime(month.year, month.month, d))) ? AppColors.text : const Color(0xFF3A3A3E),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -556,7 +558,7 @@ class _ResourcesTile extends StatelessWidget {
               ],
             ),
             trailing: Column(
-              crossAxisAlignment: largeText(context) ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+              crossAxisAlignment: tightLayout(context) ? CrossAxisAlignment.start : CrossAxisAlignment.end,
               children: [
                 Text(t.minutesKnown > 0 ? fmtMinutes(t.minutes) : '—', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -0.4)),
                 if (t.moneyKnown > 0) Text(fmtCur(t.money), style: _sub),
@@ -604,7 +606,7 @@ class _HealthScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr.dayHealth)),
+        appBar: AppBar(title: ScreenTitle(tr.dayHealth)),
         body: ListenableBuilder(
           listenable: controller,
           builder: (context, _) => ListView(padding: const EdgeInsets.all(16), children: [HealthCard(controller: controller)]),
@@ -697,7 +699,7 @@ class _BackupReminder extends StatelessWidget {
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [Text(title, style: _label), Text(sub, style: _sub, maxLines: 2, overflow: TextOverflow.ellipsis)],
+                      children: [Text(title, style: _label), Text(sub, style: _sub)], // причина сбоя — целиком
                     ),
                   ),
                   const Icon(Icons.chevron_right, color: AppColors.muted),
@@ -765,7 +767,7 @@ class _CheckInTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     [if (done.rating != null) tr.ofCount(done.rating, DayCheckIn.maxRating), ...done.tags].join(' · '),
-                    maxLines: 1,
+                    maxLines: 4,
                     overflow: TextOverflow.ellipsis,
                     style: _label,
                   ),

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 
 /// Переключатель-«таблетка» из нескольких сегментов («Спереди | Сзади», «7 дн | 8 нед»).
-/// Выглядит компактно, но область нажатия каждого сегмента — не меньше 48 px в высоту (рекомендация Android),
+/// Выглядит компактно, но область нажатия каждого сегмента — не меньше 48×48 px (рекомендация Android),
 /// а программа чтения экрана слышит кнопку, её название и выбран ли сегмент.
 class SegmentPill<T> extends StatelessWidget {
   final Map<T, String> options;
@@ -88,8 +88,9 @@ class SegmentPill<T> extends StatelessWidget {
         key: keyPrefix == null ? null : ValueKey('$keyPrefix$v'),
         behavior: HitTestBehavior.opaque,
         onTap: () => onChanged(v),
-        child: SizedBox(
+        child: Container(
           height: double.infinity,
+          constraints: const BoxConstraints(minWidth: _minTap),
           child: Center(
             child: Container(
               height: h,

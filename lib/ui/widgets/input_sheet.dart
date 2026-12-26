@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import 'confirm_dialog.dart';
+import 'section_header.dart';
 import '../../l10n/l10n.dart';
 
 /// Лист ввода во всю высоту содержимого, клавиатура его поднимает. true — записано.
@@ -14,6 +15,7 @@ Future<bool> showInputSheet(BuildContext context, WidgetBuilder builder) async =
       useSafeArea: true,
       enableDrag: false, // потянутый вниз лист закрылся бы в обход вопроса о введённом
       showDragHandle: false,
+      barrierLabel: tr.close, // иначе фон под листом программа чтения экрана зовёт «Маска»
       builder: builder,
     ) ??
     false;
@@ -88,7 +90,7 @@ class _InputSheetState extends State<InputSheet> {
                       children: [
                         Row(
                           children: [
-                            Expanded(child: Text(widget.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -0.4))),
+                            Expanded(child: Heading(widget.title, level: 1, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -0.4))),
                             IconButton(
                               tooltip: tr.close,
                               onPressed: () => Navigator.maybePop(context),

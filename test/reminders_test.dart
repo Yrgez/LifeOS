@@ -85,7 +85,7 @@ void main() {
       ];
       final p = planReminders(now: DateTime(2026, 11, 18, 8), prefs: const ReminderPrefs(bills: true), checkedDays: {}, bills: bills, privateBills: true);
       expect([for (final r in p.where((r) => r.at.month == 11)) '${r.at.day}.${r.at.hour} ${r.title}: ${r.body}'], [
-        '18.10 Счёт просрочен: Подробности — в приложении',
+        '18.10 1 счёт просрочен: Подробности — в приложении',
         '19.10 2 счёта к оплате завтра: Подробности — в приложении',
         '20.10 2 счёта к оплате сегодня: Подробности — в приложении',
       ]);

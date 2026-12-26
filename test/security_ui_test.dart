@@ -114,7 +114,7 @@ void main() {
   group('экран блокировки', () {
     testWidgets('биометрия подтверждена — приложение открывается само', (tester) async {
       final e = await boot(tester, lockEnabled: true);
-      expect(find.text('Catenna заблокирован'), findsNothing);
+      expect(find.text('Приложение заблокировано'), findsNothing);
       expect(hubVisible(), findsOneWidget);
       expect(e.auth.calls, 1);
       await shutdown(tester, e);
@@ -122,13 +122,13 @@ void main() {
 
     testWidgets('запрос отменён — содержимое закрыто, кнопка разблокирует', (tester) async {
       final e = await boot(tester, lockEnabled: true, firstAuth: AuthOutcome.cancelled);
-      expect(find.text('Catenna заблокирован'), findsOneWidget);
+      expect(find.text('Приложение заблокировано'), findsOneWidget);
       expect(hubVisible(), findsNothing); // под слоем блокировки содержимое недоступно
 
       e.auth.nextOutcome = AuthOutcome.success;
       await tester.tap(find.text('Разблокировать'));
       await tester.pumpAndSettle();
-      expect(find.text('Catenna заблокирован'), findsNothing);
+      expect(find.text('Приложение заблокировано'), findsNothing);
       expect(hubVisible(), findsOneWidget);
       await shutdown(tester, e);
     });
@@ -136,7 +136,7 @@ void main() {
     testWidgets('под экраном блокировки содержимое недоступно и TalkBack, и клавиатуре', (tester) async {
       final semantics = tester.ensureSemantics();
       final e = await boot(tester, lockEnabled: true, firstAuth: AuthOutcome.cancelled);
-      expect(find.text('Catenna заблокирован'), findsOneWidget);
+      expect(find.text('Приложение заблокировано'), findsOneWidget);
       // дерево специальных возможностей: из приложения под блокировкой — ничего (вкладки, тексты, кнопки)
       expect(find.bySemanticsLabel(RegExp('Сегодня|Тело|Разум|Хроника')), findsNothing);
       // фокус клавиатуры не уходит под блокировку
@@ -161,7 +161,7 @@ void main() {
       e.auth.nextOutcome = AuthOutcome.cancelled;
       e.lock.onLifecycle(AppLifecycleState.paused);
       await tester.pumpAndSettle();
-      expect(find.text('Catenna заблокирован'), findsOneWidget);
+      expect(find.text('Приложение заблокировано'), findsOneWidget);
       expect(hubVisible(), findsNothing);
       await shutdown(tester, e);
     });
@@ -173,7 +173,7 @@ void main() {
       e.auth.nextOutcome = AuthOutcome.cancelled;
       e.lock.onLifecycle(AppLifecycleState.paused);
       await tester.pumpAndSettle();
-      expect(find.text('Catenna заблокирован'), findsOneWidget);
+      expect(find.text('Приложение заблокировано'), findsOneWidget);
       expect(find.text('Настройки').hitTestable(), findsNothing);
       await shutdown(tester, e);
     });
@@ -333,7 +333,7 @@ void main() {
       e.auth.nextOutcome = AuthOutcome.cancelled;
       await tester.tap(find.text('Заблокировать сейчас'));
       await tester.pumpAndSettle();
-      expect(find.text('Catenna заблокирован'), findsOneWidget);
+      expect(find.text('Приложение заблокировано'), findsOneWidget);
       await shutdown(tester, e);
     });
 
@@ -571,7 +571,7 @@ void main() {
     });
 
     Future<void> importText(WidgetTester tester, String text) async {
-      await tester.tap(find.text('Копия из буфера обмена'));
+      await tester.tap(find.text('Восстановить из буфера обмена'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), text);
       await tester.tap(find.text('Далее'));

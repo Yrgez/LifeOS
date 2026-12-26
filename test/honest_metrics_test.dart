@@ -46,7 +46,7 @@ void main() {
 
     test('округлённая подпись', () {
       expect(fmtHoursLeft(5), '≈ 5 ч');
-      expect(fmtHoursLeft(50), '≈ 2 дн');
+      expect(fmtHoursLeft(50), '≈ 2 дн.');
     });
 
     test('контроллер: подход переводит мышцу в восстанавливающиеся', () async {

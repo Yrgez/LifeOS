@@ -15,6 +15,7 @@ import 'chart_semantics.dart';
 import 'form_dialog.dart';
 import 'toast.dart';
 import '../../l10n/l10n.dart';
+import 'section_header.dart';
 
 /// Вес, ИМТ и цель по весу. Только факты: последний замер с датой, изменение с датой, от которой оно считается,
 /// ИМТ с категорией ВОЗ и оговоркой. Без оценок «хорошо/плохо» — цель задаёт человек.
@@ -137,67 +138,69 @@ class BodyMetrics extends StatelessWidget {
         const SizedBox(height: 12),
         _Tile(
           key: const ValueKey('body_goal_tile'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // при крупном шрифте кнопка — под заголовком: иначе заголовок рвётся посередине слова
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(tr.weightGoal, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-                  TextButton.icon(
-                    key: const ValueKey('add_weight'),
-                    onPressed: () => _addWeight(context),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: Text(tr.measurement),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Container(
-                decoration: BoxDecoration(color: AppColors.field, borderRadius: BorderRadius.circular(AppRadii.pill), border: Border.all(color: AppColors.border)),
-                child: Row(
+          child: HeadedBlock(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // при крупном шрифте кнопка — под заголовком: иначе заголовок рвётся посередине слова
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    for (final g in BodyGoal.all)
-                      Expanded(
-                        child: Semantics(
-                          button: true,
-                          selected: c.bodyGoal == g,
-                          label: BodyGoal.labels[g],
-                          hint: c.bodyGoal == g ? tr.tapAgainToClear : null,
-                          onTap: () => c.setBodyGoal(c.bodyGoal == g ? null : g),
-                          excludeSemantics: true,
-                          child: GestureDetector(
-                            key: ValueKey('goal_$g'),
-                            behavior: HitTestBehavior.opaque,
-                            // повторное нажатие снимает цель
+                    Heading(tr.weightGoal, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                    TextButton.icon(
+                      key: const ValueKey('add_weight'),
+                      onPressed: () => _addWeight(context),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text(tr.measurement),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  decoration: BoxDecoration(color: AppColors.field, borderRadius: BorderRadius.circular(AppRadii.pill), border: Border.all(color: AppColors.border)),
+                  child: Row(
+                    children: [
+                      for (final g in BodyGoal.all)
+                        Expanded(
+                          child: Semantics(
+                            button: true,
+                            selected: c.bodyGoal == g,
+                            label: BodyGoal.labels[g],
+                            hint: c.bodyGoal == g ? tr.tapAgainToClear : null,
                             onTap: () => c.setBodyGoal(c.bodyGoal == g ? null : g),
-                            // область нажатия 48 px, видимый сегмент — с отступом 3 px внутри таблетки
-                            child: Padding(
-                              padding: const EdgeInsets.all(3),
-                              child: Container(
-                                height: 42,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(color: c.bodyGoal == g ? AppColors.accent : Colors.transparent, borderRadius: BorderRadius.circular(AppRadii.pill)),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    BodyGoal.labels[g]!,
-                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: c.bodyGoal == g ? Colors.black : AppColors.muted),
+                            excludeSemantics: true,
+                            child: GestureDetector(
+                              key: ValueKey('goal_$g'),
+                              behavior: HitTestBehavior.opaque,
+                              // повторное нажатие снимает цель
+                              onTap: () => c.setBodyGoal(c.bodyGoal == g ? null : g),
+                              // область нажатия 48 px, видимый сегмент — с отступом 3 px внутри таблетки
+                              child: Padding(
+                                padding: const EdgeInsets.all(3),
+                                child: Container(
+                                  height: 42,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(color: c.bodyGoal == g ? AppColors.accent : Colors.transparent, borderRadius: BorderRadius.circular(AppRadii.pill)),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      BodyGoal.labels[g]!,
+                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: c.bodyGoal == g ? Colors.black : AppColors.muted),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(tr.weightGoalHelp, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-            ],
+                const SizedBox(height: 8),
+                Text(tr.weightGoalHelp, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+              ],
+            ),
           ),
         ),
       ],
@@ -231,7 +234,7 @@ class _WeightHistoryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     return Scaffold(
-      appBar: AppBar(title: Text(tr.weightMeasurements)),
+      appBar: AppBar(title: ScreenTitle(tr.weightMeasurements)),
       body: ListenableBuilder(
         listenable: c,
         builder: (context, _) {
@@ -253,7 +256,7 @@ class _WeightHistoryScreen extends StatelessWidget {
                     Expanded(child: Text(fmtKg(w.kg), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
                     Text('${fmtDate(w.at)}${w.source == 'health' ? ' · Health Connect' : ''}', style: _sub),
                     IconButton(
-                      tooltip: tr.measurementDelete,
+                      tooltip: named(tr.measurementDelete, '${fmtKg(w.kg)}, ${fmtDate(w.at)}'),
                       icon: const Icon(Icons.close, size: 18, color: AppColors.muted),
                       onPressed: () {
                         final removed = c.removeWeight(w.id);

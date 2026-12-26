@@ -31,11 +31,12 @@ lib/
     screens/                   hub (Сегодня), gym (Тело), mind (Разум), wealth (Материальное), chronicle (Хроника); graph, journal, finance,
     events, processes, resources, settings, onboarding — открываются из вкладок
     widgets/                   body_map_card, health_card, comparison_card, goals_ui, graph_panels, form_dialog,
-                               input_sheet (лист ввода), log_set_dialog, event_dialog, process_ui, task_ui, section_header (заголовок секции
-                               и фильтры), storage_banner, backup_actions, health_actions, confirm_dialog, toast,
+                               input_sheet (лист ввода), log_set_dialog, event_dialog, process_ui, task_ui, section_header (заголовки
+                               для программы чтения экрана и фильтры), adaptive_pair (узкий экран и крупный шрифт), storage_banner, backup_actions, health_actions, confirm_dialog, toast,
                                tap_shield (второе касание не проходит под закрывшееся окно)
     painters/                  chart_painters, body_painter, graph_painter, anatomy_geometry
-test/                          юнит-тесты логики и хранилищ; ui_flows_test — сценарии экранов (нажатие → диалог → данные);
+test/                          юнит-тесты логики и хранилищ; scenes — экраны и окна с данными для large_text_test и screen_reader_test;
+                               ui_flows_test — сценарии экранов (нажатие → диалог → данные);
                                platform_adapters_test — адаптеры плагинов (каналы сверяются с Java); scale_test — журналы на пределе
 integration_test/              на настоящем Android (эмулятор в CI): SQLCipher, Keystore, нативные каналы, системные окна файлов, запуск main()
 .github/scripts/               release_smoke.sh — CI ставит собранный release APK на Android 12 и проверяет запуск и напоминания (и в режиме сна);
@@ -241,10 +242,12 @@ docs/SECURITY_SETUP.md         настройка и модель угроз: б
 - **Доступность**: системные тексты по-русски (`flutter_localizations`: календари, «Назад» — их читает TalkBack);
   графики описаны данными для программы чтения экрана (день без данных прерывает линию и читается «нет данных», а не 0);
   на фигуре тела каждая мышца, на графе связей каждый узел —
-  подписанная кнопка; всё нажимаемое подписано и не меньше 48 px; контраст текста ≥ 4.5:1; при системном шрифте до 200 %
-  (все шаги Android: 100–200 %) ничего не вылезает за край и слова не рвутся посередине — с 130 % плитки и кнопки
-  в ряд встают друг под другом. Проверяется `test/accessibility_test.dart` и `test/large_text_test.dart` (каждый экран
-  и диалог, прокрутка до конца, настоящий шрифт Inter).
+  подписанная кнопка; всё нажимаемое подписано и не меньше 48 px, кнопки строк называют строку («Удалить: Жим 90 кг»); по экрану
+  можно идти по заголовкам; контраст текста ≥ 4.5:1, рамок полей и значков ≥ 3:1; при системном шрифте до 200 %
+  (все шаги Android: 100–200 %) ничего не вылезает за край, слова не рвутся посередине и подписи не обрезаются — с 130 % (или на экране уже
+  340 px) плитки и кнопки в ряд встают друг под другом, а данные графиков повторяются текстом под ними. Проверяется
+  `test/accessibility_test.dart`, `test/screen_reader_test.dart` и `test/large_text_test.dart` (каждый экран и диалог, прокрутка
+  до конца, настоящий шрифт Inter). Как это звучит в TalkBack, тесты не слышат — это проверяется на телефоне.
 - **Задачи** (`models/life_task.dart`, `state/ops/task_ops.dart`, `tasks_screen.dart`; плитка на «Сегодня», блок на экране
   процесса и цели): задача — намерение на день (или без даты), с процессом, целью и примерной длительностью. В журнал
   событий не пишется: «Сделано» создаёт событие со ссылкой на задачу (`EventRef.task`) — время, процессы и цели считаются

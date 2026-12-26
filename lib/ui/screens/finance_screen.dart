@@ -18,6 +18,7 @@ import '../widgets/adaptive_pair.dart';
 import '../widgets/stat_tile.dart';
 import '../widgets/toast.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/section_header.dart';
 
 /// Категории для выбора: встроенные и свои; архивная остаётся, только если её уже выбрала правимая запись.
 Map<String, String> _allCategoryOptions({String? keep}) => {for (final k in pickableFinCategories(keep: keep)) k.id: finCategoryLabel(k)};
@@ -123,7 +124,7 @@ class RecurringScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr.recurringTitle), backgroundColor: AppColors.panel, elevation: 0),
+      appBar: AppBar(title: ScreenTitle(tr.recurringTitle), backgroundColor: AppColors.panel, elevation: 0),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('add_recurring'),
         onPressed: () => showRecurringDialog(context, c),
@@ -156,7 +157,7 @@ class RecurringScreen extends StatelessWidget {
                   ),
                   trailing: IconButton(
                     icon: const Icon(Icons.delete_outline, color: AppColors.muted, size: 18),
-                    tooltip: tr.recurringDelete,
+                    tooltip: named(tr.recurringDelete, finCategory(r.categoryId)?.name ?? r.categoryId),
                     onPressed: () => _remove(context, i, r),
                   ),
                 ),
@@ -185,7 +186,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr.txAccounting),
+        title: ScreenTitle(tr.txAccounting),
         backgroundColor: AppColors.panel,
         elevation: 0,
         actions: [
@@ -248,7 +249,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
         const SizedBox(height: 12),
         _categoriesCard(totals),
         const SizedBox(height: 16),
-        Text(tr.transactionsCaps, style: AppText.caption),
+        Heading(tr.transactionsCaps),
         const SizedBox(height: 8),
         ..._list(monthTxs),
       ],
@@ -274,50 +275,52 @@ class _FinanceScreenState extends State<FinanceScreen> {
     final months = c.monthsTrend(_month);
     final empty = months.every((m) => m.isEmpty);
     final labels = List.generate(6, (i) => monthShortName(addMonths(_month, i - 5).month));
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: tileDecoration(radius: AppRadii.card),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Wrap: при крупном шрифте легенда уходит под заголовок
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              Text(tr.sixMonthTrend, style: AppText.caption),
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                const CircleAvatar(radius: 4, backgroundColor: AppColors.green),
-                const SizedBox(width: 4),
-                Text(tr.incomeShort, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-                const SizedBox(width: 8),
-                const CircleAvatar(radius: 4, backgroundColor: AppColors.red),
-                const SizedBox(width: 4),
-                Text(tr.expenseShort, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-              ]),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (empty) Text(tr.noTransactions, style: const TextStyle(color: AppColors.muted, fontSize: 13)) else ChartSemantics(
-            label: tr.sixMonthChart([for (var i = 0; i < months.length; i++) tr.monthIncomeExpense(labels[i], fmtCur(months[i].income), fmtCur(months[i].expense))].join('; ')),
-            child: SizedBox(
-              height: 90 + DualBarsPainter.labelsHeight,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: DualBarsPainter(
-                  a: months.map((m) => m.income.toDouble()).toList(),
-                  b: months.map((m) => m.expense.toDouble()).toList(),
-                  labels: labels,
-                  colorA: AppColors.green,
-                  colorB: AppColors.red,
+    return HeadedBlock(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: tileDecoration(radius: AppRadii.card),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Wrap: при крупном шрифте легенда уходит под заголовок
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Heading(tr.sixMonthTrend),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  const CircleAvatar(radius: 4, backgroundColor: AppColors.green),
+                  const SizedBox(width: 4),
+                  Text(tr.incomeShort, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                  const SizedBox(width: 8),
+                  const CircleAvatar(radius: 4, backgroundColor: AppColors.red),
+                  const SizedBox(width: 4),
+                  Text(tr.expenseShort, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                ]),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (empty) Text(tr.noTransactions, style: const TextStyle(color: AppColors.muted, fontSize: 13)) else ChartSemantics(
+              label: tr.sixMonthChart([for (var i = 0; i < months.length; i++) tr.monthIncomeExpense(labels[i], fmtCur(months[i].income), fmtCur(months[i].expense))].join('; ')),
+              child: SizedBox(
+                height: 90 + DualBarsPainter.labelsHeight,
+                width: double.infinity,
+                child: CustomPaint(
+                  painter: DualBarsPainter(
+                    a: months.map((m) => m.income.toDouble()).toList(),
+                    b: months.map((m) => m.expense.toDouble()).toList(),
+                    labels: labels,
+                    colorA: AppColors.green,
+                    colorB: AppColors.red,
+                  ),
                 ),
               ),
             ),
-          ),
-          if (!empty && _isCurrentMonth) Text(tr.lastMonthOngoing(labels.last), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-        ],
+            if (!empty && _isCurrentMonth) Text(tr.lastMonthOngoing(labels.last), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+          ],
+        ),
       ),
     );
   }
@@ -325,40 +328,38 @@ class _FinanceScreenState extends State<FinanceScreen> {
   Widget _categoriesCard(MonthTotals totals) {
     final statuses = budgetStatuses(c.transactions, c.budgets, _month.year, _month.month);
     final exceeded = statuses.where((s) => s.exceeded).length;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: tileDecoration(radius: AppRadii.card),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // на узком экране заголовок переносится, а не выталкивает соседей за край
-              Flexible(child: Text(tr.spendingByCategory, style: AppText.caption)),
-              TextButton.icon(
-                onPressed: () => showBudgetDialog(context, c),
-                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 24)),
-                icon: const Icon(Icons.speed, size: 14),
-                label: Text(tr.limits, style: const TextStyle(fontSize: 11)),
-              ),
-            ],
-          ),
-          if (exceeded > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 2, bottom: 4),
-              child: Text(tr.limitsExceeded(exceeded), style: const TextStyle(color: AppColors.text, fontSize: 11, fontWeight: FontWeight.bold)),
+    return HeadedBlock(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: tileDecoration(radius: AppRadii.card),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                // на узком экране заголовок переносится, а не выталкивает соседей за край
+                Flexible(child: Heading(tr.spendingByCategory)),
+                TextButton.icon(
+                  onPressed: () => showBudgetDialog(context, c),
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 24)),
+                  icon: const Icon(Icons.speed, size: 14),
+                  label: Text(tr.limits, style: const TextStyle(fontSize: 11)),
+                ),
+              ],
             ),
-          const SizedBox(height: 8),
-          if (statuses.isEmpty)
-            Text(tr.noSpendingThisMonth, style: const TextStyle(color: AppColors.muted, fontSize: 13))
-          else
-            for (final st in statuses)
+            if (exceeded > 0)
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _categoryRow(st, totals.expense),
+                padding: const EdgeInsets.only(top: 2, bottom: 4),
+                child: Text(tr.limitsExceeded(exceeded), style: const TextStyle(color: AppColors.text, fontSize: 11, fontWeight: FontWeight.bold)),
               ),
-        ],
+            const SizedBox(height: 8),
+            if (statuses.isEmpty)
+              Text(tr.noSpendingThisMonth, style: const TextStyle(color: AppColors.muted, fontSize: 13))
+            else
+              for (final st in statuses) _categoryRow(st, totals.expense),
+          ],
+        ),
       ),
     );
   }
@@ -368,40 +369,47 @@ class _FinanceScreenState extends State<FinanceScreen> {
     final cat = finCategory(st.categoryId);
     final color = st.exceeded ? AppColors.text : AppColors.materialChart; // превышение — белым и знаком ⚠, не цветом
     final pct = total <= 0 ? 0 : (st.spent / total * 100).round();
-    final name = Text(cat?.name ?? st.categoryId, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13));
+    final name = Text(cat?.name ?? st.categoryId, style: const TextStyle(fontSize: 13));
     final label = st.hasLimit
         ? '${fmtMoney(st.spent)} / ${fmtCur(st.limit)}'
         : '${fmtCur(st.spent)} · $pct%';
+    final amount = Text(
+      st.exceeded ? '$label ⚠' : label,
+      textAlign: TextAlign.right,
+      style: TextStyle(color: st.exceeded ? AppColors.text : AppColors.muted, fontSize: 11, fontWeight: st.exceeded ? FontWeight.bold : FontWeight.normal),
+    );
+    // доля видна и из «потрачено / лимит» рядом: программа чтения экрана прочла бы голое число
+    final bar = ExcludeSemantics(
+      child: LinearProgressIndicator(
+        value: st.ratio.clamp(0.0, 1.0),
+        minHeight: 6,
+        borderRadius: BorderRadius.circular(AppRadii.bar),
+        backgroundColor: AppColors.track,
+        valueColor: AlwaysStoppedAnimation(color),
+      ),
+    );
     return InkWell(
       onTap: () => showBudgetDialog(context, c, categoryId: st.categoryId),
-      child: Row(
-        children: [
-          Icon(categoryIcon(cat), size: 16, color: categoryColor(cat) ?? AppColors.muted),
-          const SizedBox(width: 8),
-          if (!st.hasLimit)
-            Expanded(child: name)
-          else ...[
-            SizedBox(width: 92, child: name),
-            Expanded(
-              child: LinearProgressIndicator(
-                value: st.ratio.clamp(0.0, 1.0),
-                minHeight: 6,
-                borderRadius: BorderRadius.circular(AppRadii.bar),
-                backgroundColor: AppColors.track,
-                valueColor: AlwaysStoppedAnimation(color),
-              ),
-            ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48), // область нажатия
+        child: Row(
+          children: [
+            Icon(categoryIcon(cat), size: 16, color: categoryColor(cat) ?? AppColors.muted),
+            const SizedBox(width: 8),
+            if (tightLayout(context))
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [name, if (st.hasLimit) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: bar), amount],
+                ),
+              )
+            else ...[
+              if (!st.hasLimit) Expanded(child: name) else ...[SizedBox(width: 92, child: name), Expanded(child: bar)],
+              const SizedBox(width: 8),
+              SizedBox(width: 104, child: amount),
+            ],
           ],
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 104,
-            child: Text(
-              st.exceeded ? '$label ⚠' : label,
-              textAlign: TextAlign.right,
-              style: TextStyle(color: st.exceeded ? AppColors.text : AppColors.muted, fontSize: 11, fontWeight: st.exceeded ? FontWeight.bold : FontWeight.normal),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -466,33 +474,36 @@ class _FinanceScreenState extends State<FinanceScreen> {
           CircleAvatar(radius: 15, backgroundColor: (categoryColor(cat) ?? Colors.white24).withValues(alpha: 0.18), child: Icon(categoryIcon(cat), size: 15, color: categoryColor(cat) ?? AppColors.muted)),
           const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(cat?.name ?? t.categoryId, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                if (t.note.isNotEmpty || outOfNetWorth || t.recurringId != null || t.importId != null || t.history.isNotEmpty)
-                  Text(
-                    [
-                      if (t.recurringId != null) tr.recurringMark,
-                      if (t.importId != null) tr.fromStatement,
-                      if (t.history.isNotEmpty) tr.editedOn(fmtDate(t.history.last.at)),
-                      if (t.note.isNotEmpty) t.note,
-                      if (outOfNetWorth) tr.outOfNetWorth,
-                    ].join(' • '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.muted, fontSize: 11),
-                  ),
-              ],
+            child: LeadTrailing(
+              gap: 2,
+              lead: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(cat?.name ?? t.categoryId, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  if (t.note.isNotEmpty || outOfNetWorth || t.recurringId != null || t.importId != null || t.history.isNotEmpty)
+                    Text(
+                      [
+                        if (t.recurringId != null) tr.recurringMark,
+                        if (t.importId != null) tr.fromStatement,
+                        if (t.history.isNotEmpty) tr.editedOn(fmtDate(t.history.last.at)),
+                        if (t.note.isNotEmpty) t.note,
+                        if (outOfNetWorth) tr.outOfNetWorth,
+                      ].join(' • '),
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                    ),
+                ],
+              ),
+              trailing: Text(
+                '${t.isIncome ? '+' : '−'}${fmtCur(t.amount)}',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: t.isTransfer ? AppColors.muted : (t.isIncome ? AppColors.green : Colors.white)),
+              ),
             ),
-          ),
-          Text(
-            '${t.isIncome ? '+' : '−'}${fmtCur(t.amount)}',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: t.isTransfer ? AppColors.muted : (t.isIncome ? AppColors.green : Colors.white)),
           ),
           PopupMenuButton<VoidCallback>(
             key: ValueKey('tx_menu_${t.id}'),
-            tooltip: tr.txActions,
+            tooltip: named(tr.actions, '${cat?.name ?? t.categoryId}, ${fmtCur(t.amount)}'),
             icon: const Icon(Icons.more_vert, color: AppColors.muted, size: 18),
             onSelected: (run) => run(),
             itemBuilder: (_) => [

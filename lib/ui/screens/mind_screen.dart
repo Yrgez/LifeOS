@@ -42,7 +42,7 @@ class _MindScreenState extends State<MindScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(tr.dimMind, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
+          TabTitle(tr.dimMind),
           const SizedBox(height: 2),
           Text(tr.mindSubtitle, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 20),

@@ -43,7 +43,7 @@ void main() {
       expect((s.days, s.checked, s.rated), (4, 3, 2));
       expect(s.ratings, {4: 2});
       expect(s.tags.first, ('кофе', 2));
-      expect(ratingDistribution({5: 1, 3: 2}), '5 — 1 дн., 3 — 2 дн.');
+      expect(ratingDistribution({5: 1, 3: 2}), '1 день на 5, 2 дня на 3');
     });
   });
 
@@ -112,7 +112,7 @@ void main() {
 
       expect(c.exportCsv('checkins')!.trim().split('\n').length, 8);
       final md = c.exportChronicleMarkdown();
-      expect(md, contains('**день 4 из 5 · кофе**'));
+      expect(md, contains('**оценка 4 из 5 · кофе**'));
     });
 
     test('хранится в SQLite и в копии; битая отметка в строгом импорте отвергается', () async {

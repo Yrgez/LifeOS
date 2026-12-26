@@ -38,7 +38,7 @@ class _JournalScreenState extends State<JournalScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr.workoutLog),
+        title: ScreenTitle(tr.workoutLog),
         backgroundColor: AppColors.panel,
         elevation: 0,
       ),
@@ -77,15 +77,16 @@ class _JournalScreenState extends State<JournalScreen> {
               sub: volPrev7 <= 0 ? tr.lastWeekNoSets : tr.lastWeekKg(fmtVolume(volPrev7)),
             ),
             StatTile(tr.sets7, '${setsInWindow(sets, now, 7)}', sub: tr.totalN(sets.length)),
-            StatTile(tr.days28, '${trainingDaysInWindow(sets, now, 28)}', sub: tr.withSets),
           ],
         ),
+        const SizedBox(height: 8),
+        SizedBox(width: double.infinity, child: StatTile(tr.days28, '${trainingDaysInWindow(sets, now, 28)}')),
         const SizedBox(height: 12),
         _volumeCard(sets, now),
         const SizedBox(height: 12),
         if (filter == 'all') _distributionCard(sets, now) else _progressionCard(filter, sets),
         const SizedBox(height: 16),
-        Text(tr.setHistoryCaps, style: AppText.caption),
+        Heading(tr.setHistoryCaps),
         const SizedBox(height: 8),
         ..._history(sets),
       ],
@@ -108,24 +109,26 @@ class _JournalScreenState extends State<JournalScreen> {
   /// Строка «мышца — полоса — объём». При крупном шрифте название над полосой, а объём без фиксированной ширины:
   /// иначе «Квадрицепсы» обрезаются, а «500 кг» рвётся на две строки.
   Widget _volumeRow(String name, String volume, double ratio) {
-    final large = largeText(context);
+    final large = tightLayout(context);
     final value = Text(volume, textAlign: TextAlign.right, style: const TextStyle(color: AppColors.muted, fontSize: 11));
     final bar = Row(
       children: [
         Expanded(
-          child: LinearProgressIndicator(
-            value: ratio,
-            minHeight: 6,
-            borderRadius: BorderRadius.circular(AppRadii.bar),
-            backgroundColor: AppColors.track,
-            valueColor: const AlwaysStoppedAnimation(AppColors.bodyChart),
+          child: ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 6,
+              borderRadius: BorderRadius.circular(AppRadii.bar),
+              backgroundColor: AppColors.track,
+              valueColor: const AlwaysStoppedAnimation(AppColors.bodyChart),
+            ),
           ),
         ),
         const SizedBox(width: 8),
         large ? value : SizedBox(width: 54, child: value),
       ],
     );
-    final label = Text(name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13));
+    final label = Text(name, style: const TextStyle(fontSize: 13));
     if (large) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [label, const SizedBox(height: 4), bar]);
     return Row(children: [SizedBox(width: 110, child: label), Expanded(child: bar)]);
   }
@@ -135,18 +138,16 @@ class _JournalScreenState extends State<JournalScreen> {
     final labels = _weekly
         ? weekLabels(now, 8)
         : List.generate(7, (i) => dayNames[daysBefore(now, 6 - i).weekday - 1]);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: tileDecoration(radius: AppRadii.card),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(child: Text(tr.volumeCaps, style: AppText.caption)),
-              const SizedBox(width: 8),
-              SegmentPill<bool>(
+    return HeadedBlock(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: tileDecoration(radius: AppRadii.card),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LeadTrailing(
+              lead: Heading(tr.volumeCaps),
+              trailing: SegmentPill<bool>(
                 options: {false: tr.days7Short, true: tr.weeks8Short},
                 value: _weekly,
                 onChanged: (v) => setState(() => _weekly = v),
@@ -154,19 +155,19 @@ class _JournalScreenState extends State<JournalScreen> {
                 fontSize: 11,
                 segmentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ChartSemantics(
-            label: tr.volumeChart(_weekly ? tr.byWeeks : tr.byDays, describeSeries(values, labels: labels)),
-            child: SizedBox(
-              height: 130,
-              width: double.infinity,
-              child: CustomPaint(painter: ValueBarsPainter(values: values, labels: labels, color: AppColors.bodyChart, fmt: fmtVolume)),
             ),
-          ),
-          Text(_weekly ? tr.weekOngoing : tr.todayOngoing, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-        ],
+            const SizedBox(height: 10),
+            ChartSemantics(
+              label: tr.volumeChart(_weekly ? tr.byWeeks : tr.byDays, describeSeries(values, labels: labels)),
+              child: SizedBox(
+                height: 130,
+                width: double.infinity,
+                child: CustomPaint(painter: ValueBarsPainter(values: values, labels: labels, color: AppColors.bodyChart, fmt: fmtVolume)),
+              ),
+            ),
+            Text(_weekly ? tr.weekOngoing : tr.todayOngoing, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+          ],
+        ),
       ),
     );
   }
@@ -174,27 +175,29 @@ class _JournalScreenState extends State<JournalScreen> {
   Widget _distributionCard(List<WorkoutSet> sets, DateTime now) {
     final byMuscle = volumeByMuscle(sets, now, 7).take(6).toList();
     final total = byMuscle.fold(0.0, (a, e) => a + e.value);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: tileDecoration(radius: AppRadii.card),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(tr.volumeSplit7, style: AppText.caption),
-          const SizedBox(height: 10),
-          if (byMuscle.isEmpty)
-            Text(tr.noSets7, style: const TextStyle(color: AppColors.muted, fontSize: 13))
-          else
-            for (final e in byMuscle)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _volumeRow(
-                  c.muscles[e.key]?.name ?? e.key,
-                  tr.kgValue(fmtVolume(e.value)),
-                  total <= 0 ? 0 : e.value / byMuscle.first.value,
+    return HeadedBlock(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: tileDecoration(radius: AppRadii.card),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Heading(tr.volumeSplit7),
+            const SizedBox(height: 10),
+            if (byMuscle.isEmpty)
+              Text(tr.noSets7, style: const TextStyle(color: AppColors.muted, fontSize: 13))
+            else
+              for (final e in byMuscle)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _volumeRow(
+                    c.muscles[e.key]?.name ?? e.key,
+                    tr.kgValue(fmtVolume(e.value)),
+                    total <= 0 ? 0 : e.value / byMuscle.first.value,
+                  ),
                 ),
-              ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -288,7 +291,7 @@ class _JournalScreenState extends State<JournalScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline, color: AppColors.muted, size: 18),
-            tooltip: tr.setDelete,
+            tooltip: named(tr.setDelete, '${m?.name ?? s.muscleId}, ${s.label}'),
             onPressed: () {
               final removed = c.deleteSet(s.id);
               if (removed != null) showToast(context, tr.setDeleted, action: tr.undo, onAction: () => c.restoreSet(removed));

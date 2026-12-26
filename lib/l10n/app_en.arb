@@ -20,6 +20,7 @@
   "accountKindsHint": "Deposit, broker, card, cash",
   "accountNew": "New account",
   "accountsEmpty": "Add accounts — net worth will be the sum of their balances, each with its date.",
+  "actions": "Actions",
   "activeAndPausedCaps": "ONGOING AND PAUSED",
   "activeCaloriesKcal": "Active calories (kcal)",
   "activitySummary": "Today's activity summary",
@@ -95,7 +96,6 @@
   "appLock": "App lock",
   "appLockOffHint": "Ask for biometrics or PIN on opening",
   "appLockOnHint": "Biometrics or PIN on launch, on return and before exporting data",
-  "appTitle": "Catenna",
   "apply": "Apply",
   "approxDays": "≈ {p0} d",
   "@approxDays": {
@@ -134,8 +134,8 @@
     }
   },
   "attFocused": "Focused",
-  "attScattered": "In snatches",
-  "attentionLine": "Attention: focused {p0} · in snatches {p1}{p2}",
+  "attScattered": "Scattered",
+  "attentionLine": "Attention: focused {p0} · scattered {p1}{p2}",
   "@attentionLine": {
     "placeholders": {
       "p0": {
@@ -259,7 +259,7 @@
       }
     }
   },
-  "barLengthTime": "Bar length — the time specified.",
+  "barLengthTime": "Bar length shows the recorded time.",
   "before": "BEFORE",
   "bestHighest": "highest",
   "bestMonth": "best month",
@@ -371,11 +371,11 @@
   "bodySubtitle": "Weight, recovery, workouts",
   "buildDev": "development build",
   "buildFromProcesses": "Build from processes and goals",
-  "byDays": "days",
+  "byDays": "day",
   "byDimensionCaps": "BY DIMENSION",
   "byPlan": "by plan",
   "byProcessCaps": "BY PROCESS",
-  "byWeeks": "weeks",
+  "byWeeks": "week",
   "calories": "Calories",
   "canBeEmpty": "Can be left empty",
   "cancel": "Cancel",
@@ -385,8 +385,8 @@
   "catHousing": "Housing",
   "catInvest": "Interest & investments",
   "catOther": "Other",
-  "catTransferIn": "Own transfer: in",
-  "catTransferOut": "Own transfer: out",
+  "catTransferIn": "Transfer to self: in",
+  "catTransferOut": "Transfer to self: out",
   "catSalary": "Salary",
   "catShopping": "Shopping",
   "catSideIncome": "Side income",
@@ -413,7 +413,7 @@
     }
   },
   "categoryNew": "New category",
-  "catennaLocked": "Catenna is locked",
+  "catennaLocked": "The app is locked",
   "chainLeadsTo": "Through the chain of links it leads to {p0}: {p1}{p2}",
   "@chainLeadsTo": {
     "placeholders": {
@@ -693,7 +693,7 @@
   },
   "daily": "daily",
   "dailyGoals": "Daily goals",
-  "dailyGoalsBody": "They are shown on the main screen next to steps and protein.",
+  "dailyGoalsBody": "The steps goal is shown on the main screen, the protein goal in “Today’s health”. Both are optional.",
   "dailyGoalsCaps": "DAILY GOALS",
   "damagedAccounts": "accounts",
   "damagedBills": "bills to pay",
@@ -766,7 +766,7 @@
       }
     }
   },
-  "dayRatingOf": "day {p0} of {p1}",
+  "dayRatingOf": "rating {p0} of {p1}",
   "@dayRatingOf": {
     "placeholders": {
       "p0": {
@@ -777,7 +777,7 @@
       }
     }
   },
-  "days28": "DAYS / 28",
+  "days28": "DAYS WITH SETS, LAST 28",
   "days2Ago": "2 days ago",
   "days3Ago": "3 days ago",
   "days4Ago": "4 days ago",
@@ -974,11 +974,11 @@
   },
   "eachOnNewLine": "Each on a new line",
   "eachPointDay": "Each point is one day with data",
-  "earlierMonths": "Earlier (months left: {p0})",
+  "earlierMonths": "Earlier ({p0, plural, =1{1 more month} other{{p0} more months}})",
   "@earlierMonths": {
     "placeholders": {
       "p0": {
-        "type": "Object?"
+        "type": "int"
       }
     }
   },
@@ -1044,16 +1044,8 @@
       }
     }
   },
-  "energyValue": "energy {p0}/5",
-  "@energyValue": {
-    "placeholders": {
-      "p0": {
-        "type": "Object?"
-      }
-    }
-  },
-  "energyCount": "{p0} — {p1} ev.",
-  "@energyCount": {
+  "energyOf": "Energy {p0} of {p1}",
+  "@energyOf": {
     "placeholders": {
       "p0": {
         "type": "Object?"
@@ -1063,7 +1055,26 @@
       }
     }
   },
-  "energyLower": "energy {p0}",
+  "energyValue": "energy {p0}/5",
+  "@energyValue": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      }
+    }
+  },
+  "energyCount": "{n, plural, =1{1 event} other{{n} events}} at {p0}",
+  "@energyCount": {
+    "placeholders": {
+      "p0": {
+        "type": "Object?"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "energyLower": "energy: {p0}",
   "@energyLower": {
     "placeholders": {
       "p0": {
@@ -1117,6 +1128,7 @@
   "exportPartialQ": "Your data was read only in part",
   "lockConfirmReplace": "Confirm to replace or erase your data",
   "lockNotSaved": "The setting was not saved. Check the free space and try again.",
+  "no": "No",
   "progressionLine": "{p0} → {p1}: {p2} → {p3}",
   "@progressionLine": {
     "placeholders": {
@@ -1225,8 +1237,8 @@
     }
   },
   "experiment": "Experiment",
-  "experimentChange": "What I change",
-  "experimentChangeHint": "For example: no screens after 10 pm",
+  "experimentChange": "What I’m changing",
+  "experimentChangeHint": "For example: no screens after 22:00",
   "experimentCompareHelp": "Comparison: {n, plural, =1{1 day} other{{n} days}} before {p0} and as many from that date. The metric and the dates cannot be changed later — so the comparison cannot be quietly adjusted.",
   "@experimentCompareHelp": {
     "placeholders": {
@@ -1323,7 +1335,7 @@
       }
     }
   },
-  "folderChoiceFailed": "Could not choose the folder. The reason is in the diagnostics log",
+  "folderChoiceFailed": "Could not choose the folder. The reason is in the diagnostic log",
   "forDate": "For a date…",
   "forToday": "For today",
   "forTomorrow": "For tomorrow",
@@ -1368,7 +1380,6 @@
   "frontLower": "front",
   "goToEvents": "Go to events",
   "goal": "Goal",
-  "goalActions": "Goal actions",
   "goalCategoryDefault": "Strategy",
   "goalClose": "Close goal",
   "goalDeleteForeverQ": "Delete the goal forever?",
@@ -1420,7 +1431,7 @@
       }
     }
   },
-  "goalWording": "Goal wording",
+  "goalWording": "Goal",
   "goals": "Goals",
   "gramsCompact": "{p0} g",
   "@gramsCompact": {
@@ -1440,7 +1451,7 @@
     }
   },
   "graphEmpty": "The graph is empty. It can be built from your processes and goals — the “process → goal” links come from what you have already set.",
-  "graphLegend": "Green arrow — helps, red dashes — hinders, grey line — related; thickness — strength. Pinch to zoom.",
+  "graphLegend": "Green arrow — helps, red dashes — hinders, gray line — related; thickness — strength. Pinch to zoom.",
   "healthAndroidOnly": "Available on Android. Manual entry for now.",
   "healthCaps": "HEALTH",
   "healthConnect": "Connect Health Connect",
@@ -1481,14 +1492,6 @@
         "type": "Object?"
       },
       "p1": {
-        "type": "Object?"
-      }
-    }
-  },
-  "hoursShort": "{p0} h",
-  "@hoursShort": {
-    "placeholders": {
-      "p0": {
         "type": "Object?"
       }
     }
@@ -1901,7 +1904,7 @@
   "logSet": "Log a set",
   "mainCurrency": "Main currency",
   "manualEntryAndroid": "Manual entry (Health Connect is available on Android)",
-  "manualEntryConnect": "Manual entry • to connect Health Connect, tap the arrows button",
+  "manualEntryConnect": "Manual entry • Health Connect is not connected",
   "manualShort": "manual",
   "manually": "Manually",
   "materialSubtitle": "Net worth, income, finances",
@@ -2018,7 +2021,7 @@
       }
     }
   },
-  "memProcessStarted": "Process started “{p0}”",
+  "memProcessStarted": "Process “{p0}” started",
   "@memProcessStarted": {
     "placeholders": {
       "p0": {
@@ -2343,7 +2346,7 @@
     }
   },
   "ownCategoriesEmpty": "Not enough built-in categories? Add your own: “Education”, “Kids”, “Pets”.",
-  "paid": "Paid",
+  "paid": "Mark as paid",
   "paidShort": "paid",
   "password": "Password",
   "passwordNotSet": "Not set — no backup is made without it",
@@ -2473,7 +2476,7 @@
   "protein": "Protein",
   "proteinG": "Protein, g",
   "proteinGParen": "Protein (g)",
-  "proteinGoalTitle": "Daily protein target",
+  "proteinGoalTitle": "Daily protein goal",
   "proteinGrams": "protein {p0} g",
   "@proteinGrams": {
     "placeholders": {
@@ -2485,14 +2488,14 @@
   "proteinPerDay": "Protein per day, g",
   "proteinToday": "Protein today",
   "quietDays": "Days without entries",
-  "ratingDays": "{p0} — {p1} d",
+  "ratingDays": "{n, plural, =1{1 day} other{{n} days}} at {p0}",
   "@ratingDays": {
     "placeholders": {
       "p0": {
         "type": "Object?"
       },
-      "p1": {
-        "type": "Object?"
+      "n": {
+        "type": "int"
       }
     }
   },
@@ -2575,7 +2578,7 @@
   "recurringDelete": "Delete rule (created transactions stay)",
   "recurringEmpty": "No rules. Create one (rent, a subscription, salary) — the transaction will appear by itself every month.",
   "recurringHelp": "Tap a rule to edit it. Changes apply to future transactions — the ones already created do not change.",
-  "recurringLine": "every {p0} of the month • {p1}{p2}{p3}",
+  "recurringLine": "monthly on day {p0} • {p1}{p2}{p3}",
   "@recurringLine": {
     "placeholders": {
       "p0": {
@@ -2700,7 +2703,7 @@
   "remReviewWhen": "when it is time",
   "remember": "Remember",
   "remindersCaps": "REMINDERS",
-  "remindersIntro": "Invitations, not judgements: we will not remind you of what is already done. Everything runs on the phone, without the network.",
+  "remindersIntro": "Invitations, not judgments: we will not remind you of what is already done. Everything runs on the phone, without the network.",
   "reopen": "Reopen",
   "repeat": "Repeat",
   "repeatDone": "The same event was recorded for today",
@@ -2874,7 +2877,7 @@
   "salaryPointEdit": "Edit salary chart point",
   "salaryPointNew": "New point on the salary chart",
   "sampleData": "Sample data",
-  "sampleDataBody": "We will fill the log, goals, graph and transactions with examples — handy for a look around. You can remove them in Settings.",
+  "sampleDataBody": "We will fill the log, goals, graph and transactions with examples — handy for a look around. Later they can only be removed by resetting all data in Settings, together with your own entries.",
   "sampleDataLoaded": "Sample data loaded",
   "saturday": "Saturday",
   "save": "Save",
@@ -2917,7 +2920,7 @@
   "secCheckinHint": "Today: the evening question “How was your day?”",
   "secExperiments": "Experiments",
   "secExperimentsHint": "Mind and Today",
-  "secGraph": "Relationship graph",
+  "secGraph": "Link graph",
   "secOnThisDay": "“On this day”",
   "secOnThisDayHint": "Today: what happened a year or a month ago",
   "secReviewHint": "Today: a reminder every 7 days",
@@ -2992,7 +2995,7 @@
     }
   },
   "setWord": "Set",
-  "sets7": "SETS / 7",
+  "sets7": "SETS, 7 DAYS",
   "setsFull": "The set log is full — new sets are not accepted",
   "setsKgLine": "{n, plural, =1{1 set} other{{n} sets}} • {p0} kg",
   "@setsKgLine": {
@@ -3206,7 +3209,7 @@
     }
   },
   "taskCancelQ": "Cancel the task?",
-  "taskCancelledShort": "cancelled",
+  "taskCancelledShort": "canceled",
   "taskDoneRecorded": "Done — the event is recorded in the log",
   "taskDoneShort": "done",
   "taskMarkFailed": "Could not mark the task",
@@ -3364,7 +3367,7 @@
   },
   "unlock": "Unlock",
   "update": "Update",
-  "usualMinutes": "Usually lasts, min",
+  "usualMinutes": "Typical duration, min",
   "usualMinutesHelp": "Optional. It is filled into the event entry — the time can be changed. Only what is recorded counts.",
   "valuesByDay": "Values by day. {p0}",
   "@valuesByDay": {
@@ -3421,7 +3424,7 @@
       }
     }
   },
-  "volume7": "VOLUME / 7",
+  "volume7": "VOLUME, 7 DAYS",
   "volumeCaps": "TRAINING VOLUME (weight × reps, kg)",
   "volumeChart": "Training volume by {p0}, kg: {p1}",
   "@volumeChart": {
@@ -3514,7 +3517,6 @@
   "whenCaps": "WHEN",
   "why": "Why",
   "whyCloseHelp": "Optional: achieved, no longer relevant, dropped…",
-  "withSets": "with sets",
   "withoutLinks": "without links: {p0}",
   "@withoutLinks": {
     "placeholders": {
@@ -3624,7 +3626,6 @@
   "date": "Date",
   "rule": "Rule",
   "recurringDeleted": "Rule deleted; the transactions it created stay",
-  "txActions": "Transaction actions",
   "txToEvent": "Record as an event",
   "netWorthNotRecorded": "Net worth was not recorded on that day",
   "salaryCur": "Salary, {p0}",
@@ -3636,7 +3637,6 @@
     }
   },
   "salaryEmpty": "No points yet. Add a year and a salary, and the chart will appear here.",
-  "accountActions": "Account actions",
   "ruleDeleted": "Rule deleted",
   "ruleText": "Text in the description",
   "ruleTextHelp": "Transactions whose description contains it get this category. For example, “Starbucks”",
@@ -3685,7 +3685,7 @@
   "checkinNothing": "Nothing to save: add a rating, a tag or a note",
   "duration": "Duration",
   "experimentEnded": "Experiment ended",
-  "ownCategoriesTitle": "Own categories",
+  "ownCategoriesTitle": "Your categories",
   "rulesTitle": "Statement rules",
   "salaryPoint": "Point",
   "openExport": "Readable export",

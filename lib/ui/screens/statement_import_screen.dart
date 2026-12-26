@@ -11,11 +11,13 @@ import '../../core/utils.dart';
 import '../../data/system_file_source.dart';
 import '../../data/file_source.dart';
 import '../../state/app_controller.dart';
+import '../widgets/adaptive_pair.dart';
 import '../widgets/form_dialog.dart' show LabeledDropdown;
 import 'categories_screen.dart' show showImportRuleDialog;
 import '../widgets/confirm_dialog.dart';
 import '../widgets/toast.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/section_header.dart';
 
 /// Импорт банковской выписки (CSV): файл или текст из буфера → колонки → предпросмотр → импорт.
 /// Внизу — прежние импорты с отменой. Файл читается только в память и никуда не отправляется.
@@ -143,6 +145,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
         title: tr.undoImportQ,
         message: tr.undoImportMsg(name, added),
         confirmLabel: tr.undoImport,
+        cancelLabel: tr.no,
         danger: true);
     if (!ok || !mounted) return;
     final n = c.undoImport(id);
@@ -154,7 +157,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
     return UnsavedGuard(
       dirty: () => _text.text.trim().isNotEmpty,
       child: Scaffold(
-      appBar: AppBar(title: Text(tr.statementImport), backgroundColor: AppColors.panel, elevation: 0),
+      appBar: AppBar(title: ScreenTitle(tr.statementImport), backgroundColor: AppColors.panel, elevation: 0),
       body: ListenableBuilder(
         listenable: c,
         builder: (context, _) => ListView(
@@ -223,7 +226,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
 
   List<Widget> _mappingSection() => [
         const SizedBox(height: 16),
-        Text(tr.columnsCaps, style: AppText.caption),
+        Heading(tr.columnsCaps),
         Text(tr.columnsRecognized, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
         _columnPicker(
             tr.columnDate,
@@ -262,7 +265,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
     final unmatched = c.statementUnmatched(p.fresh);
     return [
       const SizedBox(height: 16),
-      Text(tr.previewCaps, style: AppText.caption),
+      Heading(tr.previewCaps),
       const SizedBox(height: 6),
       Container(
         key: const ValueKey('import_preview'),
@@ -287,7 +290,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
               const SizedBox(height: 8),
               for (final r in p.fresh.take(5))
                 Text('${fmtDate(r.at)}  ${r.signed > 0 ? '+' : '−'}${fmtCur(r.signed.abs())}  ${r.note}',
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                    maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
               if (p.fresh.length > 5) Text(tr.andMore(p.fresh.length - 5), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
             ],
           ],
@@ -307,11 +310,11 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
         ),
         if (unmatched.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text(tr.frequentNoRuleCaps, style: AppText.caption),
+          Heading(tr.frequentNoRuleCaps),
           for (final (pattern, n) in unmatched)
             Row(
               children: [
-                Expanded(child: Text('${quoted(pattern)} · $n', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
+                Expanded(child: Text('${quoted(pattern)} · $n', maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
                 TextButton(
                   key: ValueKey('rule_for_$pattern'),
                   onPressed: () => _ruleFor(pattern),
@@ -328,13 +331,16 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
             title: Text(tr.changeNetWorth, style: const TextStyle(fontSize: 13)),
             subtitle: Text(tr.changeNetWorthHint, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           ),
-        TextField(
-          enableIMEPersonalizedLearning: false,
-          key: const ValueKey('import_name'),
-          controller: _name,
-          maxLength: 120,
-          decoration: InputDecoration(labelText: tr.importName, hintText: tr.importNameHint, counterText: '', errorText: _nameMissing ? tr.fillIn : null),
-          onChanged: (_) => setState(() => _nameMissing = false),
+        LabeledField(
+          tr.importName,
+          (label) => TextField(
+            enableIMEPersonalizedLearning: false,
+            key: const ValueKey('import_name'),
+            controller: _name,
+            maxLength: 120,
+            decoration: InputDecoration(labelText: label, hintText: tr.importNameHint, counterText: '', errorText: _nameMissing ? tr.fillIn : null),
+            onChanged: (_) => setState(() => _nameMissing = false),
+          ),
         ),
         if (!fits)
           Text(tr.doesNotFit(c.transactionCapacityLeft), style: const TextStyle(color: AppColors.text, fontSize: 13)),
@@ -356,7 +362,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
     if (list.isEmpty) return const [];
     return [
       const SizedBox(height: 24),
-      Text(tr.previousImportsCaps, style: AppText.caption),
+      Heading(tr.previousImportsCaps),
       const SizedBox(height: 6),
       for (final x in list)
         Container(
@@ -385,7 +391,7 @@ class _StatementImportScreenState extends State<StatementImportScreen> {
               if (x.undoneAt == null)
                 IconButton(
                   key: ValueKey('import_undo_${x.id}'),
-                  tooltip: tr.undoImport,
+                  tooltip: named(tr.undoImport, x.name),
                   icon: const Icon(Icons.undo, color: AppColors.muted, size: 20),
                   onPressed: () => _undo(x.id, x.name, x.added),
                 ),

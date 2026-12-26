@@ -117,10 +117,10 @@ ResourceSummary summarizeEvents(Iterable<LifeEvent> events) {
   );
 }
 
-/// Энергия по оценкам: «4 — 2 соб., 1 — 1 соб.». Среднее не считается: шкала субъективная.
+/// Энергия по оценкам: «2 события на 4, 1 событие на 1». Среднее не считается: шкала субъективная.
 String energyDistribution(Map<int, int> energy) => [
       for (var i = ResourceCost.maxEnergy; i >= ResourceCost.minEnergy; i--)
-        if (energy[i] != null) tr.energyCount(i, energy[i]),
+        if (energy[i] case final n?) tr.energyCount(i, n),
     ].join(', ');
 
 /// Что вложено в процесс за всё время: ресурсы, первое и последнее событие.

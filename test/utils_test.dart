@@ -75,7 +75,7 @@ void main() {
   test('дробные числа — по языку', () {
     final set = WorkoutSet(id: 's', muscleId: 'chest', at: DateTime(2026, 1, 5), weight: 82.5, reps: 4);
     expect((fmtKg(80.5), describeSeries([80.5, 81])), ('80,5 кг', '80,5, 81'));
-    expect((set.label, fmtVolume(12400)), ('82,5кг × 4', '12,4 т'));
+    expect((set.label, fmtVolume(12400)), ('82,5 кг × 4', '12,4 т'));
     setLanguage('en');
     addTearDown(() => setLanguage(null));
     expect((fmtKg(80.5), describeSeries([80.5, 81])), ('80.5 kg', '80.5, 81'));

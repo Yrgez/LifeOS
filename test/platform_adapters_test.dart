@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:health/health.dart';
 import 'package:local_auth/error_codes.dart' as auth_error;
 import 'package:local_auth/local_auth.dart';
+import 'package:local_auth_android/local_auth_android.dart';
 import 'package:catenna/core/app_log.dart';
 import 'package:catenna/core/reminders.dart';
 import 'package:catenna/data/file_source.dart';
@@ -184,6 +185,10 @@ void main() {
       auth.result = StateError('boom');
       expect(await a.authenticate('r'), AuthOutcome.failed);
       expect(auth.reasons.toSet(), {'r'});
+      // системное окно: свои тексты плагина — по-английски, поэтому заголовок — имя приложения, а его окно об ошибке не показывается
+      final window = auth.messages.whereType<AndroidAuthMessages>().single;
+      expect((window.signInTitle, window.biometricHint), ('Catenna', ''));
+      expect(auth.options!.useErrorDialogs, isFalse);
       expect(AppLog.export(), allOf(contains('code=LockedOut'), contains('unexpected authentication error')));
     });
   });
@@ -322,6 +327,8 @@ class _FakeLocalAuth implements LocalAuthentication {
   Object supported = true; // bool или ошибка
   Object result = true; // bool или ошибка
   final reasons = <String>[];
+  Iterable<Object?> messages = const [];
+  AuthenticationOptions? options;
 
   @override
   Future<bool> isDeviceSupported() async => supported is bool ? supported as bool : Error.throwWithStackTrace(supported, StackTrace.current);
@@ -329,6 +336,8 @@ class _FakeLocalAuth implements LocalAuthentication {
   @override
   Future<bool> authenticate({required String localizedReason, Iterable<Object?> authMessages = const [], AuthenticationOptions options = const AuthenticationOptions()}) async {
     reasons.add(localizedReason);
+    messages = authMessages;
+    this.options = options;
     return result is bool ? result as bool : Error.throwWithStackTrace(result, StackTrace.current);
   }
 

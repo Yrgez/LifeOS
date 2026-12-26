@@ -6,6 +6,7 @@ import '../../models/life_task.dart';
 import '../../state/app_controller.dart';
 import '../widgets/task_ui.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/section_header.dart';
 
 /// Все задачи: на сегодня (с невыполненными с прошлых дней), дальше по дням, без даты, сделанные за неделю.
 class TasksScreen extends StatelessWidget {
@@ -17,7 +18,7 @@ class TasksScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr.secTasks), backgroundColor: AppColors.panel, elevation: 0),
+      appBar: AppBar(title: ScreenTitle(tr.secTasks), backgroundColor: AppColors.panel, elevation: 0),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('add_task'),
         tooltip: tr.taskNew,
@@ -59,7 +60,7 @@ class TasksScreen extends StatelessWidget {
                           const Padding(padding: EdgeInsets.all(12), child: Icon(Icons.check_circle_outline, color: AppColors.muted)),
                           Expanded(
                             child: Text('${t.title} · ${shortDate(t.doneChange!.at)}',
-                                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                                maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                           ),
                           TextButton(onPressed: () => c.reopenTask(t.id), child: Text(tr.restore)),
                         ],
@@ -81,22 +82,24 @@ class _Group extends StatelessWidget {
   const _Group({required this.title, required this.children, this.empty});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(title, style: AppText.caption),
-            const SizedBox(height: 4),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              decoration: tileDecoration(radius: AppRadii.card),
-              child: children.isEmpty && empty != null
-                  ? Padding(padding: const EdgeInsets.all(14), child: Text(empty!, style: const TextStyle(color: AppColors.muted, fontSize: 13)))
-                  : Column(children: children),
-            ),
-          ],
+  Widget build(BuildContext context) => HeadedBlock(
+    child: Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Heading(title),
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                decoration: tileDecoration(radius: AppRadii.card),
+                child: children.isEmpty && empty != null
+                    ? Padding(padding: const EdgeInsets.all(14), child: Text(empty!, style: const TextStyle(color: AppColors.muted, fontSize: 13)))
+                    : Column(children: children),
+              ),
+            ],
+          ),
         ),
-      );
+  );
 }
 

@@ -14,6 +14,7 @@ import '../widgets/log_set_dialog.dart';
 import 'journal_screen.dart';
 import '../widgets/adaptive_pair.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/section_header.dart';
 
 /// Вкладка «Тело»: карта тела, вход в журнал, список мышечных групп.
 class GymScreen extends StatefulWidget {
@@ -123,7 +124,7 @@ class _GymScreenState extends State<GymScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(tr.dimBody, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, letterSpacing: -0.8))),
+          TabTitle(tr.dimBody),
           const SizedBox(height: 2),
           Text(tr.bodySubtitle, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
           const SizedBox(height: 20),
@@ -143,7 +144,7 @@ class _GymScreenState extends State<GymScreen> {
             _journalEntryCard(),
             if (c.unrecordedSets(c.now).isNotEmpty) ...[const SizedBox(height: 12), _workoutEventTile()],
             const SizedBox(height: 16),
-            Text(tr.muscleGroups, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+            Heading(tr.muscleGroups, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
             const SizedBox(height: 10),
           ],
           for (final muscle in c.isShown(Sections.workouts) ? visible : const <MuscleGroup>[])
@@ -164,16 +165,16 @@ class _GymScreenState extends State<GymScreen> {
                     children: [
                       Text(muscle.lastTrainedAt == null ? tr.notTrainedYet : tr.est1rmLine(fmtOneRm(muscle.maxWeight), muscle.lastTrainedOn(c.now)), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                       // при крупном шрифте кнопка — под текстом: иначе название мышцы рвётся посередине
-                      if (largeText(context))
-                        OutlinedButton(onPressed: () => _logWorkoutForMuscle(muscle), child: Text(tr.addSet, style: const TextStyle(fontSize: 13))),
+                      if (tightLayout(context))
+                        OutlinedButton(onPressed: () => _logWorkoutForMuscle(muscle), child: Text(tr.addSet, semanticsLabel: named(tr.addSet, muscle.name), style: const TextStyle(fontSize: 13))),
                     ],
                   ),
-                  trailing: largeText(context)
+                  trailing: tightLayout(context)
                       ? null
                       : OutlinedButton(
                           style: OutlinedButton.styleFrom(minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 12)),
                           onPressed: () => _logWorkoutForMuscle(muscle),
-                          child: Text(tr.addSet, style: const TextStyle(fontSize: 13)),
+                          child: Text(tr.addSet, semanticsLabel: named(tr.addSet, muscle.name), style: const TextStyle(fontSize: 13)),
                         ),
                 ),
               ),

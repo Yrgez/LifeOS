@@ -13,6 +13,7 @@ import '../widgets/event_dialog.dart';
 import '../widgets/process_ui.dart';
 import '../widgets/toast.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/section_header.dart';
 
 /// Обзор недели: факты за 7 дней, решения по процессам и три вопроса. Приложение ничего не оценивает —
 /// выводы делает человек, а обзор сохраняется событием и виден в хронике.
@@ -58,7 +59,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     return UnsavedGuard(
       dirty: () => _decisions.isNotEmpty || _answers.any((a) => a.text.trim().isNotEmpty),
       child: Scaffold(
-      appBar: AppBar(title: Text(tr.weekReview)),
+      appBar: AppBar(title: ScreenTitle(tr.weekReview)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
@@ -136,7 +137,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                       for (final opt in _options(line.process))
                         ChoiceChip(
                           key: ValueKey('decide_${line.process.id}_${opt.status ?? 'keep'}'),
-                          label: Text(opt.label),
+                          label: Text(opt.label, semanticsLabel: named(opt.label, line.process.title)),
                           selected: _decisions[line.process.id] == opt.status,
                           onSelected: (_) => setState(() {
                             if (opt.status == null) {
@@ -155,7 +156,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ],
           const SizedBox(height: 20),
           for (var i = 0; i < reviewQuestions.length; i++) ...[
-            Text(reviewQuestions[i], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+            Heading(reviewQuestions[i], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
             const SizedBox(height: 8),
             TextField(
               enableIMEPersonalizedLearning: false,
@@ -200,18 +201,20 @@ class _Tile extends StatelessWidget {
   const _Tile({super.key, required this.title, required this.children});
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(18),
-        decoration: tileDecoration(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-            const SizedBox(height: 8),
-            ...children,
-          ],
+  Widget build(BuildContext context) => HeadedBlock(
+    child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: tileDecoration(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Heading(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+              const SizedBox(height: 8),
+              ...children,
+            ],
+          ),
         ),
-      );
+  );
 }
 
 class _Chip extends StatelessWidget {

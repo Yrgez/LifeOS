@@ -9,6 +9,7 @@ Future<bool> confirmDialog(
   required String title,
   required String message,
   String? confirmLabel, // null — «Подтвердить»
+  String? cancelLabel, // null — «Отмена»; для «Отменить …?» — «Нет»: «Отмена» и «Отменить» рядом не различить
   bool danger = false,
 }) async {
   final r = await showDialog<bool>(
@@ -20,11 +21,11 @@ Future<bool> confirmDialog(
       title: Text(title, style: const TextStyle(fontSize: 16)),
       content: Text(message, style: const TextStyle(color: AppColors.text, fontSize: 13)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr.cancel, style: const TextStyle(color: AppColors.muted))),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cancelLabel ?? tr.cancel, style: const TextStyle(color: AppColors.muted))),
         ElevatedButton(
           style: ElevatedButton.styleFrom(backgroundColor: danger ? AppColors.red : AppColors.accent),
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(confirmLabel ?? tr.confirm, style: TextStyle(color: danger ? Colors.white : Colors.black, fontWeight: FontWeight.bold)),
+          child: Text(confirmLabel ?? tr.confirm, style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
         ),
       ],
     ),

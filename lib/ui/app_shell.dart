@@ -159,9 +159,12 @@ class _FloatingNav extends StatelessWidget {
                               child: Icon(_tabs[i].icon, size: 21, color: i == current ? AppColors.text : AppColors.muted),
                             ),
                             const SizedBox(height: 3),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(_tabs[i].label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: i == current ? AppColors.text : AppColors.muted)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 2), // соседние названия не слипаются
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(_tabs[i].label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: i == current ? AppColors.text : AppColors.muted)),
+                              ),
                             ),
                           ],
                         ),
